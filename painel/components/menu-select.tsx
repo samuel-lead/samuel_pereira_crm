@@ -149,7 +149,7 @@ export function MenuSelect({
         onClick={() => setAberto((v) => !v)}
         className={`${botaoClasse} ${opcaoSelecionada ? "text-neutral-900" : "text-neutral-400"}`}
       >
-        <span className="truncate">{rotulo}</span>
+        <span className="min-w-0 break-words">{rotulo}</span>
         <IconeChevronBaixo
           className={`h-4 w-4 shrink-0 text-neutral-400 transition-transform ${aberto ? "rotate-180" : ""}`}
         />
@@ -182,7 +182,7 @@ export function MenuSelect({
                     valorAtual === opcao.value ? "bg-blue-50 font-medium text-blue-700" : "text-neutral-700"
                   }`}
                 >
-                  <span className="truncate">
+                  <span className="min-w-0 break-words">
                     {opcao.indentado && <span className="mr-1 text-neutral-400">↳</span>}
                     {opcao.label}
                     {opcao.disabled ? " (bloqueado)" : ""}

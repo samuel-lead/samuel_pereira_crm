@@ -60,7 +60,7 @@ export function ImovelSelect({
           imovelSelecionado ? "text-neutral-900" : "text-neutral-400"
         }`}
       >
-        <span className="truncate">{rotulo}</span>
+        <span className="min-w-0 break-words">{rotulo}</span>
         <IconeChevronBaixo
           className={`h-4 w-4 shrink-0 text-neutral-400 transition-transform ${aberto ? "rotate-180" : ""}`}
         />
@@ -112,7 +112,7 @@ export function ImovelSelect({
                       : "text-neutral-700"
                   }`}
                 >
-                  <span className="truncate">{rotuloImovel(imovel)}</span>
+                  <span className="min-w-0 break-words">{rotuloImovel(imovel)}</span>
                   {selecionado === imovel.id && (
                     <IconeCheck className="h-4 w-4 shrink-0 text-blue-600" />
                   )}

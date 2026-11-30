@@ -61,7 +61,7 @@ function DropdownFiltro({
 
       {aberto && (
         <div
-          className={`absolute top-full z-20 mt-1.5 max-h-72 w-64 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-neutral-200 bg-white p-1.5 shadow-lg ${
+          className={`absolute top-full z-20 mt-1.5 max-h-72 w-64 max-w-[calc(100vw-2rem)] overflow-y-auto whitespace-normal break-words rounded-lg border border-neutral-200 bg-white p-1.5 shadow-lg ${
             alinhar === "direita" ? "right-0" : "left-0"
           }`}
         >
@@ -88,7 +88,7 @@ function DropdownFiltro({
                 aoSelecionar(opcao.valor);
                 setAberto(false);
               }}
-              className={`block w-full rounded-md px-3 py-2 text-left text-sm transition hover:bg-neutral-50 ${
+              className={`block w-full whitespace-normal break-words rounded-md px-3 py-2 text-left text-sm transition hover:bg-neutral-50 ${
                 opcao.valor === valorSelecionado ? "font-medium text-blue-700" : "text-neutral-700"
               }`}
             >
