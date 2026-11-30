@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import Script from "next/script";
 import { registrarLeadIsca } from "@/lib/iscas/actions";
-import type { PerguntaFormulario } from "@/lib/iscas/perguntas";
+import { rotuloComNome, type PerguntaFormulario } from "@/lib/iscas/perguntas";
 import { normalizarTelefone, telefoneValido } from "@/lib/telefone";
 
 declare global {
@@ -282,7 +282,7 @@ export function CapturaSimplesForm({
         {!ehGrupo && perguntas.map((p) => (
           <div key={p.id} className="space-y-1.5">
             <label htmlFor={`extra-${p.id}`} className="text-sm font-medium text-[#c4cad3]">
-              {p.rotulo}
+              {rotuloComNome(p.rotulo, nome)}
               {!p.obrigatoria && <span className="text-[#6b7280]"> (opcional)</span>}
             </label>
             {p.tipo === "opcoes" ? (

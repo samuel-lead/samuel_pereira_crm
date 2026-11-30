@@ -9,6 +9,16 @@ export type PerguntaFormulario = {
 };
 
 export const MAX_PERGUNTAS = 12;
+// Tamanho máximo do texto de uma pergunta (Samuel, 30/11/26: a pergunta do
+// formulário de tráfego é um parágrafo inteiro, passava do limite antigo de 150).
+export const MAX_ROTULO = 600;
+
+// A pergunta pode ter "{nome}" no texto — vira o primeiro nome que a pessoa
+// digitou no formulário (ou "Oi" enquanto ainda não digitou).
+export function rotuloComNome(rotulo: string, nomeDigitado: string): string {
+  const primeiro = nomeDigitado.trim().split(/\s+/)[0] ?? "";
+  return rotulo.replace(/\{nome\}/gi, primeiro || "Oi");
+}
 
 // Sugestões de um clique no construtor (mercado imobiliário).
 export const PERGUNTAS_SUGERIDAS: Omit<PerguntaFormulario, "id">[] = [
@@ -28,7 +38,7 @@ export function normalizarPerguntas(bruto: unknown): PerguntaFormulario[] {
   for (const item of bruto.slice(0, MAX_PERGUNTAS)) {
     if (!item || typeof item !== "object") continue;
     const p = item as Record<string, unknown>;
-    const rotulo = String(p.rotulo ?? "").trim().slice(0, 150);
+    const rotulo = String(p.rotulo ?? "").trim().slice(0, MAX_ROTULO);
     if (!rotulo) continue;
     const tipo = p.tipo === "opcoes" ? "opcoes" : "texto";
     const opcoes =

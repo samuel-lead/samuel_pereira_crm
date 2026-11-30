@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { createClient, usuarioDoToken } from "@/lib/supabase/server";
 import { normalizarTelefone } from "@/lib/telefone";
 import { slugificar } from "@/lib/texto";
-import { normalizarPerguntas } from "@/lib/iscas/perguntas";
+import { normalizarPerguntas, rotuloComNome } from "@/lib/iscas/perguntas";
 import { traduzirErro } from "@/lib/traduzir-erro";
 
 export type EstadoFormulario = { erro: string | null };
@@ -369,12 +369,12 @@ export async function registrarLeadIsca(
   for (const p of perguntasDoForm) {
     const resposta = String(respostasExtras[p.id] ?? "").trim().slice(0, 1000);
     if (p.obrigatoria && !resposta) {
-      return { erro: `Responde: ${p.rotulo}`, sucesso: false, ...semRespostaVazia };
+      return { erro: `Responde: ${rotuloComNome(p.rotulo, nome)}`, sucesso: false, ...semRespostaVazia };
     }
     if (p.tipo === "opcoes" && resposta && !p.opcoes.includes(resposta)) {
-      return { erro: `Escolhe uma das opções em: ${p.rotulo}`, sucesso: false, ...semRespostaVazia };
+      return { erro: `Escolhe uma das opções em: ${rotuloComNome(p.rotulo, nome)}`, sucesso: false, ...semRespostaVazia };
     }
-    if (resposta) respostasParaNota.push({ pergunta: p.rotulo, resposta });
+    if (resposta) respostasParaNota.push({ pergunta: rotuloComNome(p.rotulo, nome), resposta });
   }
 
   const { data, error } = await supabase.rpc("criar_lead_via_isca", {

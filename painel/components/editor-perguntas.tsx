@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   MAX_PERGUNTAS,
+  MAX_ROTULO,
   PERGUNTAS_SUGERIDAS,
   type PerguntaFormulario,
 } from "@/lib/iscas/perguntas";
@@ -73,7 +74,7 @@ export function EditorPerguntas({ inicial }: { inicial: PerguntaFormulario[] }) 
               value={p.rotulo}
               onChange={(e) => atualizar(p.id, { rotulo: e.target.value })}
               placeholder="Escreva a pergunta"
-              maxLength={150}
+              maxLength={MAX_ROTULO}
               className={campoClasse}
             />
             <button
