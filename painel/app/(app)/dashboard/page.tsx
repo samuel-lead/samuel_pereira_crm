@@ -127,7 +127,7 @@ export default async function DashboardPage({
     "ligacoes_extras",
     Promise.all([
       contarLeadsDiferentesLigados(supabase, usuario!.org_id, periodoResolvido.inicio, periodoResolvido.fim),
-      supabase.from("orgs").select("rotina_modelo").eq("id", usuario!.org_id).maybeSingle(),
+      supabase.from("orgs").select("rotina_modelo, leads_so_do_responsavel").eq("id", usuario!.org_id).maybeSingle(),
     ])
   );
   const contagemConsorcioP = funilConsorcio(publicoCedo)
@@ -418,6 +418,13 @@ export default async function DashboardPage({
   // própria (80 prospecções), então fica sem meta de ligações.
   const [leadsDiferentesLigados, { data: orgRotinaLigacoes }] = await ligacoesExtrasP;
   const metaLigacoesPorDia = orgRotinaLigacoes?.rotina_modelo === "banker" ? null : META_LIGACOES_POR_DIA;
+  // Samuel (01/12/26, SAAB): imobiliária em que cada corretor só vê os próprios
+  // leads — o corretor (não admin) vê só a PRÓPRIA linha nas tabelas por corretor
+  // (senão apareceriam os colegas com número zerado, já que ele não enxerga os
+  // leads deles). Dono e gerente (admin) continuam vendo a linha de cada corretor.
+  if (!souAdmin && ehImobiliario(publicoOrg) && orgRotinaLigacoes?.leads_so_do_responsavel === true) {
+    performanceSdr = performanceSdr.filter((linha) => linha.usuarioId === usuario!.id);
+  }
   const enviadosPorMes = ehGondolasCedo
     ? await calcularEnviadosPorMes(supabase, usuario!.org_id, anoEvolucaoResolvido)
     : [];
