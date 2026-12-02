@@ -54,7 +54,7 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+    <div className="space-y-4 rounded-xl border border-blue-100 bg-white p-4 shadow-sm">
       <div className="space-y-1">
         <label className="text-xs font-medium text-neutral-600">Nome da equipe</label>
         <input

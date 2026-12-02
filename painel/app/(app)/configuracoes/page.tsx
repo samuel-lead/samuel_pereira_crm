@@ -97,6 +97,29 @@ export default async function ConfiguracoesPage() {
       <PageHeader titulo="Configurações" />
 
       <main className="max-w-5xl px-6 py-6">
+        {/* Equipes em destaque (Samuel, 03/12/26): é a configuração mais importante do imobiliário —
+            fica no topo, com título grande e cartão azul, antes de tudo. */}
+        {mostrarEquipes && (
+          <section className="mb-8 rounded-2xl border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-white p-6 shadow-md">
+            <h2 className="mb-1 flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-neutral-900">
+              <span className="h-6 w-1.5 shrink-0 rounded-full bg-[#2563eb]" />
+              Equipes
+            </h2>
+            <p className="mb-5 text-sm text-neutral-600">
+              Separe os corretores em equipes e escolha o gerente de cada uma. O gerente só vê os leads e os números
+              dos corretores da própria equipe e pode passar lead entre eles. Você (administrador) continua vendo tudo.
+            </p>
+            <EquipesConfig
+              equipes={(equipesData ?? []) as { id: string; nome: string; gerente_id: string | null }[]}
+              usuarios={((usuariosEquipeData ?? []) as { id: string; nome: string; equipe_id: string | null }[]).map((u) => ({
+                id: u.id,
+                nome: u.nome,
+                equipe_id: u.equipe_id,
+              }))}
+            />
+          </section>
+        )}
+
         {(souSuperAdmin || podeEditarListas) && (
           <div className={`mb-6 grid grid-cols-1 gap-6 ${souSuperAdmin ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
             {souSuperAdmin && (
@@ -166,24 +189,6 @@ export default async function ConfiguracoesPage() {
             <PixelsConfigForm
               metaPixelId={org.meta_pixel_id}
               googleTagId={org.google_tag_id}
-            />
-          </div>
-        )}
-
-        {mostrarEquipes && (
-          <div className="mb-6 rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
-            <h2 className="mb-1 text-sm font-semibold text-neutral-800">Equipes</h2>
-            <p className="mb-4 text-xs text-neutral-500">
-              Separe os corretores em equipes e escolha o gerente de cada uma. O gerente só vê os leads e os números
-              dos corretores da própria equipe. Você (administrador) continua vendo tudo.
-            </p>
-            <EquipesConfig
-              equipes={(equipesData ?? []) as { id: string; nome: string; gerente_id: string | null }[]}
-              usuarios={((usuariosEquipeData ?? []) as { id: string; nome: string; equipe_id: string | null }[]).map((u) => ({
-                id: u.id,
-                nome: u.nome,
-                equipe_id: u.equipe_id,
-              }))}
             />
           </div>
         )}
