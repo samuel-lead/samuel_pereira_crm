@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { createClient } from "@/lib/supabase/server";
+import { createClientPublico } from "@/lib/supabase/publico";
 
 // Imagem do preview de link (WhatsApp, etc.) — antes mostrava o logo
 // genérico "MV" do CRM, que não faz sentido pra quem recebe o link de
@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 export const alt = "Meu Vendedor";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+// Guardada pronta (cache), refeita a cada 60s.
+export const revalidate = 60;
 
 export default async function Image({
   params,
@@ -15,7 +17,7 @@ export default async function Image({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const supabase = await createClient();
+  const supabase = createClientPublico();
   const { data: isca } = await supabase
     .from("iscas")
     .select("nome, material_url")

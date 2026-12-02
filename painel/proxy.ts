@@ -1,7 +1,20 @@
-import { type NextRequest } from "next/server";
-import { updateSession } from "@/lib/supabase/middleware";
+import { NextResponse, type NextRequest } from "next/server";
+import { ROTAS_RESERVADAS } from "@/lib/rotas-reservadas";
+
+// Link público de formulário: /<slug> (e a imagem de preview /<slug>/opengraph-image).
+const LINK_PUBLICO = /^\/([a-z0-9][a-z0-9-]*)(\/opengraph-image)?$/;
 
 export async function proxy(request: NextRequest) {
+  // Samuel (02/12/26): o link do formulário tem que abrir em menos de 1 segundo no
+  // celular. Quem chega nele nunca está logado — então pula a checagem de login e a
+  // consulta ao banco (que antes rodavam em TODO clique) e segue direto. Quem tem
+  // cookie de login (equipe) e as páginas do sistema seguem o caminho normal.
+  const m = LINK_PUBLICO.exec(request.nextUrl.pathname);
+  if (m && !ROTAS_RESERVADAS.has(m[1]) && !request.cookies.getAll().some((c) => c.name.startsWith("sb-"))) {
+    return NextResponse.next();
+  }
+  // Só carrega o código pesado do login quando precisa.
+  const { updateSession } = await import("@/lib/supabase/middleware");
   return await updateSession(request);
 }
 

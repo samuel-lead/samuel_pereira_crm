@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { createClient } from "@/lib/supabase/server";
+import { createClientPublico } from "@/lib/supabase/publico";
 import { IscaCapturaForm } from "@/components/isca-captura-form";
 import { CapturaSimplesForm } from "@/components/captura-simples-form";
 import { normalizarPerguntas } from "@/lib/iscas/perguntas";
@@ -11,13 +11,26 @@ import { normalizarPerguntas } from "@/lib/iscas/perguntas";
 // página de captura que qualquer visitante vai ver.
 const fonte = Inter({ subsets: ["latin"] });
 
-// Nunca guarda em cache — sem isso, o Next podia servir pra algumas
-// pessoas uma versão velha da página (de antes da isca existir/estar
-// ativa), enquanto outras já viam a versão certa — dava 404 pra uns e
-// funcionava pra outros no mesmo link, dependendo de qual servidor
-// atendesse o visitante.
-export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+// Samuel (02/12/26): o link tem que abrir em menos de 1 segundo no celular.
+// A página agora fica guardada PRONTA (cache da Vercel) e é refeita sozinha a cada
+// 60 segundos; criar/editar/arquivar um formulário refaz na hora (revalidatePath
+// em lib/iscas/actions.ts). Antes era montada do zero a cada clique ("dormia").
+// Por isso aqui só se usa o banco SEM cookies (createClientPublico).
+export const revalidate = 60;
+
+// Já deixa pronta, na hora de publicar o site, a página de cada formulário ativo.
+export async function generateStaticParams() {
+  try {
+    const { data } = await createClientPublico()
+      .from("iscas")
+      .select("slug")
+      .eq("ativo", true)
+      .is("arquivado_em", null);
+    return (data ?? []).map((i) => ({ slug: i.slug as string }));
+  } catch {
+    return [];
+  }
+}
 
 // Sem isso, o link compartilhado no WhatsApp mostrava sempre "Meu
 // Vendedor" (o título genérico do site inteiro) em vez do nome da isca.
@@ -27,7 +40,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const supabase = await createClient();
+  const supabase = createClientPublico();
   const { data: isca } = await supabase
     .from("iscas")
     .select("nome, material_url, formulario_simples, formulario_grupo")
@@ -62,7 +75,7 @@ export default async function IscaPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const supabase = await createClient();
+  const supabase = createClientPublico();
 
   const [{ data: isca }, { data: pixels }] = await Promise.all([
     supabase

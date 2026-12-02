@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { ROTAS_RESERVADAS } from "@/lib/rotas-reservadas";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient, usuarioDoToken } from "@/lib/supabase/server";
@@ -14,26 +15,7 @@ export type EstadoFormulario = { erro: string | null };
 // Slugs que já são página de verdade no sistema — uma isca não pode
 // "roubar" nenhum desses, senão o link da isca nunca abriria (o Next.js
 // sempre prioriza a rota fixa antes da rota curinga /[slug]).
-const SLUGS_RESERVADOS = new Set([
-  "login",
-  "sem-acesso",
-  "conta-suspensa",
-  "atividades",
-  "bonus-sdr",
-  "cartas-contempladas",
-  "configuracoes",
-  "dashboard",
-  "empresas",
-  "imoveis",
-  "integracoes",
-  "leads",
-  "perfil",
-  "reunioes",
-  "usuarios",
-  "iscas",
-  "api",
-  "privacidade",
-]);
+const SLUGS_RESERVADOS = ROTAS_RESERVADAS;
 
 // Admin mexe em qualquer isca da empresa; corretor de imobiliária só nas dele
 // (o banco também barra: policies iscas_insert_org / iscas_update_org).
@@ -214,6 +196,7 @@ export async function criarIsca(
   }
 
   revalidatePath("/iscas");
+  revalidatePath(`/${slug}`); // a página pública fica guardada pronta — avisa que mudou
   redirect("/iscas");
 }
 
@@ -243,7 +226,7 @@ export async function atualizarIsca(
   // "só cadastro" o material some (fica null), mesmo que já tivesse um.
   const { data: iscaAtual } = await supabase
     .from("iscas")
-    .select("material_url, formulario_simples, formulario_grupo")
+    .select("material_url, formulario_simples, formulario_grupo, slug")
     .eq("id", iscaId)
     .single();
 
@@ -288,6 +271,7 @@ export async function atualizarIsca(
   if (error) return { erro: traduzirErro(error.message) };
 
   revalidatePath("/iscas");
+  if (iscaAtual?.slug) revalidatePath(`/${iscaAtual.slug}`);
   redirect("/iscas");
 }
 
@@ -304,6 +288,8 @@ export async function arquivarIsca(iscaId: string) {
   if (error) throw new Error(traduzirErro(error.message));
 
   revalidatePath("/iscas");
+  const { data: arquivada } = await supabase.from("iscas").select("slug").eq("id", iscaId).maybeSingle();
+  if (arquivada?.slug) revalidatePath(`/${arquivada.slug}`);
 }
 
 export type EstadoCaptura = {
