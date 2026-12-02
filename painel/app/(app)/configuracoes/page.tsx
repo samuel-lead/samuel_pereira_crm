@@ -96,7 +96,7 @@ export default async function ConfiguracoesPage() {
     <>
       <PageHeader titulo="Configurações" />
 
-      <main className="max-w-5xl px-6 py-6">
+      <main className="max-w-6xl px-6 py-6">
         {/* Equipes em destaque (Samuel, 03/12/26): é a configuração mais importante do imobiliário —
             fica no topo, com título grande e cartão azul, antes de tudo. */}
         {mostrarEquipes && (
@@ -120,34 +120,38 @@ export default async function ConfiguracoesPage() {
           </section>
         )}
 
-        {(souSuperAdmin || podeEditarListas) && (
-          <div className={`mb-6 grid grid-cols-1 gap-6 ${souSuperAdmin ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
-            {souSuperAdmin && (
-              <div className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
-                <h2 className="mb-1 text-sm font-semibold text-neutral-800">
-                  Empresas clientes
-                </h2>
-                <p className="mb-4 text-xs text-neutral-500">
-                  Gerencie os clientes que usam esse CRM — cadastrar acesso
-                  novo, suspender ou reativar.
-                </p>
-                <Link
-                  href="/empresas"
-                  className="inline-flex items-center rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700"
-                >
-                  Gerenciar empresas
-                </Link>
-              </div>
-            )}
+        {/* Empresas clientes (só o dono da plataforma): faixa fina, pra não disputar espaço com as listas. */}
+        {souSuperAdmin && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+            <div>
+              <h2 className="text-sm font-semibold text-neutral-800">Empresas clientes</h2>
+              <p className="text-xs text-neutral-500">
+                Gerencie os clientes que usam esse CRM — cadastrar acesso novo, suspender ou reativar.
+              </p>
+            </div>
+            <Link
+              href="/empresas"
+              className="inline-flex items-center rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700"
+            >
+              Gerenciar empresas
+            </Link>
+          </div>
+        )}
 
+        {/* Integrações, Origens e Produtos lado a lado no topo (Samuel, 03/12/26). */}
+        {(souAdmin || podeEditarListas) && (
+          <div
+            className={`mb-6 grid grid-cols-1 items-start gap-6 ${
+              (souAdmin ? 1 : 0) + (podeEditarListas ? 1 : 0) + (souAdmin && !ehImobiliario ? 1 : 0) >= 3
+                ? "lg:grid-cols-3"
+                : "lg:grid-cols-2"
+            }`}
+          >
             {souAdmin && (
               <div className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
-                <h2 className="mb-1 text-sm font-semibold text-neutral-800">
-                  Integrações
-                </h2>
+                <h2 className="mb-1 text-sm font-semibold text-neutral-800">Integrações</h2>
                 <p className="mb-4 text-xs text-neutral-500">
-                  Conexões com outras ferramentas (Facebook, WhatsApp e
-                  outras).
+                  Conexões com outras ferramentas (Facebook, WhatsApp e outras).
                 </p>
                 <Link
                   href="/integracoes"
@@ -160,16 +164,24 @@ export default async function ConfiguracoesPage() {
 
             {podeEditarListas && (
               <div className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
-                <h2 className="mb-1 text-sm font-semibold text-neutral-800">
-                  Origens dos leads
-                </h2>
+                <h2 className="mb-1 text-sm font-semibold text-neutral-800">Origens dos leads</h2>
                 <p className="mb-4 text-xs text-neutral-500">
-                  Lista que aparece no cadastro do lead. Quem cadastra também
-                  pode digitar uma origem nova ali — ela entra aqui
-                  automaticamente. Renomear uma origem atualiza todos os leads
-                  que já usam ela.
+                  Lista que aparece no cadastro do lead. Quem cadastra também pode digitar uma origem nova ali — ela
+                  entra aqui automaticamente. Renomear uma origem atualiza todos os leads que já usam ela.
                 </p>
                 <OrigensConfig origens={origens} />
+              </div>
+            )}
+
+            {/* Imobiliário não tem "produto" — o que se vende é o imóvel cadastrado em Imóveis,
+                escolhido direto na hora de marcar a venda (ver components/marcar-vendido-form.tsx). */}
+            {souAdmin && !ehImobiliario && (
+              <div className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
+                <h2 className="mb-1 text-sm font-semibold text-neutral-800">Produtos</h2>
+                <p className="mb-4 text-xs text-neutral-500">
+                  Lista que aparece ao marcar uma venda. Renomear um produto atualiza todos os leads que já usam ele.
+                </p>
+                <ProdutosConfig produtos={produtos} publicoOrg={usuario!.publico_org} />
               </div>
             )}
           </div>
@@ -217,25 +229,6 @@ export default async function ConfiguracoesPage() {
             <MetasConfigForm metas={metas} publicoOrg={usuario!.publico_org} />
           </div>
         )}
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Imobiliário não tem "produto" — o que se vende é o imóvel
-              cadastrado em Imóveis, escolhido direto na hora de marcar a
-              venda (ver components/marcar-vendido-form.tsx). Essa lista de
-              produtos configuráveis não faz sentido pra esse público. */}
-          {souAdmin && !ehImobiliario && (
-            <div className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
-              <h2 className="mb-1 text-sm font-semibold text-neutral-800">
-                Produtos
-              </h2>
-              <p className="mb-4 text-xs text-neutral-500">
-                Lista que aparece ao marcar uma venda. Renomear um produto
-                atualiza todos os leads que já usam ele.
-              </p>
-              <ProdutosConfig produtos={produtos} publicoOrg={usuario!.publico_org} />
-            </div>
-          )}
-        </div>
 
         {bonusSdrConfig && !ocultaBonus && (
           <div className="mt-6 rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
