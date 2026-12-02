@@ -105,7 +105,7 @@ export default async function ConfiguracoesPage() {
               <span className="h-6 w-1.5 shrink-0 rounded-full bg-[#2563eb]" />
               Equipes
             </h2>
-            <p className="mb-5 text-sm text-neutral-600">
+            <p className="mb-5 text-sm text-neutral-600 dark:!text-white">
               Separe os corretores em equipes e escolha o gerente de cada uma. O gerente só vê os leads e os números
               dos corretores da própria equipe e pode passar lead entre eles. Você (administrador) continua vendo tudo.
             </p>

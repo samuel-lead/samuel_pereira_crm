@@ -8,7 +8,7 @@ type UsuarioEquipe = { id: string; nome: string; equipe_id: string | null };
 type Equipe = { id: string; nome: string; gerente_id: string | null };
 
 const campoClasse =
-  "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500";
+  "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 dark:!border-neutral-500 dark:!bg-[#0b1220] dark:!text-white dark:placeholder:!text-neutral-300";
 
 function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios: UsuarioEquipe[]; equipes: Equipe[] }) {
   const router = useRouter();
@@ -54,9 +54,9 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-blue-100 bg-white p-4 shadow-sm">
+    <div className="space-y-4 rounded-xl border border-blue-100 bg-white p-4 shadow-sm dark:!border-blue-400/40">
       <div className="space-y-1">
-        <label className="text-xs font-medium text-neutral-600">Nome da equipe</label>
+        <label className="text-xs font-medium text-neutral-600 dark:!text-white">Nome da equipe</label>
         <input
           className={campoClasse}
           value={nome}
@@ -69,7 +69,7 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
       </div>
 
       <div className="space-y-1">
-        <label className="text-xs font-medium text-neutral-600">Gerente da equipe</label>
+        <label className="text-xs font-medium text-neutral-600 dark:!text-white">Gerente da equipe</label>
         <select
           className={campoClasse}
           value={gerenteId}
@@ -91,13 +91,13 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
             );
           })}
         </select>
-        <p className="text-xs text-neutral-500">O gerente só vê os leads e os números dos corretores desta equipe.</p>
+        <p className="text-xs text-neutral-500 dark:!text-white">O gerente só vê os leads e os números dos corretores desta equipe.</p>
       </div>
 
       <div className="space-y-1">
-        <label className="text-xs font-medium text-neutral-600">Corretores da equipe ({membros.length})</label>
+        <label className="text-xs font-medium text-neutral-600 dark:!text-white">Corretores da equipe ({membros.length})</label>
         <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border border-neutral-200 bg-white p-2">
-          {usuarios.length === 0 && <p className="p-1 text-xs text-neutral-400">Nenhum usuário comum cadastrado ainda.</p>}
+          {usuarios.length === 0 && <p className="p-1 text-xs text-neutral-400 dark:!text-white">Nenhum usuário comum cadastrado ainda.</p>}
           {usuarios.map((u) => {
             const ehGerente = gerenteId === u.id;
             const eGerenteDeOutra = !!gerenteDeOutra(u.id);
@@ -106,7 +106,7 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
               <label
                 key={u.id}
                 className={`flex items-center gap-2 rounded px-2 py-1 text-sm ${
-                  ehGerente || eGerenteDeOutra ? "text-neutral-300" : "cursor-pointer text-neutral-800 hover:bg-neutral-50"
+                  ehGerente || eGerenteDeOutra ? "text-neutral-300 dark:!text-white/40" : "cursor-pointer text-neutral-800 hover:bg-neutral-50 dark:!text-white dark:hover:!bg-white/10"
                 }`}
               >
                 <input
@@ -119,7 +119,7 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
                 {outraEquipe && membros.includes(u.id) && (
                   <span className="text-xs text-amber-600">(sai da {outraEquipe})</span>
                 )}
-                {outraEquipe && !membros.includes(u.id) && <span className="text-xs text-neutral-400">({outraEquipe})</span>}
+                {outraEquipe && !membros.includes(u.id) && <span className="text-xs text-neutral-400 dark:!text-white/70">({outraEquipe})</span>}
                 {ehGerente && <span className="text-xs">(gerente)</span>}
               </label>
             );
@@ -190,7 +190,7 @@ export function EquipesConfig({ equipes, usuarios }: { equipes: Equipe[]; usuari
       {erro && <p className="text-sm text-red-600">{erro}</p>}
 
       {equipes.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-neutral-300 px-4 py-6 text-center text-sm text-neutral-400">
+        <p className="rounded-lg border border-dashed border-neutral-300 px-4 py-6 text-center text-sm text-neutral-400 dark:!border-blue-300/50 dark:!text-white">
           Nenhuma equipe criada ainda.
         </p>
       ) : (
@@ -202,7 +202,7 @@ export function EquipesConfig({ equipes, usuarios }: { equipes: Equipe[]; usuari
       )}
 
       {equipes.length > 0 && semEquipe.length > 0 && (
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-neutral-500 dark:!text-white">
           Sem equipe ainda: {semEquipe.map((u) => u.nome).join(", ")}. Quem não está em nenhuma equipe continua vendo só os próprios leads.
         </p>
       )}
