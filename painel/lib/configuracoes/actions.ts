@@ -231,6 +231,15 @@ export async function atualizarPixelsConfig(
 
   const metaPixelId = String(formData.get("meta_pixel_id") ?? "").trim() || null;
   const googleTagId = String(formData.get("google_tag_id") ?? "").trim() || null;
+  // Pixel/tag com erro de digitação = rastreamento que nunca funciona e ninguém percebe.
+  // Confere o formato antes de salvar (o Pixel do Meta é só número; a tag do Google é G-, AW-, GT- ou UA-).
+  if (metaPixelId && !/^\d{10,20}$/.test(metaPixelId)) {
+    return { erro: "O ID do Pixel do Meta tem só números (em geral 15 ou 16). Confira e cole de novo, sem espaços." };
+  }
+  if (googleTagId && !/^(G|AW|GT|UA)-[A-Za-z0-9-]{4,20}$/.test(googleTagId)) {
+    return { erro: "O ID da tag do Google deve ser algo como G-XXXXXXXXXX ou AW-XXXXXXXXX. Confira e cole de novo." };
+  }
+
   // O Instagram deixou de ser editado aqui (Samuel, 03/12/26) — não mexe no valor que já está salvo.
 
   const { error } = await supabase
