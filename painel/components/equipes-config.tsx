@@ -105,44 +105,46 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
         <p className="text-xs text-neutral-500 dark:!text-white">O gerente só vê os leads e os números dos corretores desta equipe.</p>
       </div>
 
-      {/* Corretores: em cima quem já está na equipe (com × pra tirar), embaixo quem ainda não está. */}
-      <div className="space-y-2">
-        <label className="text-xs font-medium text-neutral-600 dark:!text-white">Corretores da equipe ({membros.length})</label>
-        {selecionados.length === 0 ? (
-          <p className="rounded-md border border-dashed border-neutral-300 px-3 py-3 text-center text-xs text-neutral-400 dark:!border-neutral-500 dark:!text-white/80">
-            Nenhum corretor na equipe ainda. Adicione abaixo.
-          </p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {selecionados.map((u) => {
-              const outraEquipe = u.equipe_id && u.equipe_id !== equipe.id ? nomeDaEquipe(u.equipe_id) : null;
-              return (
-                <span
-                  key={u.id}
-                  className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 py-1 pl-3 pr-1.5 text-sm text-blue-900 dark:!border-blue-300/40 dark:!bg-blue-500/20 dark:!text-white"
-                >
-                  <span className="min-w-0 break-words">{nomeProprio(u.nome)}</span>
-                  {outraEquipe && <span className="text-xs text-amber-600 dark:!text-amber-300">(sai da {outraEquipe})</span>}
-                  <button
-                    type="button"
-                    onClick={() => alternar(u.id)}
-                    aria-label={`Tirar ${nomeProprio(u.nome)} da equipe`}
-                    title="Tirar da equipe"
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-base leading-none text-blue-700 transition hover:bg-blue-200 dark:!text-white dark:hover:!bg-white/20"
+      {/* Corretores em dois lados, todos visíveis (sem rolagem): à esquerda quem está na equipe
+          (botão × pra tirar), à direita quem ainda não está (botão + pra adicionar). */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <label className="text-xs font-semibold text-blue-700 dark:!text-blue-300">Na equipe ({selecionados.length})</label>
+          <div className="overflow-hidden rounded-md border border-blue-200 bg-blue-50/60 dark:!border-blue-300/40 dark:!bg-blue-500/10">
+            {selecionados.length === 0 ? (
+              <p className="p-3 text-center text-xs text-neutral-500 dark:!text-white/80">Nenhum corretor na equipe ainda. Adicione pelo lado direito.</p>
+            ) : (
+              selecionados.map((u) => {
+                const outraEquipe = u.equipe_id && u.equipe_id !== equipe.id ? nomeDaEquipe(u.equipe_id) : null;
+                return (
+                  <div
+                    key={u.id}
+                    className="flex items-center justify-between gap-3 border-b border-blue-100 px-3 py-2 text-sm text-neutral-900 last:border-b-0 dark:!border-white/10 dark:!text-white"
                   >
-                    ×
-                  </button>
-                </span>
-              );
-            })}
+                    <span className="min-w-0 break-words">
+                      {nomeProprio(u.nome)}
+                      {outraEquipe && <span className="ml-1.5 text-xs text-amber-600 dark:!text-amber-300">(sai da {outraEquipe})</span>}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => alternar(u.id)}
+                      aria-label={`Tirar ${nomeProprio(u.nome)} da equipe`}
+                      className="shrink-0 rounded px-2 py-0.5 text-xs font-medium text-red-600 transition hover:bg-red-50 dark:!text-red-300 dark:hover:!bg-white/10"
+                    >
+                      × Tirar
+                    </button>
+                  </div>
+                );
+              })
+            )}
           </div>
-        )}
+        </div>
 
-        <div className="space-y-1.5 pt-1">
-          <label className="text-xs font-medium text-neutral-600 dark:!text-white">
-            Adicionar à equipe ({disponiveis.length} {disponiveis.length === 1 ? "disponível" : "disponíveis"})
+        <div className="space-y-1.5">
+          <label className="text-xs font-semibold text-neutral-600 dark:!text-white">
+            Disponíveis ({disponiveis.length})
           </label>
-          {disponiveis.length > 6 && (
+          {disponiveis.length > 8 && (
             <input
               className={campoClasse}
               placeholder="Buscar pelo nome..."
@@ -150,7 +152,7 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
               onChange={(e) => setBusca(e.target.value)}
             />
           )}
-          <div className="max-h-56 overflow-y-auto rounded-md border border-neutral-200 bg-white dark:!border-neutral-500 dark:!bg-[#0b1220]">
+          <div className="overflow-hidden rounded-md border border-neutral-200 bg-white dark:!border-neutral-500 dark:!bg-[#0b1220]">
             {disponiveis.length === 0 ? (
               <p className="p-3 text-center text-xs text-neutral-400 dark:!text-white/80">
                 {usuarios.length === 0 ? "Nenhum usuário comum cadastrado ainda." : "Todos os corretores já estão nesta equipe."}
@@ -247,7 +249,7 @@ export function EquipesConfig({ equipes, usuarios }: { equipes: Equipe[]; usuari
           Nenhuma equipe criada ainda.
         </p>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4">
           {equipes.map((equipe) => (
             <CartaoEquipe key={equipe.id} equipe={equipe} usuarios={usuarios} equipes={equipes} />
           ))}
