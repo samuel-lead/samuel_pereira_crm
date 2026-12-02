@@ -153,7 +153,10 @@ export function NovoUsuarioForm({
                 defaultValue=""
                 placeholder="Escolha a equipe..."
                 options={[
-                  ...equipes.map((e) => ({ value: e.id, label: e.nome })),
+                  ...equipes.map((e) => ({
+                    value: e.id,
+                    label: `${e.nome} — ${e.gerente_nome ? `Gerente: ${nomeProprio(e.gerente_nome)}` : "sem gerente ainda"}`,
+                  })),
                   { value: "__nenhuma", label: "Sem equipe (por enquanto)" },
                 ]}
               />

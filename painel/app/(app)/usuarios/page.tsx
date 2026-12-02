@@ -34,9 +34,17 @@ function formatarData(iso: string) {
 
 export default async function UsuariosPage() {
   const supabase = await createClient();
-  const [{ user, usuario: usuarioAtual }, { data }] = await Promise.all([
-    usuarioAutenticado(),
+  // usuarioAutenticado vem do cabeçalho (rápido); a lista e as equipes saem juntas, numa ida só ao banco.
+  const { user, usuario: usuarioAtual } = await usuarioAutenticado();
+  const imobiliarioCedo = ehImobiliario(usuarioAtual?.publico_org ?? "mentoria");
+  const [{ data }, equipesOrgResp, equipesDosUsuariosResp] = await Promise.all([
     supabase.rpc("listar_usuarios_da_org"),
+    imobiliarioCedo && usuarioAtual
+      ? supabase.from("equipes").select("id, nome, gerente_id").eq("org_id", usuarioAtual.org_id).is("arquivado_em", null)
+      : Promise.resolve({ data: null }),
+    imobiliarioCedo && usuarioAtual
+      ? supabase.from("usuarios").select("id, equipe_id").eq("org_id", usuarioAtual.org_id)
+      : Promise.resolve({ data: null }),
   ]);
   const usuarios = (data ?? []) as UsuarioLinha[];
   const souSuperAdmin = usuarioAtual?.super_admin === true;
@@ -46,10 +54,8 @@ export default async function UsuariosPage() {
   // Imobiliário: mostra a função certa (Administrador / Gerente de equipe / Corretor) e a equipe de cada um.
   const rotuloImobiliario = new Map<string, string>();
   if (ehImobiliario(publicoOrg) && usuarioAtual) {
-    const [{ data: equipesOrg }, { data: equipesDosUsuarios }] = await Promise.all([
-      supabase.from("equipes").select("id, nome, gerente_id").eq("org_id", usuarioAtual.org_id).is("arquivado_em", null),
-      supabase.from("usuarios").select("id, equipe_id").eq("org_id", usuarioAtual.org_id),
-    ]);
+    const equipesOrg = equipesOrgResp.data;
+    const equipesDosUsuarios = equipesDosUsuariosResp.data;
     const nomeEquipe = new Map((equipesOrg ?? []).map((e) => [e.id, e.nome]));
     const equipePorUsuario = new Map((equipesDosUsuarios ?? []).map((u) => [u.id, u.equipe_id as string | null]));
     const equipeGerenciada = new Map((equipesOrg ?? []).filter((e) => e.gerente_id).map((e) => [e.gerente_id as string, e.nome]));
