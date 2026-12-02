@@ -23,6 +23,12 @@ export default async function NovaIscaPage({
   // em vez da pessoa escolher de novo aqui dentro.
   const { tipo } = await searchParams;
   const imobiliario = ehImobiliario(usuario!.publico_org);
+  const { data: orgInsta } = await (await createClient())
+    .from("orgs")
+    .select("formulario_instagram_fixo")
+    .eq("id", usuario!.org_id)
+    .maybeSingle();
+  const instagramFixo = !!orgInsta?.formulario_instagram_fixo;
   const tipoInicial = imobiliario || tipo === "contato" ? "contato" : tipo === "grupo" ? "grupo" : "material";
 
   return (
@@ -38,7 +44,7 @@ export default async function NovaIscaPage({
 
       <main className="mx-auto max-w-lg px-6 py-10">
         <div className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
-          <NovoIscaForm dominio={dominio} tipoInicial={tipoInicial} somenteFormulario={imobiliario} />
+          <NovoIscaForm dominio={dominio} tipoInicial={tipoInicial} somenteFormulario={imobiliario} instagramFixo={instagramFixo} />
         </div>
       </main>
     </>

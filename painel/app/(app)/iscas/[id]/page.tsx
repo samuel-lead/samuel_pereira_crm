@@ -36,6 +36,12 @@ export default async function EditarIscaPage({
     notFound();
   }
 
+  const { data: orgInsta } = await supabase
+    .from("orgs")
+    .select("formulario_instagram_fixo")
+    .eq("id", usuario!.org_id)
+    .maybeSingle();
+
   return (
     <>
       <PageHeader
@@ -53,6 +59,7 @@ export default async function EditarIscaPage({
             isca={isca}
             dominio={dominio}
             somenteFormulario={ehImobiliario(usuario!.publico_org)}
+            instagramFixo={!!orgInsta?.formulario_instagram_fixo}
             perguntas={normalizarPerguntas(isca.perguntas)}
           />
         </div>

@@ -15,11 +15,14 @@ export function NovoIscaForm({
   dominio,
   tipoInicial = "material",
   somenteFormulario = false,
+  instagramFixo = false,
 }: {
   dominio: string;
   tipoInicial?: "material" | "contato" | "grupo";
   // Imobiliário (Samuel, 13/11/26): não tem isca, só formulário básico.
   somenteFormulario?: boolean;
+  // Empresa com Instagram fixo nos formulários (ex.: SAAB): o campo some e ninguém edita.
+  instagramFixo?: boolean;
 }) {
   const [estado, acaoFormulario] = useActionState(criarIsca, estadoInicial);
   const [nome, setNome] = useState("");
@@ -211,6 +214,7 @@ export function NovoIscaForm({
               className={campoClasse}
             />
           </div>
+          {!instagramFixo && (
           <div className="space-y-1">
             <label className={labelClasse} htmlFor="instagram">
               Instagram (opcional)
@@ -227,6 +231,7 @@ export function NovoIscaForm({
               (só quando o formulário não leva pro WhatsApp).
             </p>
           </div>
+          )}
           <div className="space-y-1">
             <label className={labelClasse} htmlFor="mensagem_agradecimento">
               Mensagem de agradecimento (aparece depois que a pessoa preencher)
