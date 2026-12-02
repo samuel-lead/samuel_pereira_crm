@@ -28,11 +28,17 @@ export default async function IscasPage() {
   const protocolo = host.startsWith("localhost") ? "http" : "https";
   const dominio = `${protocolo}://${host}`;
 
-  const { data } = await supabase
+  // Samuel (02/12/26): admin vê os formulários da empresa toda; corretor
+  // (imobiliário) vê e cria só os dele.
+  const ehAdmin = usuario!.papel === "admin" || usuario!.super_admin === true;
+  let consulta = supabase
     .from("iscas")
     .select("id, nome, slug, material_url, ativo")
+    .eq("org_id", usuario!.org_id)
     .is("arquivado_em", null)
     .order("created_at", { ascending: false });
+  if (!ehAdmin) consulta = consulta.eq("usuario_id", usuario!.id);
+  const { data } = await consulta;
 
   const iscas = (data ?? []) as IscaLinha[];
 
@@ -75,7 +81,9 @@ export default async function IscasPage() {
       <main className="space-y-4 px-6 py-6">
         <p className="text-sm text-neutral-500">
           {imobiliario
-            ? "Cada formulário tem um link público próprio. Quem preencher nome e telefone já vira lead aqui no CRM e, no final, pode falar direto com o seu WhatsApp. Você edita o nome, o WhatsApp e a mensagem quando quiser."
+            ? ehAdmin
+              ? "Cada formulário tem um link público próprio. Quem preencher nome e telefone já vira lead aqui no CRM e, no final, pode falar direto com o seu WhatsApp. Você edita o nome, o WhatsApp e a mensagem quando quiser."
+              : "Crie o seu formulário com o seu WhatsApp. Quem preencher nome e telefone já vira lead seu aqui no CRM e, no final, fala direto com você. Cada corretor vê só os formulários que criou."
             : "Cada isca tem um link público próprio. Quem clicar preenche nome e WhatsApp, já vira lead aqui no CRM e recebe o link do material na hora — sem você precisar mandar nada."}
         </p>
 

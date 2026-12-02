@@ -22,11 +22,15 @@ export default async function EditarIscaPage({
   const protocolo = host.startsWith("localhost") ? "http" : "https";
   const dominio = `${protocolo}://${host}`;
 
-  const { data: isca } = await supabase
+  const ehAdmin = usuario!.papel === "admin" || usuario!.super_admin === true;
+  let consulta = supabase
     .from("iscas")
     .select("id, nome, slug, material_url, whatsapp_contato_e164, whatsapp_mensagem, ativo, perguntas, formulario_grupo, grupo_nome, grupo_descricao, grupo_link")
     .eq("id", id)
-    .single();
+    .eq("org_id", usuario!.org_id);
+  // Corretor só abre formulário que ele mesmo criou.
+  if (!ehAdmin) consulta = consulta.eq("usuario_id", usuario!.id);
+  const { data: isca } = await consulta.single();
 
   if (!isca) {
     notFound();

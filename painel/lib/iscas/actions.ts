@@ -35,6 +35,8 @@ const SLUGS_RESERVADOS = new Set([
   "privacidade",
 ]);
 
+// Admin mexe em qualquer isca da empresa; corretor de imobiliária só nas dele
+// (o banco também barra: policies iscas_insert_org / iscas_update_org).
 async function contextoAdmin() {
   const supabase = await createClient();
   const user = await usuarioDoToken(supabase);
@@ -47,11 +49,17 @@ async function contextoAdmin() {
     .single();
 
   if (error || !usuario) throw new Error("Usuário não encontrado");
-  if (usuario.papel !== "admin" && !usuario.super_admin) {
-    throw new Error("Só admin pode mexer em iscas.");
+  const ehAdmin = usuario.papel === "admin" || usuario.super_admin === true;
+  if (!ehAdmin) {
+    // Samuel (02/12/26): no imobiliário o próprio corretor cria e edita os
+    // formulários DELE. Nas demais empresas continua só admin.
+    const { data: org } = await supabase.from("orgs").select("publico").eq("id", usuario.org_id).maybeSingle();
+    if (org?.publico !== "imobiliario") {
+      throw new Error("Só admin pode mexer em iscas.");
+    }
   }
 
-  return { supabase, usuario };
+  return { supabase, usuario, ehAdmin };
 }
 
 const TAMANHO_MAXIMO_ARQUIVO = 20 * 1024 * 1024; // 20 MB
@@ -212,7 +220,7 @@ export async function atualizarIsca(
   _estadoAnterior: EstadoFormulario,
   formData: FormData
 ): Promise<EstadoFormulario> {
-  const { supabase, usuario } = await contextoAdmin();
+  const { supabase, usuario, ehAdmin } = await contextoAdmin();
 
   const nome = String(formData.get("nome") ?? "").trim();
   const tipo = String(formData.get("tipo") ?? "material");
@@ -254,7 +262,7 @@ export async function atualizarIsca(
     if (url) urlFinal = url;
   }
 
-  const { error } = await supabase
+  const atualizacao = supabase
     .from("iscas")
     .update({
       nome,
@@ -271,6 +279,7 @@ export async function atualizarIsca(
     })
     .eq("id", iscaId)
     .eq("org_id", usuario.org_id);
+  const { error } = ehAdmin ? await atualizacao : await atualizacao.eq("usuario_id", usuario.id);
 
   if (error) return { erro: traduzirErro(error.message) };
 
@@ -279,13 +288,14 @@ export async function atualizarIsca(
 }
 
 export async function arquivarIsca(iscaId: string) {
-  const { supabase, usuario } = await contextoAdmin();
+  const { supabase, usuario, ehAdmin } = await contextoAdmin();
 
-  const { error } = await supabase
+  const arquivamento = supabase
     .from("iscas")
     .update({ arquivado_em: new Date().toISOString(), ativo: false })
     .eq("id", iscaId)
     .eq("org_id", usuario.org_id);
+  const { error } = ehAdmin ? await arquivamento : await arquivamento.eq("usuario_id", usuario.id);
 
   if (error) throw new Error(traduzirErro(error.message));
 

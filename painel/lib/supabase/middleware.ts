@@ -304,7 +304,12 @@ export async function updateSession(request: NextRequest) {
       const ehBonusSdr = pathname === "/bonus-sdr" || pathname.startsWith("/bonus-sdr/");
       const podeVerBonusSdr = (ehBonusSdr || ehPaginaDeRotina) && usuario?.funcao === "sdr";
 
-      if (!ehAdmin && !ehSuperAdmin && !podeVerBonusSdr) {
+      // Samuel (02/12/26): Captura de leads também é do corretor no imobiliário
+      // (cada um cria e vê só os formulários dele — filtrado na página e no banco).
+      const ehCapturaDoCorretor =
+        (pathname === "/iscas" || pathname.startsWith("/iscas/")) && !!publicoOrg?.startsWith("imobiliario");
+
+      if (!ehAdmin && !ehSuperAdmin && !podeVerBonusSdr && !ehCapturaDoCorretor) {
         const paginasPermitidas: string[] = usuario?.paginas_permitidas ?? [];
         const permitido = pagina !== "admin" && paginasPermitidas.includes(pagina);
 

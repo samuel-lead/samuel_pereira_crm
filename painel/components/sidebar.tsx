@@ -113,15 +113,15 @@ export function Sidebar({
       if (item.somenteMentoria && publicoOrg === "imobiliario") return false;
       if (item.somenteGondolas && !publicoOrg.split(":").includes("gond")) return false;
       if (item.semGondolas && publicoOrg.split(":").includes("gond")) return false;
-      // Captura de leads: sempre existiu na mentoria; no imobiliário só nas
-      // empresas liberadas (Ketlyn, 27/10/26).
-      if (item.href === "/iscas" && publicoOrg === "imobiliario" && !capturaLeads) return false;
+      // Captura de leads: agora em todas as empresas (Samuel, 02/12/26). No
+      // imobiliário até o corretor vê (cada um cria os formulários dele).
       // Bônus SDR não existe no imobiliário — vale pra admin também.
       if (item.href === "/bonus-sdr" && publicoOrg === "imobiliario") return false;
       // Páginas que a empresa escondeu (orgs.paginas_ocultas) — vale pra admin.
       if (paginasOcultas.includes(item.href)) return false;
       if (isAdmin) return true;
       if (item.paraTodos) return true;
+      if (item.href === "/iscas" && publicoOrg.startsWith("imobiliario")) return true;
       // Bônus SDR e "Minha rotina" são automáticos pra quem tem função
       // SDR, não dependem das páginas liberadas manualmente — Closer não
       // vê nenhuma das duas.
