@@ -123,6 +123,15 @@ export default async function DashboardPage({
   // mais 1 ou 2 esperas em fila depois dele).
   // Painel "Ligações": leads diferentes ligados + rotina da empresa. Antes saía DEPOIS
   // do bloco grande (mais uma espera em fila); agora corre junto com tudo.
+  // Imobiliária em que o corretor só vê os próprios leads (SAAB): ele só enxerga a PRÓPRIA
+  // linha nas tabelas por corretor — então nem calcula a dos colegas (ver mais abaixo).
+  const soMinhaLinhaP: Promise<boolean> =
+    !souAdmin && ehImobiliario(publicoCedo)
+      ? Promise.resolve(
+          supabase.from("orgs").select("leads_so_do_responsavel").eq("id", usuario!.org_id).maybeSingle()
+        ).then(({ data }) => data?.leads_so_do_responsavel === true)
+      : Promise.resolve(false);
+  const soMinhaLinha = await soMinhaLinhaP;
   const ligacoesExtrasP = medir(
     "ligacoes_extras",
     Promise.all([
@@ -233,6 +242,7 @@ export default async function DashboardPage({
       "metricas_por_usuario",
       calcularMetricasPorUsuario(supabase, usuario!.org_id, periodoResolvido.inicio, periodoResolvido.fim, {
         apenasDeclaradosNoPeriodo: true,
+        ...(soMinhaLinha ? { somenteUsuarioId: usuario!.id } : {}),
       })
     ),
     mostraRankingCloser

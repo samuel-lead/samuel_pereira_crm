@@ -1243,7 +1243,11 @@ export async function calcularMetricasPorUsuario(
   orgId: string,
   inicio: Date,
   fim: Date,
-  opcoes: { apenasDeclaradosNoPeriodo?: boolean } = {}
+  // somenteUsuarioId: calcula só a linha dessa pessoa (em vez de uma por usuário da
+  // empresa) — usado quando o corretor só pode ver a própria linha (SAAB). Antes a
+  // Visão geral calculava os ~12 usuários e depois escondia os colegas: ~150
+  // consultas por abertura da tela, em cada corretor, pra nada.
+  opcoes: { apenasDeclaradosNoPeriodo?: boolean; somenteUsuarioId?: string } = {}
 ): Promise<MetricasUsuario[]> {
   // A lista de usuários e a configuração da empresa (SDR original) não
   // dependem uma da outra — buscadas juntas (antes a segunda esperava todas
@@ -1258,7 +1262,9 @@ export async function calcularMetricasPorUsuario(
     supabase.from("orgs").select("sdr_original").eq("id", orgId).maybeSingle(),
   ]);
 
-  const lista = usuarios ?? [];
+  const lista = (usuarios ?? []).filter(
+    (u) => !opcoes.somenteUsuarioId || u.id === opcoes.somenteUsuarioId
+  );
 
   const resultado = await Promise.all(
     lista.map(async (usuario) => {
