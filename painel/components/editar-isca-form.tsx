@@ -26,6 +26,7 @@ export function EditarIscaForm({
     material_url: string | null;
     whatsapp_contato_e164: string | null;
     whatsapp_mensagem: string | null;
+    mensagem_agradecimento?: string | null;
     ativo: boolean;
     formulario_grupo?: boolean;
     grupo_nome?: string | null;
@@ -151,7 +152,7 @@ export function EditarIscaForm({
         <div className="space-y-3">
           <div className="space-y-1">
             <label className={labelClasse} htmlFor="whatsapp_contato">
-              WhatsApp da equipe (opcional)
+              Adicionar WhatsApp (opcional)
             </label>
             <input
               id="whatsapp_contato"
@@ -172,6 +173,19 @@ export function EditarIscaForm({
               rows={2}
               defaultValue={isca.whatsapp_mensagem ?? ""}
               placeholder='Ex.: "Acabei de ver sua palestra no evento X"'
+              className={campoClasse}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className={labelClasse} htmlFor="mensagem_agradecimento">
+              Mensagem de agradecimento (aparece depois que a pessoa preencher)
+            </label>
+            <textarea
+              id="mensagem_agradecimento"
+              name="mensagem_agradecimento"
+              rows={4}
+              defaultValue={isca.mensagem_agradecimento ?? ""}
+              placeholder="Ex.: Obrigado por preencher! Já já a gente entra em contato com você pra passar todos os detalhes do imóvel."
               className={campoClasse}
             />
           </div>

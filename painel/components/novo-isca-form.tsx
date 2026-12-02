@@ -189,7 +189,7 @@ export function NovoIscaForm({
         <div className="space-y-3">
           <div className="space-y-1">
             <label className={labelClasse} htmlFor="whatsapp_contato">
-              WhatsApp da equipe (opcional)
+              Adicionar WhatsApp (opcional)
             </label>
             <input
               id="whatsapp_contato"
@@ -208,6 +208,18 @@ export function NovoIscaForm({
               name="whatsapp_mensagem"
               rows={2}
               placeholder='Ex.: "Olá! Vi o anúncio do imóvel e quero saber mais"'
+              className={campoClasse}
+            />
+          </div>
+          <div className="space-y-1">
+            <label className={labelClasse} htmlFor="mensagem_agradecimento">
+              Mensagem de agradecimento (aparece depois que a pessoa preencher)
+            </label>
+            <textarea
+              id="mensagem_agradecimento"
+              name="mensagem_agradecimento"
+              rows={4}
+              placeholder="Ex.: Obrigado por preencher! Já já a gente entra em contato com você pra passar todos os detalhes do imóvel."
               className={campoClasse}
             />
           </div>

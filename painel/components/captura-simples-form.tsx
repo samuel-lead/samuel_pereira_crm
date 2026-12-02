@@ -43,6 +43,7 @@ export function CapturaSimplesForm({
   titulo,
   whatsappContatoE164,
   whatsappMensagem,
+  mensagemAgradecimento = null,
   metaPixelId,
   googleTagId,
   perguntas = [],
@@ -57,6 +58,8 @@ export function CapturaSimplesForm({
   titulo: string;
   whatsappContatoE164: string | null;
   whatsappMensagem: string | null;
+  // Texto que aparece depois do cadastro (quando não tem botão de WhatsApp).
+  mensagemAgradecimento?: string | null;
   metaPixelId?: string | null;
   googleTagId?: string | null;
 }) {
@@ -203,8 +206,16 @@ export function CapturaSimplesForm({
       <div className="mx-auto flex min-h-screen w-full min-w-0 max-w-md flex-col justify-center space-y-4 px-6 py-16">
         {scripts}
         <div className="h-1 w-16 rounded-full bg-[#4ade80]" />
-        <p className="text-2xl font-bold leading-tight text-[#eef1f6]">Obrigado, seu cadastro foi concluído.</p>
-        <p className="text-base text-[#c4cad3]">Em breve entramos em contato com você.</p>
+        {mensagemAgradecimento ? (
+          <p className="whitespace-pre-line break-words text-xl font-bold leading-snug text-[#eef1f6]">
+            {mensagemAgradecimento}
+          </p>
+        ) : (
+          <>
+            <p className="text-2xl font-bold leading-tight text-[#eef1f6]">Obrigado, seu cadastro foi concluído.</p>
+            <p className="text-base text-[#c4cad3]">Em breve entramos em contato com você.</p>
+          </>
+        )}
       </div>
     );
   }

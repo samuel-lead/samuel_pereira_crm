@@ -135,6 +135,7 @@ export async function criarIsca(
   const whatsappContatoDigitado = String(formData.get("whatsapp_contato") ?? "").trim();
   const whatsappContato = whatsappContatoDigitado ? normalizarTelefone(whatsappContatoDigitado) : null;
   const whatsappMensagem = String(formData.get("whatsapp_mensagem") ?? "").trim() || null;
+  const mensagemAgradecimento = String(formData.get("mensagem_agradecimento") ?? "").trim().slice(0, 1000) || null;
   const perguntas = lerPerguntas(formData);
   const ehGrupo = tipo === "grupo";
   const grupo = lerGrupo(formData);
@@ -180,6 +181,7 @@ export async function criarIsca(
       material_url: tipoFinal === "material" ? materialUrl || "pendente" : null,
       whatsapp_contato_e164: whatsappContato,
       whatsapp_mensagem: whatsappMensagem,
+      mensagem_agradecimento: mensagemAgradecimento,
       formulario_simples: formularioSimples,
       perguntas: formularioSimples && !ehGrupo ? perguntas : [],
       formulario_grupo: ehGrupo,
@@ -231,6 +233,7 @@ export async function atualizarIsca(
   const whatsappContatoDigitado = String(formData.get("whatsapp_contato") ?? "").trim();
   const whatsappContato = whatsappContatoDigitado ? normalizarTelefone(whatsappContatoDigitado) : null;
   const whatsappMensagem = String(formData.get("whatsapp_mensagem") ?? "").trim() || null;
+  const mensagemAgradecimento = String(formData.get("mensagem_agradecimento") ?? "").trim().slice(0, 1000) || null;
   const perguntas = lerPerguntas(formData);
 
   if (!nome) return { erro: "Dá um nome pra essa isca" };
@@ -269,6 +272,7 @@ export async function atualizarIsca(
       material_url: urlFinal,
       whatsapp_contato_e164: whatsappContato,
       whatsapp_mensagem: whatsappMensagem,
+      mensagem_agradecimento: mensagemAgradecimento,
       // Só o formulário simples (imobiliário) tem perguntas; nos demais não mexe.
       ...(iscaAtual?.formulario_simples && !iscaAtual?.formulario_grupo ? { perguntas } : {}),
       ...(iscaAtual?.formulario_grupo
