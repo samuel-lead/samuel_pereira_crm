@@ -96,7 +96,7 @@ export default async function ConfiguracoesPage() {
     <>
       <PageHeader titulo="Configurações" />
 
-      <main className="max-w-6xl px-6 py-6">
+      <main className={`${ehImobiliario ? "max-w-5xl" : "max-w-6xl"} px-6 py-6`}>
         {/* Equipes em destaque (Samuel, 03/12/26): é a configuração mais importante do imobiliário —
             fica no topo, com título grande e cartão azul, antes de tudo. */}
         {mostrarEquipes && (
