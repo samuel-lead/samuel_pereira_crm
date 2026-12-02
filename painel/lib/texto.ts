@@ -92,3 +92,17 @@ export function origemParaCard(
   if (quem && removerAcento(origem).includes("indica")) return `${rotulo} (${quem})`;
   return rotulo;
 }
+
+// "ADRIANO EDUARDO COSTA" -> "Adriano Eduardo Costa" (só pra exibir; o cadastro não muda).
+// Mantém "de/da/do/dos/das/e" em minúsculas.
+export function nomeProprio(nome: string | null | undefined): string {
+  const pequenas = new Set(["de", "da", "do", "dos", "das", "e"]);
+  return (nome ?? "")
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .map((palavra, i) =>
+      i > 0 && pequenas.has(palavra) ? palavra : palavra.charAt(0).toUpperCase() + palavra.slice(1)
+    )
+    .join(" ");
+}

@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { criarUsuario, type EstadoFormulario } from "@/lib/usuarios/actions";
 import { paginasParaPublico } from "@/lib/paginas-permitidas";
 import { MenuSelect } from "@/components/menu-select";
+import { nomeProprio } from "@/lib/texto";
 import { Sdr, ehImobiliario, semCloser } from "@/lib/terminologia";
 
 const estadoInicial: EstadoFormulario = { erro: null };
@@ -146,17 +147,17 @@ export function NovoUsuarioForm({
               <label className={labelClasse} htmlFor="equipe_id">
                 De qual equipe? *
               </label>
-              <select id="equipe_id" name="equipe_id" required defaultValue="" className={campoClasse}>
-                <option value="" disabled>
-                  Escolha a equipe...
-                </option>
-                {equipes.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.nome}
-                  </option>
-                ))}
-                <option value="__nenhuma">Sem equipe (por enquanto)</option>
-              </select>
+              <MenuSelect
+                id="equipe_id"
+                name="equipe_id"
+                defaultValue=""
+                placeholder="Escolha a equipe..."
+                options={[
+                  ...equipes.map((e) => ({ value: e.id, label: e.nome })),
+                  { value: "__nenhuma", label: "Sem equipe (por enquanto)" },
+                ]}
+              />
+              <input type="hidden" name="exige_equipe" value="1" />
             </div>
           )}
 
@@ -166,17 +167,20 @@ export function NovoUsuarioForm({
                 Gerente de qual equipe? {equipesSemGerente.length > 0 ? "*" : ""}
               </label>
               {equipesSemGerente.length > 0 ? (
-                <select id="gerente_de_equipe_id" name="gerente_de_equipe_id" required defaultValue="" className={campoClasse}>
-                  <option value="" disabled>
-                    Escolha a equipe...
-                  </option>
-                  {equipes.map((e) => (
-                    <option key={e.id} value={e.id} disabled={!!e.gerente_nome}>
-                      {e.nome}
-                      {e.gerente_nome ? ` (já tem gerente: ${e.gerente_nome})` : ""}
-                    </option>
-                  ))}
-                </select>
+                <>
+                  <MenuSelect
+                    id="gerente_de_equipe_id"
+                    name="gerente_de_equipe_id"
+                    defaultValue=""
+                    placeholder="Escolha a equipe..."
+                    options={equipes.map((e) => ({
+                      value: e.id,
+                      label: `${e.nome}${e.gerente_nome ? ` — já tem gerente: ${nomeProprio(e.gerente_nome)}` : ""}`,
+                      disabled: !!e.gerente_nome,
+                    }))}
+                  />
+                  <input type="hidden" name="exige_equipe" value="1" />
+                </>
               ) : (
                 <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700">
                   Todas as equipes já têm gerente. Cadastre assim mesmo e depois escolha a equipe em Configurações → Equipes.

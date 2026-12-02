@@ -50,6 +50,10 @@ export async function criarUsuario(
   const equipeBruta = String(formData.get("equipe_id") ?? "").trim();
   const equipeId = equipeBruta && equipeBruta !== "__nenhuma" ? equipeBruta : null;
   const gerenteDeEquipeId = String(formData.get("gerente_de_equipe_id") ?? "").trim() || null;
+  // O formulário perguntou a equipe (a empresa tem equipes): precisa ter escolhido uma.
+  if (formData.get("exige_equipe") === "1" && !equipeBruta && !gerenteDeEquipeId) {
+    return { erro: "Escolha a equipe da pessoa (ou \"Sem equipe\", no caso de corretor)." };
+  }
 
   if (!nome || !email || senha.length < 6 || !wppComercial) {
     return {

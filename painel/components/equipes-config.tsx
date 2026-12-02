@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { criarEquipe, salvarEquipe, arquivarEquipe } from "@/lib/equipes/actions";
+import { MenuSelect } from "@/components/menu-select";
+import { nomeProprio } from "@/lib/texto";
 
 type UsuarioEquipe = { id: string; nome: string; equipe_id: string | null };
 type Equipe = { id: string; nome: string; gerente_id: string | null };
@@ -70,27 +72,29 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
 
       <div className="space-y-1">
         <label className="text-xs font-medium text-neutral-600 dark:!text-white">Gerente da equipe</label>
-        <select
-          className={campoClasse}
+        <MenuSelect
           value={gerenteId}
-          onChange={(e) => {
-            setGerenteId(e.target.value);
+          placeholder="Sem gerente"
+          buscar={usuarios.length > 6}
+          buscarPlaceholder="Buscar pelo nome..."
+          onChange={(valor) => {
+            setGerenteId(valor);
             setSalvo(false);
             // quem vira gerente deixa de ser corretor desta equipe
-            setMembros((atual) => atual.filter((m) => m !== e.target.value));
+            setMembros((atual) => atual.filter((m) => m !== valor));
           }}
-        >
-          <option value="">Sem gerente</option>
-          {usuarios.map((u) => {
-            const outra = gerenteDeOutra(u.id);
-            return (
-              <option key={u.id} value={u.id} disabled={!!outra}>
-                {u.nome}
-                {outra ? ` (gerente da ${outra.nome})` : ""}
-              </option>
-            );
-          })}
-        </select>
+          options={[
+            { value: "", label: "Sem gerente" },
+            ...usuarios.map((u) => {
+              const outra = gerenteDeOutra(u.id);
+              return {
+                value: u.id,
+                label: `${nomeProprio(u.nome)}${outra ? ` — gerente da ${outra.nome}` : ""}`,
+                disabled: !!outra,
+              };
+            }),
+          ]}
+        />
         <p className="text-xs text-neutral-500 dark:!text-white">O gerente só vê os leads e os números dos corretores desta equipe.</p>
       </div>
 
@@ -115,7 +119,7 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
                   disabled={ehGerente || eGerenteDeOutra}
                   onChange={() => alternar(u.id)}
                 />
-                <span className="min-w-0 break-words">{u.nome}</span>
+                <span className="min-w-0 break-words">{nomeProprio(u.nome)}</span>
                 {outraEquipe && membros.includes(u.id) && (
                   <span className="text-xs text-amber-600">(sai da {outraEquipe})</span>
                 )}
@@ -203,7 +207,7 @@ export function EquipesConfig({ equipes, usuarios }: { equipes: Equipe[]; usuari
 
       {equipes.length > 0 && semEquipe.length > 0 && (
         <p className="text-xs text-neutral-500 dark:!text-white">
-          Sem equipe ainda: {semEquipe.map((u) => u.nome).join(", ")}. Quem não está em nenhuma equipe continua vendo só os próprios leads.
+          Sem equipe ainda: {semEquipe.map((u) => nomeProprio(u.nome)).join(", ")}. Quem não está em nenhuma equipe continua vendo só os próprios leads.
         </p>
       )}
     </div>
