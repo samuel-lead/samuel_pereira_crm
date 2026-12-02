@@ -137,7 +137,7 @@ export default async function DetalheEmpresaPage({
                     <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600">
                       {ehImobiliario(org.publico)
                         ? u.papel === "admin"
-                          ? "Gerente"
+                          ? "Administrador"
                           : "Corretor"
                         : u.papel === "admin"
                           ? "Admin"

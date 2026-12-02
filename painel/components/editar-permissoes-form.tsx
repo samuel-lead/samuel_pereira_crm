@@ -68,7 +68,7 @@ export function EditarPermissoesForm({
             onChange={() => setPapel("admin")}
           />
           {ehImobiliario(publicoOrg)
-            ? "Gerente — acessa tudo, inclusive Usuários e Configurações"
+            ? "Administrador (dono) — acessa tudo, inclusive Usuários e Configurações"
             : "Administrador — acessa tudo, inclusive Usuários e Configurações"}
         </label>
         <label className="flex items-center gap-2 text-sm text-neutral-700">
@@ -80,7 +80,7 @@ export function EditarPermissoesForm({
             onChange={() => setPapel("membro")}
           />
           {ehImobiliario(publicoOrg)
-            ? "Corretor — só acessa as páginas escolhidas abaixo"
+            ? "Corretor ou gerente de equipe — só acessa as páginas escolhidas abaixo (a equipe se escolhe em Configurações → Equipes)"
             : "Membro — só acessa as páginas escolhidas abaixo"}
         </label>
       </fieldset>

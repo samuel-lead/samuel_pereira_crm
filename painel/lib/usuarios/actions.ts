@@ -46,6 +46,10 @@ export async function criarUsuario(
   const papel = String(formData.get("papel") ?? "membro");
   const funcao = String(formData.get("funcao") ?? "").trim() || null;
   const paginasPermitidas = formData.getAll("paginas_permitidas").map(String);
+  // Equipes (imobiliário): "__nenhuma" = corretor sem equipe por enquanto.
+  const equipeBruta = String(formData.get("equipe_id") ?? "").trim();
+  const equipeId = equipeBruta && equipeBruta !== "__nenhuma" ? equipeBruta : null;
+  const gerenteDeEquipeId = String(formData.get("gerente_de_equipe_id") ?? "").trim() || null;
 
   if (!nome || !email || senha.length < 6 || !wppComercial) {
     return {
@@ -62,6 +66,8 @@ export async function criarUsuario(
       funcao,
       paginas_permitidas: paginasPermitidas,
       wpp_comercial_e164: wppComercial,
+      equipe_id: equipeId,
+      gerente_de_equipe_id: gerenteDeEquipeId,
     },
   });
 

@@ -11,10 +11,25 @@ const campoClasse =
   "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500";
 const labelClasse = "text-sm font-medium text-neutral-700";
 
-export function NovoUsuarioForm({ publicoOrg = "mentoria" }: { publicoOrg?: string }) {
+type EquipeOpcao = { id: string; nome: string; gerente_nome: string | null };
+
+export function NovoUsuarioForm({
+  publicoOrg = "mentoria",
+  equipes = [],
+}: {
+  publicoOrg?: string;
+  // Só imobiliário: equipes ativas da empresa (e quem já é o gerente de cada uma).
+  equipes?: EquipeOpcao[];
+}) {
   const paginasConfiguraveis = paginasParaPublico(publicoOrg);
   const [estado, acaoFormulario] = useActionState(criarUsuario, estadoInicial);
   const [papel, setPapel] = useState<"admin" | "membro">("membro");
+  // Imobiliário (Samuel, 03/12/26): a função define tudo — Corretor, Gerente de equipe ou
+  // Administrador (faz o papel de dono). Corretor e gerente perguntam a equipe, se houver.
+  const imobiliario = ehImobiliario(publicoOrg);
+  const [perfil, setPerfil] = useState<"corretor" | "gerente" | "admin">("corretor");
+  const papelFinal = imobiliario ? (perfil === "admin" ? "admin" : "membro") : papel;
+  const equipesSemGerente = equipes.filter((e) => !e.gerente_nome);
 
   return (
     <form action={acaoFormulario} className="space-y-4">
@@ -60,7 +75,8 @@ export function NovoUsuarioForm({ publicoOrg = "mentoria" }: { publicoOrg?: stri
         // é tudo a mesma escolha (Corretor/Gerente, mais embaixo). Só
         // grava funcao="sdr" por baixo dos panos, pra continuar podendo
         // escolher a pessoa como "quem vai fazer a visita".
-        <input type="hidden" name="funcao" value="sdr" />
+        // (só o Corretor é "sdr"; Gerente de equipe e Administrador ficam sem função comercial.)
+        <input type="hidden" name="funcao" value={perfil === "corretor" ? "sdr" : ""} />
       ) : (
         <div className="space-y-1">
           <label className={labelClasse} htmlFor="funcao">
@@ -97,6 +113,84 @@ export function NovoUsuarioForm({ publicoOrg = "mentoria" }: { publicoOrg?: stri
         </p>
       </div>
 
+      {imobiliario ? (
+        <>
+          <input type="hidden" name="papel" value={papelFinal} />
+          <fieldset className="space-y-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
+            <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              Função na empresa
+            </legend>
+
+            <label className="flex items-start gap-2 text-sm text-neutral-700">
+              <input type="radio" name="perfil" className="mt-1" checked={perfil === "corretor"} onChange={() => setPerfil("corretor")} />
+              <span>
+                <b>Corretor</b> — atende os leads dele; só acessa as páginas escolhidas abaixo
+              </span>
+            </label>
+            <label className="flex items-start gap-2 text-sm text-neutral-700">
+              <input type="radio" name="perfil" className="mt-1" checked={perfil === "gerente"} onChange={() => setPerfil("gerente")} />
+              <span>
+                <b>Gerente de equipe</b> — vê e gerencia só os corretores da equipe dele
+              </span>
+            </label>
+            <label className="flex items-start gap-2 text-sm text-neutral-700">
+              <input type="radio" name="perfil" className="mt-1" checked={perfil === "admin"} onChange={() => setPerfil("admin")} />
+              <span>
+                <b>Administrador (dono)</b> — faz o papel de dono: acessa tudo, inclusive Usuários e Configurações
+              </span>
+            </label>
+          </fieldset>
+
+          {perfil === "corretor" && equipes.length > 0 && (
+            <div className="space-y-1">
+              <label className={labelClasse} htmlFor="equipe_id">
+                De qual equipe? *
+              </label>
+              <select id="equipe_id" name="equipe_id" required defaultValue="" className={campoClasse}>
+                <option value="" disabled>
+                  Escolha a equipe...
+                </option>
+                {equipes.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.nome}
+                  </option>
+                ))}
+                <option value="__nenhuma">Sem equipe (por enquanto)</option>
+              </select>
+            </div>
+          )}
+
+          {perfil === "gerente" && equipes.length > 0 && (
+            <div className="space-y-1">
+              <label className={labelClasse} htmlFor="gerente_de_equipe_id">
+                Gerente de qual equipe? {equipesSemGerente.length > 0 ? "*" : ""}
+              </label>
+              {equipesSemGerente.length > 0 ? (
+                <select id="gerente_de_equipe_id" name="gerente_de_equipe_id" required defaultValue="" className={campoClasse}>
+                  <option value="" disabled>
+                    Escolha a equipe...
+                  </option>
+                  {equipes.map((e) => (
+                    <option key={e.id} value={e.id} disabled={!!e.gerente_nome}>
+                      {e.nome}
+                      {e.gerente_nome ? ` (já tem gerente: ${e.gerente_nome})` : ""}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700">
+                  Todas as equipes já têm gerente. Cadastre assim mesmo e depois escolha a equipe em Configurações → Equipes.
+                </p>
+              )}
+            </div>
+          )}
+          {perfil !== "admin" && equipes.length === 0 && (
+            <p className="text-xs text-neutral-400">
+              Ainda não há equipes. Crie em Configurações → Equipes e depois coloque a pessoa na equipe.
+            </p>
+          )}
+        </>
+      ) : (
       <fieldset className="space-y-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
         <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
           Tipo de acesso
@@ -127,8 +221,9 @@ export function NovoUsuarioForm({ publicoOrg = "mentoria" }: { publicoOrg?: stri
             : "Membro — só acessa as páginas escolhidas abaixo"}
         </label>
       </fieldset>
+      )}
 
-      {papel === "membro" && (
+      {papelFinal === "membro" && (
         <fieldset className="space-y-2 rounded-md border border-neutral-200 bg-neutral-50 p-3">
           <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-neutral-500">
             Páginas permitidas

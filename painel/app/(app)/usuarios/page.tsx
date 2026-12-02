@@ -43,6 +43,26 @@ export default async function UsuariosPage() {
   const souAdmin = usuarioAtual?.papel === "admin";
   const publicoOrg = usuarioAtual?.publico_org ?? "mentoria";
 
+  // Imobiliário: mostra a função certa (Administrador / Gerente de equipe / Corretor) e a equipe de cada um.
+  const rotuloImobiliario = new Map<string, string>();
+  if (ehImobiliario(publicoOrg) && usuarioAtual) {
+    const [{ data: equipesOrg }, { data: equipesDosUsuarios }] = await Promise.all([
+      supabase.from("equipes").select("id, nome, gerente_id").eq("org_id", usuarioAtual.org_id).is("arquivado_em", null),
+      supabase.from("usuarios").select("id, equipe_id").eq("org_id", usuarioAtual.org_id),
+    ]);
+    const nomeEquipe = new Map((equipesOrg ?? []).map((e) => [e.id, e.nome]));
+    const equipePorUsuario = new Map((equipesDosUsuarios ?? []).map((u) => [u.id, u.equipe_id as string | null]));
+    const equipeGerenciada = new Map((equipesOrg ?? []).filter((e) => e.gerente_id).map((e) => [e.gerente_id as string, e.nome]));
+    for (const u of usuarios) {
+      if (u.papel === "admin") rotuloImobiliario.set(u.id, "Administrador");
+      else if (equipeGerenciada.has(u.id)) rotuloImobiliario.set(u.id, `Gerente · ${equipeGerenciada.get(u.id)}`);
+      else {
+        const eq = equipePorUsuario.get(u.id);
+        rotuloImobiliario.set(u.id, eq && nomeEquipe.get(eq) ? `Corretor · ${nomeEquipe.get(eq)}` : "Corretor");
+      }
+    }
+  }
+
   return (
     <>
       <PageHeader
@@ -96,12 +116,10 @@ export default async function UsuariosPage() {
                           : "bg-sky-100 text-sky-700"
                       }`}
                     >
-                      {usuario.papel === "admin"
-                        ? ehImobiliario(publicoOrg)
-                          ? "Gerente"
-                          : "Administrador"
-                        : ehImobiliario(publicoOrg)
-                          ? "Corretor"
+                      {ehImobiliario(publicoOrg)
+                        ? (rotuloImobiliario.get(usuario.id) ?? (usuario.papel === "admin" ? "Administrador" : "Corretor"))
+                        : usuario.papel === "admin"
+                          ? "Administrador"
                           : "Membro"}
                     </span>
                     {ehImobiliario(publicoOrg) ? null : usuario.id === user?.id &&
