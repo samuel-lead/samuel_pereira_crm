@@ -122,20 +122,23 @@ export default async function ConfiguracoesPage() {
 
         {/* Empresas clientes (só o dono da plataforma): faixa fina, pra não disputar espaço com as listas. */}
         {souSuperAdmin && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-            <div>
-              <h2 className="text-sm font-semibold text-neutral-800">Empresas clientes</h2>
-              <p className="text-xs text-neutral-500">
+          <section className="mb-8 flex flex-wrap items-center justify-between gap-5 rounded-2xl border-2 border-blue-200 bg-blue-50 p-6 shadow-md">
+            <div className="min-w-0">
+              <h2 className="mb-1 flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-neutral-900 dark:!text-white">
+                <span className="h-6 w-1.5 shrink-0 rounded-full bg-[#2563eb]" />
+                Empresas clientes
+              </h2>
+              <p className="text-sm text-neutral-600 dark:!text-white">
                 Gerencie os clientes que usam esse CRM — cadastrar acesso novo, suspender ou reativar.
               </p>
             </div>
             <Link
               href="/empresas"
-              className="inline-flex items-center rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700"
+              className="inline-flex items-center rounded-lg bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-md transition hover:bg-blue-700"
             >
               Gerenciar empresas
             </Link>
-          </div>
+          </section>
         )}
 
         {/* Integrações, Origens e Produtos lado a lado no topo (Samuel, 03/12/26). */}
