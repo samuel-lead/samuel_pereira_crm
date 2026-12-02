@@ -131,6 +131,8 @@ export function LeadModalConteudo({
     nomeSdrOriginal,
     nomeSdrAbordagem,
     podePassarParaSdr,
+    souGerente,
+    idsEquipeGerente,
     opcoesSdrParaPassar,
     reuniaoAtiva,
     reuniaoAnteriorPendente,
@@ -272,6 +274,8 @@ export function LeadModalConteudo({
           origens={origens}
           imoveis={imoveis}
           souAdmin={souAdmin}
+          souGerente={souGerente}
+          idsEquipeGerente={idsEquipeGerente}
           podeEditar={podeEditar}
           preSelecionarReuniao={!!marcarReuniao}
           nivelPretendido={nivelPretendido}

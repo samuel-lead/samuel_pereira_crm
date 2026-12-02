@@ -22,6 +22,7 @@ import { ORG_ID_SAMUEL, ORGS_VENDA_DIRETA } from "@/lib/scripts-sdr";
 import { reuniao, Reuniao, ehImobiliario, usaComissaoDoVendedor, montarPublicoOrg, funilConsorcio, funilGondolas, semReuniaoNoFunil } from "@/lib/terminologia";
 import { lerPropostaConsorcioDoForm, type PropostaConsorcio } from "@/lib/proposta-consorcio";
 import { traduzirErro } from "@/lib/traduzir-erro";
+import { idsDaEquipeDoGerente, souGerenteDe } from "@/lib/equipes/gerente";
 
 export type EstadoFormulario = { erro: string | null };
 
@@ -203,6 +204,8 @@ async function garantirPodeEditar(
   if (error || !lead) return "Lead não encontrado";
   if (lead.responsavel_id === usuario.id) return null;
   if (await souCloserAtivo(supabase, leadId, usuario.id)) return null;
+  // Gerente trabalha os leads dos corretores da equipe dele.
+  if (await souGerenteDe(supabase, usuario.id, lead.responsavel_id)) return null;
   return ERRO_SEM_PERMISSAO;
 }
 
@@ -1118,10 +1121,17 @@ export async function atualizarLead(
   if (
     usuario.papel !== "admin" &&
     leadAtual.responsavel_id !== usuario.id &&
-    !(await souCloserAtivo(supabase, leadId, usuario.id))
+    !(await souCloserAtivo(supabase, leadId, usuario.id)) &&
+    !(await souGerenteDe(supabase, usuario.id, leadAtual.responsavel_id))
   ) {
     return { erro: ERRO_SEM_PERMISSAO };
   }
+
+  // Gerente (Samuel, 03/12/26): passa o lead pra outro corretor, mas só da equipe dele.
+  const gerenteDoLead =
+    usuario.papel !== "admin" && leadAtual.responsavel_id !== usuario.id
+      ? await souGerenteDe(supabase, usuario.id, leadAtual.responsavel_id)
+      : false;
 
   // Só admin pode trocar quem é o responsável; o "dono" do lead mantém o
   // valor atual (o formulário nem mostra o campo editável pra ele).
@@ -1133,11 +1143,17 @@ export async function atualizarLead(
     ? String(formData.get("responsavel_inicial") ?? "").trim() || null
     : undefined;
   const responsavelId =
-    usuario.papel === "admin"
+    usuario.papel === "admin" || gerenteDoLead
       ? responsavelQueOFormMostrou !== undefined && responsavelDoForm === responsavelQueOFormMostrou
         ? leadAtual.responsavel_id
         : responsavelDoForm
       : leadAtual.responsavel_id;
+  if (gerenteDoLead && responsavelId !== leadAtual.responsavel_id) {
+    const idsEquipe = await idsDaEquipeDoGerente(supabase, usuario.id);
+    if (!responsavelId || !idsEquipe.includes(responsavelId)) {
+      return { erro: "Você só pode passar o lead para um corretor da sua equipe." };
+    }
+  }
 
   const nivelMudou = novoNivel !== leadAtual.nivel_ordem;
   // Banker (consórcio) não tem reunião: níveis 4 e 7 são "Proposta iniciada"
@@ -1588,7 +1604,8 @@ export async function moverLeadNivel(
   if (
     usuario.papel !== "admin" &&
     leadAtual.responsavel_id !== usuario.id &&
-    !(await souCloserAtivo(supabase, leadId, usuario.id))
+    !(await souCloserAtivo(supabase, leadId, usuario.id)) &&
+    !(await souGerenteDe(supabase, usuario.id, leadAtual.responsavel_id))
   ) {
     return ERRO_SEM_PERMISSAO;
   }
@@ -1785,7 +1802,8 @@ export async function reativarLead(
   if (
     usuario.papel !== "admin" &&
     leadAtual.responsavel_id !== usuario.id &&
-    !(await souCloserAtivo(supabase, leadId, usuario.id))
+    !(await souCloserAtivo(supabase, leadId, usuario.id)) &&
+    !(await souGerenteDe(supabase, usuario.id, leadAtual.responsavel_id))
   ) {
     return ERRO_SEM_PERMISSAO;
   }
@@ -3641,6 +3659,9 @@ export type DetalhesLead = {
   nomeSdrAbordagem: string | undefined;
   // Só no CRM do Samuel: mostra o botão "Passar pra outro SDR" e a lista de quem pode receber.
   podePassarParaSdr: boolean;
+  // Gerente da equipe do corretor responsável: pode trabalhar o lead e passar pra outro da equipe.
+  souGerente: boolean;
+  idsEquipeGerente: string[];
   opcoesSdrParaPassar: { id: string; nome: string }[];
   reuniaoAtiva: { id: string; agendada_para: string; closer_id: string | null } | null;
   reuniaoAnteriorPendente: boolean;
@@ -3784,7 +3805,9 @@ export async function buscarDetalhesDoLead(
   const reuniaoAnteriorPendente = reunioes.some(
     (r) => r.status === "marcada" && new Date(r.agendada_para).getTime() < Date.now()
   );
-  const podeEditar = souAdmin || lead.responsavel_id === usuario.id || souCloser;
+  const idsEquipeGerente = souAdmin ? [] : await idsDaEquipeDoGerente(supabase, usuario.id);
+  const souGerente = !souAdmin && lead.responsavel_id !== usuario.id && idsEquipeGerente.includes(lead.responsavel_id ?? "");
+  const podeEditar = souAdmin || lead.responsavel_id === usuario.id || souCloser || souGerente;
   const sdrOriginalId = reunioes.length
     ? [...reunioes].sort(
         (a, b) => new Date(a.marcada_em).getTime() - new Date(b.marcada_em).getTime()
@@ -3848,6 +3871,8 @@ export async function buscarDetalhesDoLead(
       nomeSdrOriginal,
       nomeSdrAbordagem,
       podePassarParaSdr,
+      souGerente,
+      idsEquipeGerente,
       opcoesSdrParaPassar,
       reuniaoAtiva,
       reuniaoAnteriorPendente,

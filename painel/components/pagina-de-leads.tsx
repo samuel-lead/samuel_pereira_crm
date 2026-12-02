@@ -3,6 +3,7 @@ import { createClient, usuarioAutenticado } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/page-header";
 import { BarraFixaKanban } from "@/components/barra-fixa-kanban";
 import { KanbanBoard } from "@/components/kanban-board";
+import { idsDaEquipeDoGerente } from "@/lib/equipes/gerente";
 import { ProximosContatosLista } from "@/components/proximos-contatos-lista";
 import { FiltrosLeads } from "@/components/filtros-leads";
 import { BuscaLeads } from "@/components/busca-leads";
@@ -188,6 +189,8 @@ export async function PaginaDeLeads({
   );
   const leads = (leadsData ?? []) as unknown as LeadResumo[];
   const souAdmin = usuarioAtual?.papel === "admin";
+  // Gerente (equipes): também mexe nos leads dos corretores da equipe.
+  const idsEquipeGerente = souAdmin || !user ? [] : await idsDaEquipeDoGerente(supabase, user.id);
   const usuarios = usuariosData ?? [];
   const publicoOrg = usuarioAtual?.publico_org ?? "mentoria";
 
@@ -858,6 +861,7 @@ export async function PaginaDeLeads({
             leadsPorNivel={leadsPorNivel}
             souAdmin={souAdmin}
             usuarioAtualId={user?.id ?? null}
+            idsEquipeGerente={idsEquipeGerente}
             usuarios={usuarios}
             numerosVisiveis={numerosVisiveis}
             publicoOrg={publicoOrg}

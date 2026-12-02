@@ -215,6 +215,8 @@ export function EditarLeadForm({
   imoveis = [],
   origens,
   souAdmin = true,
+  souGerente = false,
+  idsEquipeGerente = [],
   podeEditar = true,
   preSelecionarReuniao = false,
   nivelPretendido,
@@ -239,6 +241,9 @@ export function EditarLeadForm({
   // isso preenchido.
   imoveis?: { id: string; titulo: string; bairro: string | null; cidade: string | null }[];
   souAdmin?: boolean;
+  // Gerente do corretor responsável (equipes): troca o responsável, mas só por alguém da equipe dele.
+  souGerente?: boolean;
+  idsEquipeGerente?: string[];
   podeEditar?: boolean;
   preSelecionarReuniao?: boolean;
   // Card abriu sozinho porque o Kanban recusou o movimento (proposta não
@@ -709,7 +714,7 @@ export function EditarLeadForm({
           <label className={labelClasse} htmlFor="responsavel_id">
             Responsável
           </label>
-          {souAdmin ? (
+          {souAdmin || souGerente ? (
             <>
               {/* Samuel (16/11/26): o "key" refaz o campo quando o responsável
                   muda por fora (ex.: botão "Passar pra outro SDR") — antes ele
@@ -717,11 +722,11 @@ export function EditarLeadForm({
                   lead de volta pra ele. */}
               <ResponsavelSelect
                 key={lead.responsavel_id ?? "sem-responsavel"}
-                usuarios={usuarios}
+                usuarios={souAdmin ? usuarios : usuarios.filter((u) => idsEquipeGerente.includes(u.id))}
                 valorInicial={lead.responsavel_id}
                 funcaoFiltro="sdr"
-                permiteVazio
-                incluirAdmins
+                permiteVazio={souAdmin}
+                incluirAdmins={souAdmin}
               />
               <input type="hidden" name="responsavel_inicial" value={lead.responsavel_id ?? ""} />
             </>

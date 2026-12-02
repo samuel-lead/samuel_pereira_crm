@@ -607,6 +607,7 @@ export function KanbanBoard({
   leadsPorNivel,
   souAdmin = true,
   usuarioAtualId = null,
+  idsEquipeGerente = [],
   usuarios = [],
   mostrarValor = false,
   mostrarParado = true,
@@ -623,6 +624,8 @@ export function KanbanBoard({
   leadsPorNivel: Record<number, LeadResumo[]>;
   souAdmin?: boolean;
   usuarioAtualId?: string | null;
+  // Gerente: também arrasta os leads dos corretores da equipe dele.
+  idsEquipeGerente?: string[];
   publicoOrg?: string;
   // Botão "Marcar {call}" no rodapé de cada card — só faz sentido em
   // Pré-vendas, onde a coluna "Reunião marcada" nem aparece mais (Samuel
@@ -701,7 +704,11 @@ export function KanbanBoard({
   }, [leadsPorNivel]);
 
   function podeArrastar(lead: LeadResumo) {
-    return souAdmin || lead.responsavel_id === usuarioAtualId;
+    return (
+      souAdmin ||
+      lead.responsavel_id === usuarioAtualId ||
+      (!!lead.responsavel_id && idsEquipeGerente.includes(lead.responsavel_id))
+    );
   }
 
   function aoClicarWhatsapp(e: React.MouseEvent, telefone: string) {

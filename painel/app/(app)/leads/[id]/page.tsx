@@ -22,6 +22,7 @@ import { AvatarUsuario } from "@/components/avatar-usuario";
 import { AvatarLead } from "@/components/avatar-lead";
 import { numerarNiveis, type NivelResumo, ordenarNiveisDoFunil, posicaoNoFunil } from "@/lib/niveis";
 import type { PropostaConsorcio } from "@/lib/proposta-consorcio";
+import { idsDaEquipeDoGerente } from "@/lib/equipes/gerente";
 import { Reuniao, Sdr, Receita, ehImobiliario, funilGondolas, usaComissaoDoVendedor } from "@/lib/terminologia";
 
 const NIVEL_REUNIAO_MARCADA = 4;
@@ -266,8 +267,11 @@ export default async function EditarLeadPage({
   const reuniaoAnteriorPendente = reunioes.some(
     (r) => r.status === "marcada" && new Date(r.agendada_para).getTime() < Date.now()
   );
+  const idsEquipeGerente = souAdmin || !user ? [] : await idsDaEquipeDoGerente(supabase, user.id);
+  const souGerente =
+    !souAdmin && leadTipado.responsavel_id !== user?.id && idsEquipeGerente.includes(leadTipado.responsavel_id ?? "");
   const podeEditar =
-    souAdmin || leadTipado.responsavel_id === user?.id || souCloserAtivo;
+    souAdmin || leadTipado.responsavel_id === user?.id || souCloserAtivo || souGerente;
   // Admin também pega o lead pra si quando ele não tem responsável.
   const podeReivindicar = leadTipado.responsavel_id === null;
   const usuarioResponsavel = usuarios.find((u) => u.id === leadTipado.responsavel_id);
@@ -425,6 +429,8 @@ export default async function EditarLeadPage({
             origens={origens}
             imoveis={imoveis}
             souAdmin={souAdmin}
+            souGerente={souGerente}
+            idsEquipeGerente={idsEquipeGerente}
             podeEditar={podeEditar}
             preSelecionarReuniao={marcarReuniao === "1"}
             reuniaoAnteriorPendente={reuniaoAnteriorPendente}
