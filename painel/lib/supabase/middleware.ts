@@ -306,8 +306,14 @@ export async function updateSession(request: NextRequest) {
 
       // Samuel (02/12/26): Captura de leads também é do corretor no imobiliário
       // (cada um cria e vê só os formulários dele — filtrado na página e no banco).
+      // Configurações também abre pro gerente de equipe (imobiliário) — a própria página confere
+      // quem é gerente e só mostra as Origens; quem não é admin nem gerente volta pro Funil.
       const ehCapturaDoCorretor =
-        (pathname === "/iscas" || pathname.startsWith("/iscas/")) && !!publicoOrg?.startsWith("imobiliario");
+        (pathname === "/iscas" ||
+          pathname.startsWith("/iscas/") ||
+          pathname === "/configuracoes" ||
+          pathname.startsWith("/configuracoes/")) &&
+        !!publicoOrg?.startsWith("imobiliario");
 
       if (!ehAdmin && !ehSuperAdmin && !podeVerBonusSdr && !ehCapturaDoCorretor) {
         const paginasPermitidas: string[] = usuario?.paginas_permitidas ?? [];

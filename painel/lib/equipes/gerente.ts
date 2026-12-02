@@ -29,3 +29,14 @@ export async function souGerenteDe(
   if (!responsavelId) return false;
   return (await idsDaEquipeDoGerente(supabase, gerenteId)).includes(responsavelId);
 }
+
+// A pessoa gerencia alguma equipe ativa? (gerente também edita as listas da empresa, ex.: origens)
+export async function ehGerenteDeEquipe(supabase: SupabaseServerClient, usuarioId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("equipes")
+    .select("id")
+    .eq("gerente_id", usuarioId)
+    .is("arquivado_em", null)
+    .limit(1);
+  return (data ?? []).length > 0;
+}

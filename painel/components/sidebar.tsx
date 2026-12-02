@@ -83,6 +83,7 @@ export function Sidebar({
   publicoOrg = "mentoria",
   paginasOcultas = [],
   capturaLeads = false,
+  ehGerente = false,
   orgId = "",
   abertoMobile = false,
   onFecharMobile,
@@ -97,6 +98,8 @@ export function Sidebar({
   paginasOcultas?: string[];
   // Empresa imobiliária liberada pra ter "Captura de leads" (orgs.captura_leads).
   capturaLeads?: boolean;
+  // Gerente de equipe: vê "Configurações" (só as Origens).
+  ehGerente?: boolean;
   orgId?: string;
   abertoMobile?: boolean;
   onFecharMobile?: () => void;
@@ -122,6 +125,7 @@ export function Sidebar({
       if (isAdmin) return true;
       if (item.paraTodos) return true;
       if (item.href === "/iscas" && publicoOrg.startsWith("imobiliario")) return true;
+      if (item.href === "/configuracoes" && ehGerente) return true;
       // Bônus SDR e "Minha rotina" são automáticos pra quem tem função
       // SDR, não dependem das páginas liberadas manualmente — Closer não
       // vê nenhuma das duas.

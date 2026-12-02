@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient, usuarioDoToken } from "@/lib/supabase/server";
 import { traduzirErro } from "@/lib/traduzir-erro";
+import { ehGerenteDeEquipe } from "@/lib/equipes/gerente";
 
 export type EstadoFoto = { erro: string | null };
 
@@ -275,8 +276,9 @@ async function usuarioAdminOuErro() {
     throw new Error("Usuário não encontrado");
   }
 
-  if (usuario.papel !== "admin") {
-    throw new Error("Só admin pode gerenciar as origens");
+  // Origens/produtos: o dono (admin) ou o gerente editam (Samuel, 03/12/26). O banco também confere.
+  if (usuario.papel !== "admin" && !(await ehGerenteDeEquipe(supabase, user.id))) {
+    throw new Error("Só o dono ou o gerente podem gerenciar essa lista");
   }
 
   return { supabase, usuario };

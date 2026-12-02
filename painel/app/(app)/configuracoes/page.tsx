@@ -7,6 +7,8 @@ import { MetasConfigForm } from "@/components/metas-config-form";
 import { BonusSdrConfigForm } from "@/components/bonus-sdr-config-form";
 import { PixelsConfigForm } from "@/components/pixels-config-form";
 import { EquipesConfig } from "@/components/equipes-config";
+import { redirect } from "next/navigation";
+import { ehGerenteDeEquipe } from "@/lib/equipes/gerente";
 import type { BonusSdrConfig } from "@/lib/metricas";
 import { paginasOcultasDaOrg } from "@/lib/paginas-ocultas";
 
@@ -24,6 +26,10 @@ export default async function ConfiguracoesPage() {
 
   const souAdmin = usuario?.papel === "admin";
   const souSuperAdmin = usuario?.super_admin === true;
+  // Gerente de equipe edita as Origens (Samuel, 03/12/26); corretor comum não entra aqui.
+  const souGerente = !souAdmin && !souSuperAdmin && (await ehGerenteDeEquipe(supabase, usuario!.id));
+  if (!souAdmin && !souSuperAdmin && !souGerente) redirect("/leads");
+  const podeEditarListas = souAdmin || souGerente;
   const ehImobiliario = usuario?.publico_org === "imobiliario";
   // Seções que a empresa escondeu (orgs.paginas_ocultas), ex.: Banker -
   // Consorcio não mostra "Metas e taxas" nem "Valores do bônus".
@@ -40,7 +46,7 @@ export default async function ConfiguracoesPage() {
         )
         .eq("org_id", usuario!.org_id)
         .single(),
-      souAdmin
+      podeEditarListas
         ? supabase.from("origens").select("id, nome").order("nome")
         : Promise.resolve({ data: null }),
       souAdmin && !ehImobiliario
@@ -167,7 +173,7 @@ export default async function ConfiguracoesPage() {
           </div>
         )}
 
-        {metas && !ocultaMetas && (
+        {souAdmin && metas && !ocultaMetas && (
           <div className="mb-6 rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
             <h2 className="mb-1 text-sm font-semibold text-neutral-800">
               Metas e taxas do sistema
@@ -182,7 +188,7 @@ export default async function ConfiguracoesPage() {
         )}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {souAdmin && (
+          {podeEditarListas && (
             <div className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
               <h2 className="mb-1 text-sm font-semibold text-neutral-800">
                 Origens dos leads
