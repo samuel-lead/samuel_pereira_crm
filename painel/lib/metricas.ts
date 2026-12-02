@@ -1247,7 +1247,7 @@ export async function calcularMetricasPorUsuario(
   // empresa) — usado quando o corretor só pode ver a própria linha (SAAB). Antes a
   // Visão geral calculava os ~12 usuários e depois escondia os colegas: ~150
   // consultas por abertura da tela, em cada corretor, pra nada.
-  opcoes: { apenasDeclaradosNoPeriodo?: boolean; somenteUsuarioId?: string } = {}
+  opcoes: { apenasDeclaradosNoPeriodo?: boolean; somenteUsuarioId?: string; somenteUsuarioIds?: string[] } = {}
 ): Promise<MetricasUsuario[]> {
   // A lista de usuários e a configuração da empresa (SDR original) não
   // dependem uma da outra — buscadas juntas (antes a segunda esperava todas
@@ -1263,7 +1263,9 @@ export async function calcularMetricasPorUsuario(
   ]);
 
   const lista = (usuarios ?? []).filter(
-    (u) => !opcoes.somenteUsuarioId || u.id === opcoes.somenteUsuarioId
+    (u) =>
+      (!opcoes.somenteUsuarioId || u.id === opcoes.somenteUsuarioId) &&
+      (!opcoes.somenteUsuarioIds || opcoes.somenteUsuarioIds.includes(u.id))
   );
 
   // Visão geral rápida (Samuel, 02/12/26): todos os usuários saem de UMA consulta no

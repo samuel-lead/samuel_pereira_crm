@@ -6,6 +6,7 @@ import { ProdutosConfig } from "@/components/produtos-config";
 import { MetasConfigForm } from "@/components/metas-config-form";
 import { BonusSdrConfigForm } from "@/components/bonus-sdr-config-form";
 import { PixelsConfigForm } from "@/components/pixels-config-form";
+import { EquipesConfig } from "@/components/equipes-config";
 import type { BonusSdrConfig } from "@/lib/metricas";
 import { paginasOcultasDaOrg } from "@/lib/paginas-ocultas";
 
@@ -56,6 +57,25 @@ export default async function ConfiguracoesPage() {
             .single()
         : Promise.resolve({ data: null }),
     ]);
+
+  // Equipes (só imobiliário, só admin): gerente + corretores de cada equipe.
+  const mostrarEquipes = souAdmin && ehImobiliario;
+  const [{ data: equipesData }, { data: usuariosEquipeData }] = mostrarEquipes
+    ? await Promise.all([
+        supabase
+          .from("equipes")
+          .select("id, nome, gerente_id")
+          .eq("org_id", usuario!.org_id)
+          .is("arquivado_em", null)
+          .order("nome"),
+        supabase
+          .from("usuarios")
+          .select("id, nome, papel, equipe_id")
+          .eq("org_id", usuario!.org_id)
+          .eq("papel", "membro")
+          .order("nome"),
+      ])
+    : [{ data: null }, { data: null }];
 
   const metas = metasData as MetasConfig | null;
   const origens = origensData ?? [];
@@ -127,6 +147,24 @@ export default async function ConfiguracoesPage() {
               metaPixelId={org.meta_pixel_id}
               googleTagId={org.google_tag_id}
               instagramUrl={org.instagram_url}
+            />
+          </div>
+        )}
+
+        {mostrarEquipes && (
+          <div className="mb-6 rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
+            <h2 className="mb-1 text-sm font-semibold text-neutral-800">Equipes</h2>
+            <p className="mb-4 text-xs text-neutral-500">
+              Separe os corretores em equipes e escolha o gerente de cada uma. O gerente só vê os leads e os números
+              dos corretores da própria equipe. Você (administrador) continua vendo tudo.
+            </p>
+            <EquipesConfig
+              equipes={(equipesData ?? []) as { id: string; nome: string; gerente_id: string | null }[]}
+              usuarios={((usuariosEquipeData ?? []) as { id: string; nome: string; equipe_id: string | null }[]).map((u) => ({
+                id: u.id,
+                nome: u.nome,
+                equipe_id: u.equipe_id,
+              }))}
             />
           </div>
         )}

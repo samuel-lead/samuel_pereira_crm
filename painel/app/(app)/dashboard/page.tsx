@@ -125,13 +125,35 @@ export default async function DashboardPage({
   // do bloco grande (mais uma espera em fila); agora corre junto com tudo.
   // Imobiliária em que o corretor só vê os próprios leads (SAAB): ele só enxerga a PRÓPRIA
   // linha nas tabelas por corretor — então nem calcula a dos colegas (ver mais abaixo).
-  const soMinhaLinhaP: Promise<boolean> =
-    !souAdmin && ehImobiliario(publicoCedo)
-      ? Promise.resolve(
-          supabase.from("orgs").select("leads_so_do_responsavel").eq("id", usuario!.org_id).maybeSingle()
-        ).then(({ data }) => data?.leads_so_do_responsavel === true)
-      : Promise.resolve(false);
-  const soMinhaLinha = await soMinhaLinhaP;
+  // Equipes (Samuel, 03/12/26): GERENTE vê as linhas dos corretores da equipe dele; corretor
+  // vê só a própria; administrador vê todos (menos os gerentes, que não são corretores).
+  const escopoP: Promise<{ ids: string[] | null; gerentes: string[] }> = ehImobiliario(publicoCedo)
+    ? (async () => {
+        if (souAdmin) {
+          const { data: eq } = await supabase
+            .from("equipes")
+            .select("gerente_id")
+            .eq("org_id", usuario!.org_id)
+            .is("arquivado_em", null)
+            .not("gerente_id", "is", null);
+          return { ids: null, gerentes: (eq ?? []).map((e) => e.gerente_id as string) };
+        }
+        const [{ data: org }, { data: minhasEquipes }] = await Promise.all([
+          supabase.from("orgs").select("leads_so_do_responsavel").eq("id", usuario!.org_id).maybeSingle(),
+          supabase.from("equipes").select("id").eq("gerente_id", usuario!.id).is("arquivado_em", null),
+        ]);
+        if (org?.leads_so_do_responsavel !== true) return { ids: null, gerentes: [] };
+        if ((minhasEquipes ?? []).length > 0) {
+          const { data: membros } = await supabase
+            .from("usuarios")
+            .select("id")
+            .in("equipe_id", (minhasEquipes ?? []).map((e) => e.id));
+          return { ids: (membros ?? []).map((m) => m.id as string), gerentes: [] };
+        }
+        return { ids: [usuario!.id], gerentes: [] };
+      })()
+    : Promise.resolve({ ids: null, gerentes: [] });
+  const escopo = await escopoP;
   const ligacoesExtrasP = medir(
     "ligacoes_extras",
     Promise.all([
@@ -242,7 +264,7 @@ export default async function DashboardPage({
       "metricas_por_usuario",
       calcularMetricasPorUsuario(supabase, usuario!.org_id, periodoResolvido.inicio, periodoResolvido.fim, {
         apenasDeclaradosNoPeriodo: true,
-        ...(soMinhaLinha ? { somenteUsuarioId: usuario!.id } : {}),
+        ...(escopo.ids ? { somenteUsuarioIds: escopo.ids } : {}),
       })
     ),
     mostraRankingCloser
@@ -432,8 +454,10 @@ export default async function DashboardPage({
   // leads — o corretor (não admin) vê só a PRÓPRIA linha nas tabelas por corretor
   // (senão apareceriam os colegas com número zerado, já que ele não enxerga os
   // leads deles). Dono e gerente (admin) continuam vendo a linha de cada corretor.
-  if (!souAdmin && ehImobiliario(publicoOrg) && orgRotinaLigacoes?.leads_so_do_responsavel === true) {
-    performanceSdr = performanceSdr.filter((linha) => linha.usuarioId === usuario!.id);
+  if (escopo.ids) {
+    performanceSdr = performanceSdr.filter((linha) => escopo.ids!.includes(linha.usuarioId));
+  } else if (escopo.gerentes.length > 0) {
+    performanceSdr = performanceSdr.filter((linha) => !escopo.gerentes.includes(linha.usuarioId));
   }
   const enviadosPorMes = ehGondolasCedo
     ? await calcularEnviadosPorMes(supabase, usuario!.org_id, anoEvolucaoResolvido)
