@@ -181,10 +181,21 @@ export default async function ConfiguracoesPage() {
               Pixels de rastreamento (Meta e Google)
             </h2>
             <p className="mb-4 text-xs text-neutral-500">
-              Um pixel só, vale pra todas as iscas dessa empresa. Dispara
-              &quot;Lead&quot; assim que a pessoa termina de responder todas
-              as perguntas na página de captura — não dispara ao só abrir a
-              página, nem ao clicar em WhatsApp ou baixar material.
+              {/* Imobiliário não tem isca: só formulários (Samuel, 03/12/26). */}
+              {ehImobiliario ? (
+                <>
+                  Um pixel só, vale pra todos os formulários dessa empresa. Dispara
+                  &quot;Lead&quot; assim que a pessoa se cadastra no formulário — não
+                  dispara ao só abrir a página.
+                </>
+              ) : (
+                <>
+                  Um pixel só, vale pra todas as iscas dessa empresa. Dispara
+                  &quot;Lead&quot; assim que a pessoa termina de responder todas
+                  as perguntas na página de captura — não dispara ao só abrir a
+                  página, nem ao clicar em WhatsApp ou baixar material.
+                </>
+              )}
             </p>
             <PixelsConfigForm
               metaPixelId={org.meta_pixel_id}
