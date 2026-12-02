@@ -44,6 +44,7 @@ export function CapturaSimplesForm({
   whatsappContatoE164,
   whatsappMensagem,
   mensagemAgradecimento = null,
+  textoApresentacao = null,
   instagramUrl = null,
   metaPixelId,
   googleTagId,
@@ -61,6 +62,7 @@ export function CapturaSimplesForm({
   whatsappMensagem: string | null;
   // Texto que aparece depois do cadastro (quando não tem botão de WhatsApp).
   mensagemAgradecimento?: string | null;
+  textoApresentacao?: string | null;
   // Botão "Seguir no Instagram" na tela de agradecimento.
   instagramUrl?: string | null;
   metaPixelId?: string | null;
@@ -272,7 +274,9 @@ export function CapturaSimplesForm({
         )
       ) : (
         <p className="mt-2 text-base text-[#c4cad3]">
-          {whatsappContatoE164
+          {textoApresentacao
+            ? textoApresentacao
+            : whatsappContatoE164
             ? "Preencha os dados para saber mais informações do imóvel."
             : "Preencha seu nome e WhatsApp para fazer seu cadastro."}
         </p>
