@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { usePosicaoPainel } from "@/lib/usar-posicao-painel";
 import { IconeCheck, IconeChevronBaixo } from "@/components/icons";
 
 type Imovel = { id: string; titulo: string; bairro: string | null; cidade: string | null };
@@ -23,6 +24,7 @@ export function ImovelSelect({
 }) {
   const [selecionado, setSelecionado] = useState(valorInicial ?? "");
   const [aberto, setAberto] = useState(false);
+  const { painelRef, paraCima } = usePosicaoPainel(aberto);
   const [busca, setBusca] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -67,7 +69,7 @@ export function ImovelSelect({
       </button>
 
       {aberto && (
-        <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-lg">
+        <div ref={painelRef} className={`absolute z-20 ${paraCima ? "bottom-full mb-1" : "mt-1"} w-full overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-lg`}>
           <div className="border-b border-neutral-100 p-2">
             <input
               autoFocus

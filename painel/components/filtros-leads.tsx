@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePosicaoPainel } from "@/lib/usar-posicao-painel";
 import { useRouter, useSearchParams } from "next/navigation";
 import { IconeChevronBaixo } from "@/components/icons";
 
@@ -25,6 +26,7 @@ function DropdownFiltro({
   alinhar?: "esquerda" | "direita";
 }) {
   const [aberto, setAberto] = useState(false);
+  const { painelRef, paraCima } = usePosicaoPainel(aberto);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -61,7 +63,8 @@ function DropdownFiltro({
 
       {aberto && (
         <div
-          className={`absolute top-full z-20 mt-1.5 max-h-72 w-64 max-w-[calc(100vw-2rem)] overflow-y-auto whitespace-normal break-words rounded-lg border border-neutral-200 bg-white p-1.5 shadow-lg ${
+          ref={painelRef}
+          className={`absolute z-20 ${paraCima ? "bottom-full mb-1.5" : "top-full mt-1.5"} max-h-72 w-64 max-w-[calc(100vw-2rem)] overflow-y-auto whitespace-normal break-words rounded-lg border border-neutral-200 bg-white p-1.5 shadow-lg ${
             alinhar === "direita" ? "right-0" : "left-0"
           }`}
         >

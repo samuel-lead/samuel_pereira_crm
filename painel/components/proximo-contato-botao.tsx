@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { usePosicaoPainel } from "@/lib/usar-posicao-painel";
 import { marcarProximoContato, cancelarProximoContato } from "@/lib/leads/actions";
 import { useLeadModalAtivo } from "@/components/contexto-lead-modal";
 import { CampoDataHora } from "@/components/campo-data-hora";
@@ -40,6 +41,7 @@ export function ProximoContatoBotao({
   const modalAtivo = useLeadModalAtivo();
   const [erro, setErro] = useState<string | null>(null);
   const [aberto, setAberto] = useState(false);
+  const { painelRef, paraCima } = usePosicaoPainel(aberto);
   const [pendente, iniciarTransicao] = useTransition();
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -116,7 +118,7 @@ export function ProximoContatoBotao({
       )}
 
       {aberto && (
-        <div className="absolute left-0 top-full z-20 mt-1.5 w-80 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg">
+        <div ref={painelRef} className={`absolute left-0 z-20 ${paraCima ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-80 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg`}>
           <form onSubmit={aoSubmeter} className="space-y-2">
             <CampoDataHora
               name="proximo_follow_em"

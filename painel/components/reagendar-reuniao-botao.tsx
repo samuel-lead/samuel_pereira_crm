@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { usePosicaoPainel } from "@/lib/usar-posicao-painel";
 import { reagendarReuniao, moverLeadNivel, desfazerReuniaoMarcada } from "@/lib/leads/actions";
 import { useLeadModalAtivo } from "@/components/contexto-lead-modal";
 import { CampoDataHora } from "@/components/campo-data-hora";
@@ -53,6 +54,7 @@ export function ReagendarReuniaoBotao({
   const modalAtivo = useLeadModalAtivo();
   const [erro, setErro] = useState<string | null>(null);
   const [aberto, setAberto] = useState(false);
+  const { painelRef, paraCima } = usePosicaoPainel(aberto);
   const [pendente, iniciarTransicao] = useTransition();
   const containerRef = useRef<HTMLDivElement>(null);
   // perguntar() troca o confirm() nativo — em Chrome, um confirm()
@@ -147,7 +149,7 @@ export function ReagendarReuniaoBotao({
       </div>
 
       {aberto && (
-        <div className="absolute left-0 top-full z-20 mt-1.5 w-80 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg">
+        <div ref={painelRef} className={`absolute left-0 z-20 ${paraCima ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-80 rounded-lg border border-neutral-200 bg-white p-3 shadow-lg`}>
           <form onSubmit={aoSubmeter} className="space-y-2">
             <label className="block text-xs font-medium text-neutral-600" htmlFor="nova-data-reuniao">
               Mudar pra outro dia/horário

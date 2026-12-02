@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { registrarContatoPosVenda } from "@/lib/leads/actions";
 
@@ -14,6 +15,56 @@ export function RegistrarContatoPosVenda({ leadId, nome }: { leadId: string; nom
   const [motivo, setMotivo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
+  // Painel desenhado por cima de tudo (fora da tabela, que corta o que passa da borda) e posicionado
+  // pela medida da tela: abre embaixo do botão se couber, senão em cima (Samuel, 03/12/26 — nunca cortado).
+  const botaoRef = useRef<HTMLButtonElement>(null);
+  const painelRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; maxHeight: number } | null>(null);
+
+  const posicionar = useCallback(() => {
+    const botao = botaoRef.current;
+    const painel = painelRef.current;
+    if (!botao || !painel) return;
+    const margem = 8;
+    const largura = painel.offsetWidth || 320;
+    const altura = painel.scrollHeight;
+    const b = botao.getBoundingClientRect();
+    const abaixo = window.innerHeight - b.bottom - margem * 2;
+    const acima = b.top - margem * 2;
+    let top: number;
+    let maxHeight: number;
+    if (altura <= abaixo || abaixo >= acima) {
+      top = b.bottom + margem;
+      maxHeight = Math.max(abaixo, 160);
+    } else {
+      maxHeight = Math.max(acima, 160);
+      top = b.top - margem - Math.min(altura, maxHeight);
+    }
+    const left = Math.min(Math.max(b.right - largura, margem), window.innerWidth - largura - margem);
+    setPos({ top: Math.max(top, margem), left, maxHeight });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!aberto) {
+      setPos(null);
+      return;
+    }
+    posicionar();
+  }, [aberto, posicionar]);
+
+  useEffect(() => {
+    if (!aberto) return;
+    const painel = painelRef.current;
+    const observador = painel ? new ResizeObserver(() => posicionar()) : null; // a caixa de texto cresce enquanto digita
+    if (painel) observador?.observe(painel);
+    window.addEventListener("resize", posicionar);
+    window.addEventListener("scroll", posicionar, true);
+    return () => {
+      observador?.disconnect();
+      window.removeEventListener("resize", posicionar);
+      window.removeEventListener("scroll", posicionar, true);
+    };
+  }, [aberto, posicionar]);
 
   function salvar() {
     setErro(null);
@@ -36,14 +87,27 @@ export function RegistrarContatoPosVenda({ leadId, nome }: { leadId: string; nom
   return (
     <div className="relative">
       <button
+        ref={botaoRef}
         type="button"
         onClick={() => setAberto((v) => !v)}
         className="rounded-md bg-green-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-green-700"
       >
         Registrar contato
       </button>
-      {aberto && (
-        <div className="absolute right-0 z-30 mt-2 w-80 space-y-3 rounded-xl border border-neutral-200 bg-white p-4 text-left shadow-xl">
+      {aberto &&
+        createPortal(
+        <div
+          ref={painelRef}
+          style={{
+            position: "fixed",
+            top: pos?.top ?? 0,
+            left: pos?.left ?? 0,
+            maxHeight: pos?.maxHeight,
+            overflowY: "auto",
+            visibility: pos ? "visible" : "hidden",
+          }}
+          className="z-50 w-80 max-w-[calc(100vw-1rem)] space-y-3 rounded-xl border border-neutral-200 bg-white p-4 text-left shadow-xl"
+        >
           <p className="text-sm font-semibold text-neutral-800">Contato de pós-venda — {nome}</p>
           <div className="space-y-1">
             <label className="text-xs font-medium text-neutral-600" htmlFor={`pv-motivo-${leadId}`}>
@@ -111,7 +175,8 @@ export function RegistrarContatoPosVenda({ leadId, nome }: { leadId: string; nom
               {pendente ? "Salvando..." : "Salvar"}
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

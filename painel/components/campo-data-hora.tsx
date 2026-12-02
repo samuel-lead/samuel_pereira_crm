@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePosicaoPainel } from "@/lib/usar-posicao-painel";
 import { IconeCalendario, IconeChevronBaixo } from "@/components/icons";
 
 const DIAS_SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
@@ -170,6 +171,7 @@ export function CampoDataHora({
 
   const [texto, setTexto] = useState(paraExibicao(dataAtual));
   const [aberto, setAberto] = useState(false);
+  const { painelRef, paraCima } = usePosicaoPainel(aberto);
   const [mesExibido, setMesExibido] = useState(inicioDoMes(dataAtual ?? new Date()));
   const [hora, setHora] = useState(dataAtual ? pad(dataAtual.getHours()) : "");
   const [minuto, setMinuto] = useState(dataAtual ? pad(dataAtual.getMinutes()) : "");
@@ -317,12 +319,13 @@ export function CampoDataHora({
 
       {aberto && (
         <div
+          ref={painelRef}
           className={`rounded-xl border border-neutral-200 bg-white p-3 ${
             calendario === "linha"
               ? "relative mt-2 w-full"
               : calendario === "lado"
               ? "relative mt-2 w-full sm:absolute sm:left-full sm:top-0 sm:z-30 sm:ml-5 sm:mt-0 sm:w-72 sm:shadow-xl"
-              : "absolute z-30 mt-1 w-72 shadow-xl"
+              : `absolute z-30 ${paraCima ? "bottom-full mb-1" : "mt-1"} w-72 shadow-xl`
           }`}
         >
           <div className="mb-2 flex items-center justify-between">

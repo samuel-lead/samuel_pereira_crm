@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePosicaoPainel } from "@/lib/usar-posicao-painel";
 import { useRouter, useSearchParams } from "next/navigation";
 import { IconeChevronBaixo } from "@/components/icons";
 
@@ -22,6 +23,7 @@ export function FiltroPessoaClientes({
   const router = useRouter();
   const searchParams = useSearchParams();
   const [aberto, setAberto] = useState(false);
+  const { painelRef, paraCima } = usePosicaoPainel(aberto);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -73,7 +75,7 @@ export function FiltroPessoaClientes({
       </button>
 
       {aberto && (
-        <div className="absolute left-0 top-full z-30 mt-1.5 max-h-72 w-60 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-neutral-200 bg-white p-1.5 shadow-lg">
+        <div ref={painelRef} className={`absolute left-0 z-30 ${paraCima ? "bottom-full mb-1.5" : "top-full mt-1.5"} max-h-72 w-60 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-neutral-200 bg-white p-1.5 shadow-lg`}>
           <button
             type="button"
             onClick={() => escolher("")}

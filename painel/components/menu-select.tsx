@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { usePosicaoPainel } from "@/lib/usar-posicao-painel";
 import { IconeCheck, IconeChevronBaixo } from "@/components/icons";
 
 export type OpcaoMenuSelect = {
@@ -60,6 +61,7 @@ export function MenuSelect({
   const valorAtual = controlado ? value! : internoValor;
 
   const [aberto, setAberto] = useState(abrirAoMontar);
+  const { painelRef, paraCima } = usePosicaoPainel(aberto);
   const [busca, setBusca] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -111,7 +113,7 @@ export function MenuSelect({
           {rotulo}
         </button>
         {aberto && (
-          <div className="absolute z-20 mt-1 min-w-[160px] overflow-hidden rounded-xl border border-neutral-200 bg-white py-1 shadow-lg">
+          <div ref={painelRef} className={`absolute z-20 ${paraCima ? "bottom-full mb-1" : "mt-1"} min-w-[160px] overflow-hidden rounded-xl border border-neutral-200 bg-white py-1 shadow-lg`}>
             {options.map((opcao) => (
               <button
                 key={opcao.value}
@@ -156,7 +158,7 @@ export function MenuSelect({
       </button>
 
       {aberto && (
-        <div className="absolute z-20 mt-1 w-full min-w-[200px] overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-lg">
+        <div ref={painelRef} className={`absolute z-20 ${paraCima ? "bottom-full mb-1" : "mt-1"} w-full min-w-[200px] overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-lg`}>
           {mostrarBusca && (
             <div className="border-b border-neutral-100 p-2">
               <input

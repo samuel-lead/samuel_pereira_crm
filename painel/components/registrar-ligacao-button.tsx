@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { usePosicaoPainel } from "@/lib/usar-posicao-painel";
 import { registrarLigacao } from "@/lib/leads/actions";
 import { useLeadModalAtivo } from "@/components/contexto-lead-modal";
 import { IconeTelefone } from "@/components/icons";
@@ -19,6 +20,7 @@ export function RegistrarLigacaoButton({
   const [erro, setErro] = useState<string | null>(null);
   const [registrado, setRegistrado] = useState<"atendida" | "nao_atendida" | null>(null);
   const [aberto, setAberto] = useState(false);
+  const { painelRef, paraCima } = usePosicaoPainel(aberto);
   const [pendente, iniciarTransicao] = useTransition();
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -94,7 +96,7 @@ export function RegistrarLigacaoButton({
       </button>
 
       {aberto && (
-        <div className="absolute left-0 top-full z-20 mt-1.5 w-full overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-lg">
+        <div ref={painelRef} className={`absolute left-0 z-20 ${paraCima ? "bottom-full mb-1.5" : "top-full mt-1.5"} w-full overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-lg`}>
           <button
             type="button"
             onClick={() => aoEscolher(true)}
