@@ -220,6 +220,11 @@ export function CapturaSimplesForm({
           </>
         )}
         {instagramUrl && (
+          <p className="mt-6 border-t border-[#262f3d] pt-6 text-base text-[#c4cad3]">
+            Enquanto isso, nos siga no Instagram.
+          </p>
+        )}
+        {instagramUrl && (
           <a
             href={instagramUrl}
             target="_blank"
@@ -228,7 +233,7 @@ export function CapturaSimplesForm({
               background:
                 "linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)",
             }}
-            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3.5 text-sm font-bold uppercase tracking-wide text-white shadow-sm transition hover:opacity-90"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3.5 text-sm font-bold uppercase tracking-wide text-white shadow-sm transition hover:opacity-90"
           >
             <svg
               width="18"
