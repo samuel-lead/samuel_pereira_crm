@@ -20,9 +20,16 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [salvo, setSalvo] = useState(false);
+  const [busca, setBusca] = useState("");
 
   const nomeDaEquipe = (id: string | null) => equipes.find((e) => e.id === id)?.nome ?? null;
   const gerenteDeOutra = (usuarioId: string) => equipes.find((e) => e.id !== equipe.id && e.gerente_id === usuarioId);
+
+  const bloqueado = (u: UsuarioEquipe) => gerenteId === u.id || !!gerenteDeOutra(u.id);
+  const selecionados = usuarios.filter((u) => membros.includes(u.id));
+  const disponiveis = usuarios.filter((u) => !membros.includes(u.id) && !bloqueado(u));
+  const termo = busca.trim().toLowerCase();
+  const filtrados = termo ? disponiveis.filter((u) => u.nome.toLowerCase().includes(termo)) : disponiveis;
 
   function alternar(id: string) {
     setSalvo(false);
@@ -98,36 +105,78 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
         <p className="text-xs text-neutral-500 dark:!text-white">O gerente só vê os leads e os números dos corretores desta equipe.</p>
       </div>
 
-      <div className="space-y-1">
+      {/* Corretores: em cima quem já está na equipe (com × pra tirar), embaixo quem ainda não está. */}
+      <div className="space-y-2">
         <label className="text-xs font-medium text-neutral-600 dark:!text-white">Corretores da equipe ({membros.length})</label>
-        <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border border-neutral-200 bg-white p-2">
-          {usuarios.length === 0 && <p className="p-1 text-xs text-neutral-400 dark:!text-white">Nenhum usuário comum cadastrado ainda.</p>}
-          {usuarios.map((u) => {
-            const ehGerente = gerenteId === u.id;
-            const eGerenteDeOutra = !!gerenteDeOutra(u.id);
-            const outraEquipe = u.equipe_id && u.equipe_id !== equipe.id ? nomeDaEquipe(u.equipe_id) : null;
-            return (
-              <label
-                key={u.id}
-                className={`flex items-center gap-2 rounded px-2 py-1 text-sm ${
-                  ehGerente || eGerenteDeOutra ? "text-neutral-300 dark:!text-white/60" : "cursor-pointer text-neutral-800 hover:bg-neutral-50 dark:!text-white dark:hover:!bg-white/10"
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={membros.includes(u.id)}
-                  disabled={ehGerente || eGerenteDeOutra}
-                  onChange={() => alternar(u.id)}
-                />
-                <span className="min-w-0 break-words">{nomeProprio(u.nome)}</span>
-                {outraEquipe && membros.includes(u.id) && (
-                  <span className="text-xs text-amber-600">(sai da {outraEquipe})</span>
-                )}
-                {outraEquipe && !membros.includes(u.id) && <span className="text-xs text-neutral-400 dark:!text-white/90">({outraEquipe})</span>}
-                {ehGerente && <span className="text-xs">(gerente)</span>}
-              </label>
-            );
-          })}
+        {selecionados.length === 0 ? (
+          <p className="rounded-md border border-dashed border-neutral-300 px-3 py-3 text-center text-xs text-neutral-400 dark:!border-neutral-500 dark:!text-white/80">
+            Nenhum corretor na equipe ainda. Adicione abaixo.
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {selecionados.map((u) => {
+              const outraEquipe = u.equipe_id && u.equipe_id !== equipe.id ? nomeDaEquipe(u.equipe_id) : null;
+              return (
+                <span
+                  key={u.id}
+                  className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 py-1 pl-3 pr-1.5 text-sm text-blue-900 dark:!border-blue-300/40 dark:!bg-blue-500/20 dark:!text-white"
+                >
+                  <span className="min-w-0 break-words">{nomeProprio(u.nome)}</span>
+                  {outraEquipe && <span className="text-xs text-amber-600 dark:!text-amber-300">(sai da {outraEquipe})</span>}
+                  <button
+                    type="button"
+                    onClick={() => alternar(u.id)}
+                    aria-label={`Tirar ${nomeProprio(u.nome)} da equipe`}
+                    title="Tirar da equipe"
+                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-base leading-none text-blue-700 transition hover:bg-blue-200 dark:!text-white dark:hover:!bg-white/20"
+                  >
+                    ×
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="space-y-1.5 pt-1">
+          <label className="text-xs font-medium text-neutral-600 dark:!text-white">
+            Adicionar à equipe ({disponiveis.length} {disponiveis.length === 1 ? "disponível" : "disponíveis"})
+          </label>
+          {disponiveis.length > 6 && (
+            <input
+              className={campoClasse}
+              placeholder="Buscar pelo nome..."
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+            />
+          )}
+          <div className="max-h-56 overflow-y-auto rounded-md border border-neutral-200 bg-white dark:!border-neutral-500 dark:!bg-[#0b1220]">
+            {disponiveis.length === 0 ? (
+              <p className="p-3 text-center text-xs text-neutral-400 dark:!text-white/80">
+                {usuarios.length === 0 ? "Nenhum usuário comum cadastrado ainda." : "Todos os corretores já estão nesta equipe."}
+              </p>
+            ) : filtrados.length === 0 ? (
+              <p className="p-3 text-center text-xs text-neutral-400 dark:!text-white/80">Ninguém com esse nome.</p>
+            ) : (
+              filtrados.map((u) => {
+                const outraEquipe = u.equipe_id && u.equipe_id !== equipe.id ? nomeDaEquipe(u.equipe_id) : null;
+                return (
+                  <button
+                    key={u.id}
+                    type="button"
+                    onClick={() => alternar(u.id)}
+                    className="flex w-full items-center justify-between gap-3 border-b border-neutral-100 px-3 py-2 text-left text-sm text-neutral-800 transition last:border-b-0 hover:bg-blue-50 dark:!border-white/10 dark:!text-white dark:hover:!bg-white/10"
+                  >
+                    <span className="min-w-0 break-words">
+                      {nomeProprio(u.nome)}
+                      {outraEquipe && <span className="ml-1.5 text-xs text-neutral-400 dark:!text-white/70">(está na {outraEquipe})</span>}
+                    </span>
+                    <span className="shrink-0 text-xs font-medium text-blue-600 dark:!text-blue-300">+ Adicionar</span>
+                  </button>
+                );
+              })
+            )}
+          </div>
         </div>
       </div>
 
