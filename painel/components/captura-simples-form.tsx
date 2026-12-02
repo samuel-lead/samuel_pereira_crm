@@ -44,6 +44,7 @@ export function CapturaSimplesForm({
   whatsappContatoE164,
   whatsappMensagem,
   mensagemAgradecimento = null,
+  instagramUrl = null,
   metaPixelId,
   googleTagId,
   perguntas = [],
@@ -60,6 +61,8 @@ export function CapturaSimplesForm({
   whatsappMensagem: string | null;
   // Texto que aparece depois do cadastro (quando não tem botão de WhatsApp).
   mensagemAgradecimento?: string | null;
+  // Botão "Seguir no Instagram" na tela de agradecimento.
+  instagramUrl?: string | null;
   metaPixelId?: string | null;
   googleTagId?: string | null;
 }) {
@@ -215,6 +218,35 @@ export function CapturaSimplesForm({
             <p className="text-2xl font-bold leading-tight text-[#eef1f6]">Obrigado, seu cadastro foi concluído.</p>
             <p className="text-base text-[#c4cad3]">Em breve entramos em contato com você.</p>
           </>
+        )}
+        {instagramUrl && (
+          <a
+            href={instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              background:
+                "linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)",
+            }}
+            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3.5 text-sm font-bold uppercase tracking-wide text-white shadow-sm transition hover:opacity-90"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="2" y="2" width="20" height="20" rx="5" />
+              <circle cx="12" cy="12" r="4.2" />
+              <circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none" />
+            </svg>
+            Siga no Instagram
+          </a>
         )}
       </div>
     );

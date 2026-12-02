@@ -25,7 +25,7 @@ export default async function EditarIscaPage({
   const ehAdmin = usuario!.papel === "admin" || usuario!.super_admin === true;
   let consulta = supabase
     .from("iscas")
-    .select("id, nome, slug, material_url, whatsapp_contato_e164, whatsapp_mensagem, mensagem_agradecimento, ativo, perguntas, formulario_grupo, grupo_nome, grupo_descricao, grupo_link")
+    .select("id, nome, slug, material_url, whatsapp_contato_e164, whatsapp_mensagem, mensagem_agradecimento, instagram_url, ativo, perguntas, formulario_grupo, grupo_nome, grupo_descricao, grupo_link")
     .eq("id", id)
     .eq("org_id", usuario!.org_id);
   // Corretor só abre formulário que ele mesmo criou.

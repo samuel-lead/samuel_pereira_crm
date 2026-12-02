@@ -212,6 +212,22 @@ export function NovoIscaForm({
             />
           </div>
           <div className="space-y-1">
+            <label className={labelClasse} htmlFor="instagram">
+              Instagram (opcional)
+            </label>
+            <input
+              id="instagram"
+              name="instagram"
+              type="text"
+              placeholder="@seuinstagram"
+              className={campoClasse}
+            />
+            <p className="text-xs text-neutral-400">
+              Se preencher, depois do cadastro aparece o botão &quot;Seguir no Instagram&quot; com o link do seu perfil
+              (só quando o formulário não leva pro WhatsApp).
+            </p>
+          </div>
+          <div className="space-y-1">
             <label className={labelClasse} htmlFor="mensagem_agradecimento">
               Mensagem de agradecimento (aparece depois que a pessoa preencher)
             </label>

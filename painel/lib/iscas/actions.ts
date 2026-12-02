@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient, usuarioDoToken } from "@/lib/supabase/server";
 import { normalizarTelefone } from "@/lib/telefone";
-import { slugificar } from "@/lib/texto";
+import { slugificar, handleInstagram, linkInstagram } from "@/lib/texto";
 import { normalizarPerguntas, rotuloComNome } from "@/lib/iscas/perguntas";
 import { traduzirErro } from "@/lib/traduzir-erro";
 
@@ -118,6 +118,8 @@ export async function criarIsca(
   const whatsappContato = whatsappContatoDigitado ? normalizarTelefone(whatsappContatoDigitado) : null;
   const whatsappMensagem = String(formData.get("whatsapp_mensagem") ?? "").trim() || null;
   const mensagemAgradecimento = String(formData.get("mensagem_agradecimento") ?? "").trim().slice(0, 1000) || null;
+  const instagramHandle = handleInstagram(String(formData.get("instagram") ?? "")).slice(0, 60);
+  const instagramUrl = instagramHandle ? linkInstagram(instagramHandle) : null;
   const perguntas = lerPerguntas(formData);
   const ehGrupo = tipo === "grupo";
   const grupo = lerGrupo(formData);
@@ -164,6 +166,7 @@ export async function criarIsca(
       whatsapp_contato_e164: whatsappContato,
       whatsapp_mensagem: whatsappMensagem,
       mensagem_agradecimento: mensagemAgradecimento,
+      instagram_url: instagramUrl,
       formulario_simples: formularioSimples,
       perguntas: formularioSimples && !ehGrupo ? perguntas : [],
       formulario_grupo: ehGrupo,
@@ -217,6 +220,8 @@ export async function atualizarIsca(
   const whatsappContato = whatsappContatoDigitado ? normalizarTelefone(whatsappContatoDigitado) : null;
   const whatsappMensagem = String(formData.get("whatsapp_mensagem") ?? "").trim() || null;
   const mensagemAgradecimento = String(formData.get("mensagem_agradecimento") ?? "").trim().slice(0, 1000) || null;
+  const instagramHandle = handleInstagram(String(formData.get("instagram") ?? "")).slice(0, 60);
+  const instagramUrl = instagramHandle ? linkInstagram(instagramHandle) : null;
   const perguntas = lerPerguntas(formData);
 
   if (!nome) return { erro: "Dá um nome pra essa isca" };
@@ -256,6 +261,7 @@ export async function atualizarIsca(
       whatsapp_contato_e164: whatsappContato,
       whatsapp_mensagem: whatsappMensagem,
       mensagem_agradecimento: mensagemAgradecimento,
+      instagram_url: instagramUrl,
       // Só o formulário simples (imobiliário) tem perguntas; nos demais não mexe.
       ...(iscaAtual?.formulario_simples && !iscaAtual?.formulario_grupo ? { perguntas } : {}),
       ...(iscaAtual?.formulario_grupo

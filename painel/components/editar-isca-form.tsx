@@ -5,6 +5,7 @@ import { atualizarIsca, type EstadoFormulario } from "@/lib/iscas/actions";
 import { EditorPerguntas } from "@/components/editor-perguntas";
 import { CamposGrupo } from "@/components/campos-grupo";
 import type { PerguntaFormulario } from "@/lib/iscas/perguntas";
+import { handleInstagram } from "@/lib/texto";
 
 const estadoInicial: EstadoFormulario = { erro: null };
 const campoClasse =
@@ -27,6 +28,7 @@ export function EditarIscaForm({
     whatsapp_contato_e164: string | null;
     whatsapp_mensagem: string | null;
     mensagem_agradecimento?: string | null;
+    instagram_url?: string | null;
     ativo: boolean;
     formulario_grupo?: boolean;
     grupo_nome?: string | null;
@@ -175,6 +177,23 @@ export function EditarIscaForm({
               placeholder='Ex.: "Acabei de ver sua palestra no evento X"'
               className={campoClasse}
             />
+          </div>
+          <div className="space-y-1">
+            <label className={labelClasse} htmlFor="instagram">
+              Instagram (opcional)
+            </label>
+            <input
+              id="instagram"
+              name="instagram"
+              type="text"
+              defaultValue={isca.instagram_url ? `@${handleInstagram(isca.instagram_url)}` : ""}
+              placeholder="@seuinstagram"
+              className={campoClasse}
+            />
+            <p className="text-xs text-neutral-400">
+              Se preencher, depois do cadastro aparece o botão &quot;Seguir no Instagram&quot; com o link do seu perfil
+              (só quando o formulário não leva pro WhatsApp).
+            </p>
           </div>
           <div className="space-y-1">
             <label className={labelClasse} htmlFor="mensagem_agradecimento">
