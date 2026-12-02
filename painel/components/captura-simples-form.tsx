@@ -355,18 +355,18 @@ export function CapturaSimplesForm({
                       role="radio"
                       aria-checked={marcada}
                       onClick={() => setExtras((atual) => ({ ...atual, [p.id]: o }))}
-                      className={`flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left text-base transition focus:outline-none focus:ring-2 focus:ring-[#22c55e]/30 ${
+                      className={`flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left text-base transition focus:outline-none ${
                         marcada
-                          ? "border-[#22c55e] bg-[#22c55e]/10 text-[#eef1f6]"
+                          ? "border-[#eef1f6] bg-[#1a212c] text-[#eef1f6]"
                           : "border-[#262f3d] bg-[#10141b] text-[#c4cad3] hover:border-[#3a4658]"
                       }`}
                     >
                       <span
                         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-                          marcada ? "border-[#22c55e]" : "border-[#4b5563]"
+                          marcada ? "border-[#eef1f6]" : "border-[#4b5563]"
                         }`}
                       >
-                        {marcada && <span className="h-2.5 w-2.5 rounded-full bg-[#22c55e]" />}
+                        {marcada && <span className="h-2.5 w-2.5 rounded-full bg-[#eef1f6]" />}
                       </span>
                       <span className="min-w-0 break-words">{o}</span>
                     </button>
