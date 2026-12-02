@@ -97,8 +97,8 @@ export default async function ConfiguracoesPage() {
       <PageHeader titulo="Configurações" />
 
       <main className="max-w-5xl px-6 py-6">
-        {(souSuperAdmin || souAdmin) && (
-          <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {(souSuperAdmin || podeEditarListas) && (
+          <div className={`mb-6 grid grid-cols-1 gap-6 ${souSuperAdmin ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
             {souSuperAdmin && (
               <div className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
                 <h2 className="mb-1 text-sm font-semibold text-neutral-800">
@@ -132,6 +132,21 @@ export default async function ConfiguracoesPage() {
                 >
                   Gerenciar integrações
                 </Link>
+              </div>
+            )}
+
+            {podeEditarListas && (
+              <div className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
+                <h2 className="mb-1 text-sm font-semibold text-neutral-800">
+                  Origens dos leads
+                </h2>
+                <p className="mb-4 text-xs text-neutral-500">
+                  Lista que aparece no cadastro do lead. Quem cadastra também
+                  pode digitar uma origem nova ali — ela entra aqui
+                  automaticamente. Renomear uma origem atualiza todos os leads
+                  que já usam ela.
+                </p>
+                <OrigensConfig origens={origens} />
               </div>
             )}
           </div>
@@ -188,21 +203,6 @@ export default async function ConfiguracoesPage() {
         )}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {podeEditarListas && (
-            <div className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
-              <h2 className="mb-1 text-sm font-semibold text-neutral-800">
-                Origens dos leads
-              </h2>
-              <p className="mb-4 text-xs text-neutral-500">
-                Lista que aparece no cadastro do lead. Quem cadastra também
-                pode digitar uma origem nova ali — ela entra aqui
-                automaticamente. Renomear uma origem atualiza todos os leads
-                que já usam ela.
-              </p>
-              <OrigensConfig origens={origens} />
-            </div>
-          )}
-
           {/* Imobiliário não tem "produto" — o que se vende é o imóvel
               cadastrado em Imóveis, escolhido direto na hora de marcar a
               venda (ver components/marcar-vendido-form.tsx). Essa lista de
