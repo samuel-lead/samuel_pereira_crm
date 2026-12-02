@@ -221,7 +221,7 @@ export function CapturaSimplesForm({
         )}
         {instagramUrl && (
           <p className="mt-6 border-t border-[#262f3d] pt-6 text-base text-[#c4cad3]">
-            Enquanto isso, nos siga no Instagram.
+            Enquanto isso, nos siga no Instagram 👇
           </p>
         )}
         {instagramUrl && (
