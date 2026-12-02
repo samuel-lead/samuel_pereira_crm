@@ -1266,18 +1266,94 @@ export async function calcularMetricasPorUsuario(
     (u) => !opcoes.somenteUsuarioId || u.id === opcoes.somenteUsuarioId
   );
 
-  const resultado = await Promise.all(
-    lista.map(async (usuario) => {
-      const metricas = await calcularMetricas(supabase, usuario.id, inicio, fim, opcoes);
-      return {
-        ...metricas,
-        usuarioId: usuario.id,
-        nome: usuario.nome,
-        funcao: (usuario.funcao as string | null) ?? null,
-        podeCopiarRelatorio: usuario.funcao !== "closer" || usuario.papel === "admin",
-      };
-    })
-  );
+  // Visão geral rápida (Samuel, 02/12/26): todos os usuários saem de UMA consulta no
+  // banco (função metricas_por_usuario — mesma lógica do calcularMetricas, validada
+  // número a número contra o jeito antigo). O jeito antigo (~14 consultas por pessoa)
+  // fica só de reserva, se a função der erro.
+  const agora = new Date();
+  const limiteDevidas = fim < agora ? fim : agora;
+  const { data: linhasRpc, error: erroRpc } = lista.length
+    ? await supabase.rpc("metricas_por_usuario", {
+        p_org: orgId,
+        p_inicio: inicio.toISOString(),
+        p_fim: fim.toISOString(),
+        p_limite_devidas: limiteDevidas.toISOString(),
+        p_apenas_declarados: opcoes.apenasDeclaradosNoPeriodo ?? false,
+        p_usuarios: lista.map((u) => u.id),
+      })
+    : { data: [], error: null };
+
+  type LinhaMetricas = {
+    usuario_id: string;
+    leads_declarados: number;
+    leads_trabalhados: number;
+    ligacoes: number;
+    ligacoes_atendidas: number;
+    reunioes_marcadas: number;
+    reunioes_marcadas_lead_novo: number;
+    reunioes_reagendadas: number;
+    reunioes_realizadas: number;
+    reunioes_devidas: number;
+    reunioes_com_pitch: number;
+    propostas: number;
+    no_show: number;
+    vendas: number;
+    faturamento: number | string;
+    receita: number | string;
+  };
+
+  const resultado = erroRpc
+    ? await Promise.all(
+        lista.map(async (usuario) => {
+          const metricas = await calcularMetricas(supabase, usuario.id, inicio, fim, opcoes);
+          return {
+            ...metricas,
+            usuarioId: usuario.id,
+            nome: usuario.nome,
+            funcao: (usuario.funcao as string | null) ?? null,
+            podeCopiarRelatorio: usuario.funcao !== "closer" || usuario.papel === "admin",
+          };
+        })
+      )
+    : lista.map((usuario) => {
+        const linha = ((linhasRpc ?? []) as LinhaMetricas[]).find((l) => l.usuario_id === usuario.id);
+        const leads = linha?.leads_trabalhados ?? 0;
+        const marcadas = linha?.reunioes_marcadas ?? 0;
+        const realizadas = linha?.reunioes_realizadas ?? 0;
+        const devidas = linha?.reunioes_devidas ?? 0;
+        const comPitch = linha?.reunioes_com_pitch ?? 0;
+        const vendas = linha?.vendas ?? 0;
+        const faturamento = Number(linha?.faturamento ?? 0);
+        const metricas: Metricas = {
+          leadsTrabalhados: leads,
+          leadsTrabalhadosDeclarados: linha?.leads_declarados ?? 0,
+          ligacoes: linha?.ligacoes ?? 0,
+          ligacoesAtendidas: linha?.ligacoes_atendidas ?? 0,
+          reunioesMarcadas: marcadas,
+          reunioesMarcadasLeadNovo: linha?.reunioes_marcadas_lead_novo ?? 0,
+          reunioesReagendadas: linha?.reunioes_reagendadas ?? 0,
+          reunioesRealizadas: realizadas,
+          reunioesComPitch: comPitch,
+          reunioesDevidas: devidas,
+          propostas: linha?.propostas ?? 0,
+          noShow: linha?.no_show ?? 0,
+          vendas,
+          receita: Number(linha?.receita ?? 0),
+          faturamento,
+          ticketMedio: vendas > 0 ? faturamento / vendas : null,
+          taxaAgendamento: leads > 0 ? marcadas / leads : null,
+          taxaComparecimento: devidas > 0 ? realizadas / devidas : null,
+          taxaVenda: comPitch > 0 ? vendas / comPitch : null,
+          diasUteis: diasUteisEntre(inicio, limiteDevidas),
+        };
+        return {
+          ...metricas,
+          usuarioId: usuario.id,
+          nome: usuario.nome,
+          funcao: (usuario.funcao as string | null) ?? null,
+          podeCopiarRelatorio: usuario.funcao !== "closer" || usuario.papel === "admin",
+        };
+      });
 
   // SDR ORIGINAL (orgs.sdr_original, Samuel 15/10/26): calls realizadas,
   // pitch, vendas e receita de cada SDR contam pelos leads em que ele marcou
