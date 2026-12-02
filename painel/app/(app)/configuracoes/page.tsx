@@ -101,7 +101,7 @@ export default async function ConfiguracoesPage() {
             fica no topo, com título grande e cartão azul, antes de tudo. */}
         {mostrarEquipes && (
           <section className="mb-8 rounded-2xl border-2 border-blue-200 bg-blue-50 p-6 shadow-md">
-            <h2 className="mb-1 flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-neutral-900">
+            <h2 className="mb-1 flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-neutral-900 dark:!text-white">
               <span className="h-6 w-1.5 shrink-0 rounded-full bg-[#2563eb]" />
               Equipes
             </h2>

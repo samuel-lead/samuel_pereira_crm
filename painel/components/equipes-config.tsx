@@ -106,7 +106,7 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
               <label
                 key={u.id}
                 className={`flex items-center gap-2 rounded px-2 py-1 text-sm ${
-                  ehGerente || eGerenteDeOutra ? "text-neutral-300 dark:!text-white/40" : "cursor-pointer text-neutral-800 hover:bg-neutral-50 dark:!text-white dark:hover:!bg-white/10"
+                  ehGerente || eGerenteDeOutra ? "text-neutral-300 dark:!text-white/60" : "cursor-pointer text-neutral-800 hover:bg-neutral-50 dark:!text-white dark:hover:!bg-white/10"
                 }`}
               >
                 <input
@@ -119,7 +119,7 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
                 {outraEquipe && membros.includes(u.id) && (
                   <span className="text-xs text-amber-600">(sai da {outraEquipe})</span>
                 )}
-                {outraEquipe && !membros.includes(u.id) && <span className="text-xs text-neutral-400 dark:!text-white/70">({outraEquipe})</span>}
+                {outraEquipe && !membros.includes(u.id) && <span className="text-xs text-neutral-400 dark:!text-white/90">({outraEquipe})</span>}
                 {ehGerente && <span className="text-xs">(gerente)</span>}
               </label>
             );
