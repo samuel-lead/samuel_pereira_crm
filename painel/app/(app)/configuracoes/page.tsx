@@ -100,7 +100,7 @@ export default async function ConfiguracoesPage() {
         {/* Equipes em destaque (Samuel, 03/12/26): é a configuração mais importante do imobiliário —
             fica no topo, com título grande e cartão azul, antes de tudo. */}
         {mostrarEquipes && (
-          <section className="mb-8 rounded-2xl border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-white p-6 shadow-md">
+          <section className="mb-8 rounded-2xl border-2 border-blue-200 bg-blue-50 p-6 shadow-md">
             <h2 className="mb-1 flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-neutral-900">
               <span className="h-6 w-1.5 shrink-0 rounded-full bg-[#2563eb]" />
               Equipes
