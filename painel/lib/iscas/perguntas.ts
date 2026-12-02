@@ -15,9 +15,26 @@ export const MAX_ROTULO = 600;
 
 // A pergunta pode ter "{nome}" no texto — vira o primeiro nome que a pessoa
 // digitou no formulário (ou "Oi" enquanto ainda não digitou).
-export function rotuloComNome(rotulo: string, nomeDigitado: string): string {
+// Trechos entre **dois asteriscos** são destaque (sublinhado) na tela do formulário;
+// em notas e mensagens de erro saem como texto normal (Samuel, 04/12/26).
+export function rotuloComNome(rotulo: string, nomeDigitado: string, manterDestaques = false): string {
   const primeiro = nomeDigitado.trim().split(/\s+/)[0] ?? "";
-  return rotulo.replace(/\{nome\}/gi, primeiro || "Oi");
+  const comNome = rotulo.replace(/\{nome\}/gi, primeiro || "Oi");
+  return manterDestaques ? comNome : comNome.replace(/\*\*(.+?)\*\*/g, "$1");
+}
+
+// Quebra o texto em pedaços {texto, destaque} pra tela desenhar o sublinhado.
+export function trechosDoRotulo(texto: string): { texto: string; destaque: boolean }[] {
+  const partes: { texto: string; destaque: boolean }[] = [];
+  let resto = texto;
+  const marca = /\*\*(.+?)\*\*/;
+  for (let m = marca.exec(resto); m; m = marca.exec(resto)) {
+    if (m.index > 0) partes.push({ texto: resto.slice(0, m.index), destaque: false });
+    partes.push({ texto: m[1], destaque: true });
+    resto = resto.slice(m.index + m[0].length);
+  }
+  if (resto) partes.push({ texto: resto, destaque: false });
+  return partes;
 }
 
 // Sugestões de um clique no construtor (mercado imobiliário).

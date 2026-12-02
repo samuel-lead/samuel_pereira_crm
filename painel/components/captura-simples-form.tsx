@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import Script from "next/script";
 import { registrarLeadIsca } from "@/lib/iscas/actions";
-import { rotuloComNome, type PerguntaFormulario } from "@/lib/iscas/perguntas";
+import { rotuloComNome, trechosDoRotulo, type PerguntaFormulario } from "@/lib/iscas/perguntas";
 import { normalizarTelefone, telefoneValido } from "@/lib/telefone";
 
 declare global {
@@ -313,6 +313,10 @@ export function CapturaSimplesForm({
   const rotuloClasse = grande
     ? "block text-xl font-semibold leading-snug text-[#eef1f6]"
     : "text-sm font-medium text-[#c4cad3]";
+  // Pergunta de várias linhas (modo em etapas): letra normal, só os trechos marcados ficam sublinhados.
+  const perguntaClasse = grande
+    ? "block text-xl font-normal leading-relaxed text-[#eef1f6]"
+    : rotuloClasse;
   const entradaClasse = `w-full rounded-lg border border-[#262f3d] bg-[#10141b] px-4 ${grande ? "py-4 text-lg" : "py-3 text-base"} text-[#eef1f6] outline-none transition placeholder:text-[#6b7280] ${campoFoco}`;
 
   return (
@@ -417,8 +421,19 @@ export function CapturaSimplesForm({
           if (etapaAtual && !(etapaAtual.tipo === "pergunta" && etapaAtual.p.id === p.id)) return null;
           return (
           <div key={p.id} className="space-y-1.5">
-            <label id={`extra-${p.id}-rotulo`} htmlFor={`extra-${p.id}`} className={rotuloClasse}>
-              {rotuloComNome(p.rotulo, nome)}
+            <label id={`extra-${p.id}-rotulo`} htmlFor={`extra-${p.id}`} className={perguntaClasse}>
+              {trechosDoRotulo(rotuloComNome(p.rotulo, nome, true)).map((t, n) =>
+                t.destaque ? (
+                  <span
+                    key={n}
+                    className="underline decoration-[var(--cor)] decoration-2 underline-offset-[5px]"
+                  >
+                    {t.texto}
+                  </span>
+                ) : (
+                  <span key={n}>{t.texto}</span>
+                )
+              )}
               {!p.obrigatoria && <span className="text-[#6b7280]"> (opcional)</span>}
             </label>
             {p.tipo === "opcoes" && p.opcoes.length <= 5 ? (
