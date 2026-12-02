@@ -45,6 +45,7 @@ export function CapturaSimplesForm({
   whatsappMensagem,
   mensagemAgradecimento = null,
   textoApresentacao = null,
+  textoBotao = null,
   instagramUrl = null,
   metaPixelId,
   googleTagId,
@@ -63,6 +64,7 @@ export function CapturaSimplesForm({
   // Texto que aparece depois do cadastro (quando não tem botão de WhatsApp).
   mensagemAgradecimento?: string | null;
   textoApresentacao?: string | null;
+  textoBotao?: string | null;
   // Botão "Seguir no Instagram" na tela de agradecimento.
   instagramUrl?: string | null;
   metaPixelId?: string | null;
@@ -420,7 +422,7 @@ export function CapturaSimplesForm({
           )}
           {enviando
             ? ehGrupo ? "Entrando no grupo..." : whatsappContatoE164 ? "Abrindo o WhatsApp..." : "Enviando..."
-            : ehGrupo ? "Entre agora no grupo do WhatsApp" : whatsappContatoE164 ? "Falar no WhatsApp" : "Quero me cadastrar"}
+            : ehGrupo ? "Entre agora no grupo do WhatsApp" : whatsappContatoE164 ? "Falar no WhatsApp" : textoBotao || "Quero me cadastrar"}
         </button>
       </form>
     </div>

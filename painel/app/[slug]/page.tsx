@@ -81,7 +81,7 @@ export default async function IscaPage({
     supabase
       .from("iscas")
       .select(
-        "nome, material_url, formulario_simples, whatsapp_contato_e164, whatsapp_mensagem, mensagem_agradecimento, texto_apresentacao, instagram_url, perguntas, formulario_grupo, grupo_nome, grupo_descricao"
+        "nome, material_url, formulario_simples, whatsapp_contato_e164, whatsapp_mensagem, mensagem_agradecimento, texto_apresentacao, texto_botao, instagram_url, perguntas, formulario_grupo, grupo_nome, grupo_descricao"
       )
       .eq("slug", slug)
       .eq("ativo", true)
@@ -110,6 +110,7 @@ export default async function IscaPage({
           whatsappMensagem={isca.whatsapp_mensagem}
           mensagemAgradecimento={isca.mensagem_agradecimento}
           textoApresentacao={isca.texto_apresentacao}
+          textoBotao={isca.texto_botao}
           instagramUrl={isca.instagram_url}
           perguntas={normalizarPerguntas(isca.perguntas)}
           grupo={
