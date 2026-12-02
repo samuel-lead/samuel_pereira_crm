@@ -333,11 +333,45 @@ export function CapturaSimplesForm({
         )}
         {!ehGrupo && perguntas.map((p) => (
           <div key={p.id} className="space-y-1.5">
-            <label htmlFor={`extra-${p.id}`} className="text-sm font-medium text-[#c4cad3]">
+            <label
+              id={`extra-${p.id}-rotulo`}
+              htmlFor={`extra-${p.id}`}
+              className="text-sm font-medium text-[#c4cad3]"
+            >
               {rotuloComNome(p.rotulo, nome)}
               {!p.obrigatoria && <span className="text-[#6b7280]"> (opcional)</span>}
             </label>
-            {p.tipo === "opcoes" ? (
+            {p.tipo === "opcoes" && p.opcoes.length <= 5 ? (
+              // Poucas opções: já aparecem todas na tela, a pessoa só toca numa (Samuel, 04/12/26).
+              <div role="radiogroup" aria-labelledby={`extra-${p.id}-rotulo`} className="space-y-2.5 pt-1">
+                {p.opcoes.map((o) => {
+                  const marcada = extras[p.id] === o;
+                  return (
+                    <button
+                      key={o}
+                      type="button"
+                      role="radio"
+                      aria-checked={marcada}
+                      onClick={() => setExtras((atual) => ({ ...atual, [p.id]: o }))}
+                      className={`flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left text-base transition focus:outline-none focus:ring-2 focus:ring-[#22c55e]/30 ${
+                        marcada
+                          ? "border-[#22c55e] bg-[#22c55e]/10 text-[#eef1f6]"
+                          : "border-[#262f3d] bg-[#10141b] text-[#c4cad3] hover:border-[#3a4658]"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                          marcada ? "border-[#22c55e]" : "border-[#4b5563]"
+                        }`}
+                      >
+                        {marcada && <span className="h-2.5 w-2.5 rounded-full bg-[#22c55e]" />}
+                      </span>
+                      <span className="min-w-0 break-words">{o}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : p.tipo === "opcoes" ? (
               <select
                 id={`extra-${p.id}`}
                 required={p.obrigatoria}
