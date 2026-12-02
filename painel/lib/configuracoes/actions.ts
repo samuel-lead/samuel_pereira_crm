@@ -231,11 +231,11 @@ export async function atualizarPixelsConfig(
 
   const metaPixelId = String(formData.get("meta_pixel_id") ?? "").trim() || null;
   const googleTagId = String(formData.get("google_tag_id") ?? "").trim() || null;
-  const instagramUrl = String(formData.get("instagram_url") ?? "").trim() || null;
+  // O Instagram deixou de ser editado aqui (Samuel, 03/12/26) — não mexe no valor que já está salvo.
 
   const { error } = await supabase
     .from("orgs")
-    .update({ meta_pixel_id: metaPixelId, google_tag_id: googleTagId, instagram_url: instagramUrl })
+    .update({ meta_pixel_id: metaPixelId, google_tag_id: googleTagId })
     .eq("id", usuario.org_id);
 
   if (error) {

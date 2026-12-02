@@ -52,7 +52,7 @@ export default async function ConfiguracoesPage() {
       souAdmin
         ? supabase
             .from("orgs")
-            .select("meta_pixel_id, google_tag_id, instagram_url")
+            .select("meta_pixel_id, google_tag_id")
             .eq("id", usuario!.org_id)
             .single()
         : Promise.resolve({ data: null }),
@@ -84,7 +84,6 @@ export default async function ConfiguracoesPage() {
   const org = orgData as {
     meta_pixel_id: string | null;
     google_tag_id: string | null;
-    instagram_url: string | null;
   } | null;
 
   return (
@@ -146,7 +145,6 @@ export default async function ConfiguracoesPage() {
             <PixelsConfigForm
               metaPixelId={org.meta_pixel_id}
               googleTagId={org.google_tag_id}
-              instagramUrl={org.instagram_url}
             />
           </div>
         )}
