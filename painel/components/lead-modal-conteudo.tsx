@@ -21,6 +21,11 @@ import { NovasVendasCliente } from "@/components/novas-vendas-cliente";
 import { EditarMotivoRepescagem } from "@/components/editar-motivo-repescagem";
 import { AvatarUsuario } from "@/components/avatar-usuario";
 import { IconeLapis } from "@/components/icons";
+import {
+  RespostasFormularioCard,
+  NotaRespostasFormulario,
+  lerNotaDeRespostas,
+} from "@/components/respostas-formulario-card";
 import { Reuniao, Sdr, Receita, ehImobiliario, funilGondolas, semCloser, usaComissaoDoVendedor } from "@/lib/terminologia";
 import type { DetalhesLead } from "@/lib/leads/actions";
 
@@ -215,6 +220,11 @@ export function LeadModalConteudo({
             ou anota é só ela (ou um admin).
           </div>
         )}
+
+        <RespostasFormularioCard
+          qualificacao={lead.qualificacao_formulario}
+          respostas={lead.respostas_formulario}
+        />
 
         {iscaResposta && (
           <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm">
@@ -479,13 +489,22 @@ export function LeadModalConteudo({
                   key={interacao.id}
                   className="group flex items-start justify-between gap-2 border-l-2 border-neutral-200 pl-3"
                 >
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
                       {interacao.tipo ?? "interação"}
                       {interacao.canal ? ` · ${interacao.canal}` : ""}
                     </p>
-                    <p className="text-sm text-neutral-700">{interacao.conteudo}</p>
-                    <p className="text-xs text-neutral-400">{formatarData(interacao.ocorreu_em)}</p>
+                    {(() => {
+                      const respostas = interacao.conteudo ? lerNotaDeRespostas(interacao.conteudo) : null;
+                      return respostas ? (
+                        <NotaRespostasFormulario formulario={respostas.formulario} itens={respostas.itens} />
+                      ) : (
+                        <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed text-neutral-900">
+                          {interacao.conteudo}
+                        </p>
+                      );
+                    })()}
+                    <p className="mt-0.5 text-xs text-neutral-400">{formatarData(interacao.ocorreu_em)}</p>
                   </div>
                   {podeEditar && (
                     <ExcluirInteracaoButton leadId={lead.id} interacaoId={interacao.id} />

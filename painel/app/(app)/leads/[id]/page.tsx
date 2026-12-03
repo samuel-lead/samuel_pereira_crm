@@ -23,6 +23,13 @@ import { AvatarLead } from "@/components/avatar-lead";
 import { numerarNiveis, type NivelResumo, ordenarNiveisDoFunil, posicaoNoFunil } from "@/lib/niveis";
 import type { PropostaConsorcio } from "@/lib/proposta-consorcio";
 import { idsDaEquipeDoGerente } from "@/lib/equipes/gerente";
+import {
+  RespostasFormularioCard,
+  NotaRespostasFormulario,
+  SeloQualificacaoFormulario,
+  lerNotaDeRespostas,
+  type RespostasFormulario,
+} from "@/components/respostas-formulario-card";
 import { Reuniao, Sdr, Receita, ehImobiliario, funilGondolas, usaComissaoDoVendedor } from "@/lib/terminologia";
 
 const NIVEL_REUNIAO_MARCADA = 4;
@@ -66,6 +73,8 @@ type Lead = {
   proposta_consorcio: PropostaConsorcio | null;
   venda_comissao_valor: number | null;
   sdr_abordagem_id: string | null;
+  qualificacao_formulario: string | null;
+  respostas_formulario: RespostasFormulario | null;
 };
 
 type Interacao = {
@@ -161,7 +170,7 @@ export default async function EditarLeadPage({
     supabase
       .from("leads")
       .select(
-        "id, nome, telefone_e164, email, instagram, foto_url, origem, quem_indicou, produto, nivel_ordem, criterio_problema, criterio_urgencia, criterio_capacidade, status, valor_venda, receita_venda, vendido_em, declarado_em, responsavel_id, oportunidade_futura, motivo_base, motivo_base_detalhe, motivo_repescagem_futura, proposta_valor, proposta_enviada_em, proposta_observacao, proximo_follow_em, dia_follow, arquivado_em, imovel_id, unidade_id, imovel_captacao, venda_comissao_tipo, venda_comissao_valor, proposta_consorcio, sdr_abordagem_id"
+        "id, nome, telefone_e164, email, instagram, foto_url, origem, quem_indicou, produto, nivel_ordem, criterio_problema, criterio_urgencia, criterio_capacidade, status, valor_venda, receita_venda, vendido_em, declarado_em, responsavel_id, oportunidade_futura, motivo_base, motivo_base_detalhe, motivo_repescagem_futura, proposta_valor, proposta_enviada_em, proposta_observacao, proximo_follow_em, dia_follow, arquivado_em, imovel_id, unidade_id, imovel_captacao, venda_comissao_tipo, venda_comissao_valor, proposta_consorcio, sdr_abordagem_id, qualificacao_formulario, respostas_formulario"
       )
       .eq("id", id)
       .single(),
@@ -323,9 +332,12 @@ export default async function EditarLeadPage({
               fotoUrl={leadTipado.foto_url}
               tamanho="h-16 w-16 text-xl"
             />
-            <p className="text-xs text-neutral-400">
-              Lead adicionado em {formatarData(leadTipado.declarado_em)}
-            </p>
+            <div className="flex flex-col items-start gap-1">
+              <SeloQualificacaoFormulario qualificacao={leadTipado.qualificacao_formulario} />
+              <p className="text-xs text-neutral-400">
+                Lead adicionado em {formatarData(leadTipado.declarado_em)}
+              </p>
+            </div>
           </div>
 
           {(nomeResponsavel || nomeSdrOriginal || nomeSdrAbordagem) && (
@@ -370,6 +382,11 @@ export default async function EditarLeadPage({
               ou anota é só ela (ou um admin).
             </div>
           )}
+
+          <RespostasFormularioCard
+            qualificacao={leadTipado.qualificacao_formulario}
+            respostas={leadTipado.respostas_formulario}
+          />
 
           {iscaRespostaData && (
             <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm">
@@ -633,15 +650,22 @@ export default async function EditarLeadPage({
                     key={interacao.id}
                     className="group flex items-start justify-between gap-2 border-l-2 border-neutral-200 pl-3"
                   >
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
                         {interacao.tipo ?? "interação"}
                         {interacao.canal ? ` · ${interacao.canal}` : ""}
                       </p>
-                      <p className="text-sm text-neutral-700">
-                        {interacao.conteudo}
-                      </p>
-                      <p className="text-xs text-neutral-400">
+                      {(() => {
+                        const respostas = interacao.conteudo ? lerNotaDeRespostas(interacao.conteudo) : null;
+                        return respostas ? (
+                          <NotaRespostasFormulario formulario={respostas.formulario} itens={respostas.itens} />
+                        ) : (
+                          <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed text-neutral-900">
+                            {interacao.conteudo}
+                          </p>
+                        );
+                      })()}
+                      <p className="mt-0.5 text-xs text-neutral-400">
                         {formatarData(interacao.ocorreu_em)}
                       </p>
                     </div>

@@ -17,6 +17,7 @@ import {
   SCRIPT_PRE_QUALIFICACAO_SAMUEL,
 } from "@/lib/scripts-sdr";
 import { lerLeadDoCache, salvarLeadNoCache } from "@/lib/leads/cache-lead";
+import { SeloQualificacaoFormulario } from "@/components/respostas-formulario-card";
 import { ehGondolas, ehImobiliario, funilConsorcio, Reuniao } from "@/lib/terminologia";
 
 // Mesmos níveis de lib/niveis.ts (4 = Reunião marcada, 7 = Follow após
@@ -182,9 +183,12 @@ export function ModalLead({
                     tamanho="h-14 w-14 text-lg"
                     ampliavel
                   />
-                  <h1 className="truncate text-lg font-bold text-neutral-900">
-                    {dados.lead.nome}
-                  </h1>
+                  <div className="flex min-w-0 flex-col items-start gap-1">
+                    <h1 className="max-w-full truncate text-lg font-bold text-neutral-900">
+                      {dados.lead.nome}
+                    </h1>
+                    <SeloQualificacaoFormulario qualificacao={dados.lead.qualificacao_formulario} />
+                  </div>
                 </div>
 
                 {/* Samuel pediu essas ações no cabeçalho: nome sempre inteiro

@@ -371,7 +371,7 @@ export async function registrarLeadIsca(
   const perguntasDoForm = normalizarPerguntas(iscaPerguntas?.perguntas);
   const ehGrupo = iscaPerguntas?.formulario_grupo === true;
   if (!nome) return { erro: "Preenche seu nome", sucesso: false, ...semRespostaVazia };
-  const respostasParaNota: { pergunta: string; resposta: string }[] = [];
+  const respostasParaNota: { id: string; pergunta: string; resposta: string }[] = [];
   for (const p of perguntasDoForm) {
     const resposta = String(respostasExtras[p.id] ?? "").trim().slice(0, 1000);
     if (p.obrigatoria && !resposta) {
@@ -380,7 +380,7 @@ export async function registrarLeadIsca(
     if (p.tipo === "opcoes" && resposta && !p.opcoes.includes(resposta)) {
       return { erro: `Escolhe uma das opções em: ${rotuloComNome(p.rotulo, nome)}`, sucesso: false, ...semRespostaVazia };
     }
-    if (resposta) respostasParaNota.push({ pergunta: rotuloComNome(p.rotulo, nome), resposta });
+    if (resposta) respostasParaNota.push({ id: p.id, pergunta: rotuloComNome(p.rotulo, nome), resposta });
   }
 
   const { data, error } = await supabase.rpc("criar_lead_via_isca", {

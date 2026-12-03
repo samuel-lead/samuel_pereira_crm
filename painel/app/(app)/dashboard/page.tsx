@@ -303,7 +303,7 @@ export default async function DashboardPage({
     supabase
       .from("leads")
       .select(
-        "id, nome, foto_url, origem, nivel_ordem, declarado_em, responsavel_id, isca_respostas(nivel_qualificacao)"
+        "id, nome, foto_url, origem, nivel_ordem, declarado_em, responsavel_id, qualificacao_formulario, isca_respostas(nivel_qualificacao)"
       )
       .eq("org_id", usuario!.org_id)
       .is("arquivado_em", null)
@@ -486,7 +486,7 @@ export default async function DashboardPage({
       etapa: numero ? `N${numero} - ${nomeNivel}` : nomeNivel,
       nomeResponsavel: lead.responsavel_id ? (nomePorUsuarioId.get(lead.responsavel_id) ?? null) : null,
       nivelQualificacao:
-        (lead.isca_respostas?.[0]?.nivel_qualificacao as LeadRecente["nivelQualificacao"]) ?? null,
+        ((lead.isca_respostas?.[0]?.nivel_qualificacao ?? lead.qualificacao_formulario) as LeadRecente["nivelQualificacao"]) ?? null,
     };
   });
 

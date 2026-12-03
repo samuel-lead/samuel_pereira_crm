@@ -51,6 +51,7 @@ type LeadResumo = {
   funil?: string | null;
   proposta_valor: number | null;
   isca_respostas: { nivel_qualificacao: string | null }[] | null;
+  qualificacao_formulario: string | null;
   jaTeveReuniao?: boolean;
   // Só existe no público imobiliário — vem do leads.imovel_id (ver
   // components/imovel-select.tsx). null quando o lead não tem imóvel
@@ -106,7 +107,7 @@ export async function PaginaDeLeads({
     let consulta = supabase
       .from("leads")
       .select(
-        "id, nome, telefone_e164, instagram, foto_url, origem, quem_indicou, nivel_ordem, declarado_em, entrou_nivel_em, status, responsavel_id, sdr_abordagem_id, proximo_follow_em, oportunidade_futura, reativado_da_base_em, reativado_origem, farming_origem, funil, farming_motivo_base, farming_motivo_detalhe, proposta_valor, isca_respostas(nivel_qualificacao), imovel:imoveis(titulo, foto_url)"
+        "id, nome, telefone_e164, instagram, foto_url, origem, quem_indicou, nivel_ordem, declarado_em, entrou_nivel_em, status, responsavel_id, sdr_abordagem_id, proximo_follow_em, oportunidade_futura, reativado_da_base_em, reativado_origem, farming_origem, funil, farming_motivo_base, farming_motivo_detalhe, proposta_valor, qualificacao_formulario, isca_respostas(nivel_qualificacao), imovel:imoveis(titulo, foto_url)"
       )
       .is("arquivado_em", null)
       .neq("status", "vendido")
@@ -504,7 +505,7 @@ export async function PaginaDeLeads({
   const leadsComAtividade = leadsComAtividadeBase.map((lead) => ({
     ...lead,
     temReuniaoAnteriorPendente: leadsComReuniaoPendente.has(lead.id),
-    nivelQualificacao: lead.isca_respostas?.[0]?.nivel_qualificacao ?? null,
+    nivelQualificacao: lead.isca_respostas?.[0]?.nivel_qualificacao ?? lead.qualificacao_formulario ?? null,
     reuniao_agendada_para: reuniaoAgendadaPorLead.get(lead.id) ?? null,
     jaTeveReuniao: leadsComReuniaoRegistrada.has(lead.id),
   }));

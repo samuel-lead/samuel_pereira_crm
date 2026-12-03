@@ -76,6 +76,7 @@ type LeadResumo = {
   proximo_follow_em: string | null;
   reuniao_agendada_para?: string | null;
   isca_respostas: { nivel_qualificacao: string | null }[] | null;
+  qualificacao_formulario: string | null;
   jaTeveReuniao?: boolean;
   naoQualificado?: boolean;
   // Só existe no público imobiliário — vem do leads.imovel_id.
@@ -113,7 +114,7 @@ export default async function VendasPage({
     let consulta = supabase
       .from("leads")
       .select(
-        "id, nome, telefone_e164, instagram, foto_url, origem, nivel_ordem, declarado_em, entrou_nivel_em, status, responsavel_id, sdr_abordagem_id, usuario_id, oportunidade_futura, reativado_da_base_em, reativado_origem, farming_origem, funil, valor_venda, proposta_valor, proximo_follow_em, isca_respostas(nivel_qualificacao), imovel:imoveis(titulo, foto_url)"
+        "id, nome, telefone_e164, instagram, foto_url, origem, nivel_ordem, declarado_em, entrou_nivel_em, status, responsavel_id, sdr_abordagem_id, usuario_id, oportunidade_futura, reativado_da_base_em, reativado_origem, farming_origem, funil, valor_venda, proposta_valor, proximo_follow_em, qualificacao_formulario, isca_respostas(nivel_qualificacao), imovel:imoveis(titulo, foto_url)"
       )
       .is("arquivado_em", null)
       .neq("status", "vendido")
@@ -284,7 +285,7 @@ export default async function VendasPage({
   const leadsComAtividade = leads.map((lead) => ({
     ...lead,
     reuniao_agendada_para: reuniaoAgendadaPorLead.get(lead.id) ?? null,
-    nivelQualificacao: lead.isca_respostas?.[0]?.nivel_qualificacao ?? null,
+    nivelQualificacao: lead.isca_respostas?.[0]?.nivel_qualificacao ?? lead.qualificacao_formulario ?? null,
     jaTeveReuniao: leadsComReuniaoRegistrada.has(lead.id),
     naoQualificado:
       !ehImobiliario(publicoOrg) &&
