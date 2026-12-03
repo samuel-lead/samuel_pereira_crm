@@ -3545,6 +3545,25 @@ export async function reivindicarLead(
   return { erro: null };
 }
 
+// Samuel (05/12/26): lead do formulário de tráfego (Veend) tem que ser atendido
+// o mais rápido possível. A responsável recebe WhatsApp a cada 2 minutos até
+// clicar em "Vou falar com o lead agora" — este é o clique. A regra de quem pode
+// clicar (responsável ou admin) fica na função do banco.
+export async function confirmarAtendimentoLead(
+  leadId: string,
+  _estadoAnterior: EstadoFormulario,
+  _formData: FormData
+): Promise<EstadoFormulario> {
+  const { supabase } = await contextoUsuario();
+  const { error } = await supabase.rpc("confirmar_atendimento_lead", { p_lead_id: leadId });
+  if (error) {
+    return { erro: error.message };
+  }
+  revalidatePath("/leads");
+  revalidatePath(`/leads/${leadId}`);
+  return { erro: null };
+}
+
 export type VendaExtra = {
   id: string;
   produto: string;
@@ -3596,6 +3615,9 @@ export type DetalhesLead = {
     // Formulário de tráfego (Veend): como o lead foi classificado e o que respondeu.
     qualificacao_formulario: string | null;
     respostas_formulario: RespostasFormulario | null;
+    // Atendimento rápido (lead de tráfego): cobrança no WhatsApp até a responsável confirmar.
+    atendimento_rapido: boolean;
+    primeiro_contato_em: string | null;
   };
   niveis: NivelResumo[];
   interacoes: {
@@ -3655,6 +3677,8 @@ export type DetalhesLead = {
   // pré-qualificação certo (cada CRM pode ter o seu).
   orgId: string;
   podeEditar: boolean;
+  // Botão "Vou falar com o lead agora": só a responsável (ou admin) — igual à regra do banco.
+  podeConfirmarAtendimento: boolean;
   podeReivindicar: boolean;
   nomeResponsavel: string | undefined;
   fotoResponsavel: string | null | undefined;
@@ -3713,7 +3737,7 @@ export async function buscarDetalhesDoLead(
     supabase
       .from("leads")
       .select(
-        "id, nome, telefone_e164, email, documento, instagram, foto_url, origem, quem_indicou, indicacao_pega_em, produto, nivel_ordem, criterio_problema, criterio_urgencia, criterio_capacidade, status, valor_venda, receita_venda, vendido_em, declarado_em, responsavel_id, usuario_id, oportunidade_futura, motivo_base, motivo_base_detalhe, motivo_repescagem_futura, proposta_valor, proposta_enviada_em, proposta_observacao, proximo_follow_em, dia_follow, arquivado_em, imovel_id, unidade_id, imovel_captacao, venda_comissao_tipo, venda_comissao_valor, proposta_consorcio, sdr_abordagem_id, funil, qualificacao_formulario, respostas_formulario"
+        "id, nome, telefone_e164, email, documento, instagram, foto_url, origem, quem_indicou, indicacao_pega_em, produto, nivel_ordem, criterio_problema, criterio_urgencia, criterio_capacidade, status, valor_venda, receita_venda, vendido_em, declarado_em, responsavel_id, usuario_id, oportunidade_futura, motivo_base, motivo_base_detalhe, motivo_repescagem_futura, proposta_valor, proposta_enviada_em, proposta_observacao, proximo_follow_em, dia_follow, arquivado_em, imovel_id, unidade_id, imovel_captacao, venda_comissao_tipo, venda_comissao_valor, proposta_consorcio, sdr_abordagem_id, funil, qualificacao_formulario, respostas_formulario, atendimento_rapido, primeiro_contato_em"
       )
       .eq("id", leadId)
       .single(),
@@ -3869,6 +3893,7 @@ export async function buscarDetalhesDoLead(
       publicoOrg: usuario.publico_org_completo,
       orgId: usuario.org_id,
       podeEditar,
+      podeConfirmarAtendimento: souAdmin || lead.responsavel_id === usuario.id,
       podeReivindicar,
       nomeResponsavel,
       fotoResponsavel,

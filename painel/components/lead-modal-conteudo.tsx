@@ -13,6 +13,7 @@ import { ExcluirLeadButton } from "@/components/excluir-lead-button";
 import { IndicacaoPegaButton } from "@/components/indicacao-pega-button";
 import { ReativarLeadExcluidoButton } from "@/components/reativar-lead-excluido-button";
 import { ReivindicarLeadButton } from "@/components/reivindicar-lead-button";
+import { AtenderLeadAgoraCard } from "@/components/atender-lead-agora-card";
 import { PassarLeadParaSdr } from "@/components/passar-lead-para-sdr";
 import { DiaFollowSelector } from "@/components/dia-follow-selector";
 import { QualificadaReuniao } from "@/components/qualificada-reuniao";
@@ -130,6 +131,7 @@ export function LeadModalConteudo({
     souDonoPlataforma,
     publicoOrg,
     podeEditar,
+    podeConfirmarAtendimento,
     podeReivindicar,
     nomeResponsavel,
     fotoResponsavel,
@@ -220,6 +222,14 @@ export function LeadModalConteudo({
             ou anota é só ela (ou um admin).
           </div>
         )}
+
+        <AtenderLeadAgoraCard
+          leadId={lead.id}
+          atendimentoRapido={lead.atendimento_rapido}
+          primeiroContatoEm={lead.primeiro_contato_em}
+          podeConfirmar={podeConfirmarAtendimento}
+          aindaNovo={lead.nivel_ordem === 0 && lead.status === "ativo" && !lead.arquivado_em}
+        />
 
         <RespostasFormularioCard
           qualificacao={lead.qualificacao_formulario}
