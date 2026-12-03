@@ -166,7 +166,7 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
               />
             </div>
           </div>
-          <p className="text-xs text-neutral-500 dark:!text-white/80">O gerente só vê os leads e os números dos corretores desta equipe.</p>
+          <p className="text-xs text-neutral-500 dark:!text-white/80">O gerente só vê os leads e os números dos corretores da sua equipe.</p>
         </div>
 
         {/* Corretores: à esquerda quem está na equipe, à direita quem ainda não está. */}
