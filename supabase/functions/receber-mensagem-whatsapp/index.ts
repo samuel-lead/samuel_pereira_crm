@@ -52,8 +52,11 @@ async function acharUsuarioPorTelefone(telefoneNormalizado: string): Promise<Usu
   const { data } = await admin
     .from("usuarios")
     .select("id, org_id, nome, papel, wpp_comercial_e164");
+  // Compara ignorando o 9 depois do DDD (55 62 9XXXX-XXXX ↔ 55 62 XXXX-XXXX).
+  const chave = (t: string) =>
+    /^55\d{2}9\d{8}$/.test(t) ? t.slice(0, 4) + t.slice(5) : t;
   const encontrado = (data ?? []).find(
-    (u) => normalizarTelefone(u.wpp_comercial_e164) === telefoneNormalizado
+    (u) => chave(normalizarTelefone(u.wpp_comercial_e164)) === chave(telefoneNormalizado)
   );
   if (!encontrado) return null;
   const { wpp_comercial_e164: _ignorar, ...usuario } = encontrado;

@@ -43,21 +43,27 @@ Deno.serve(async (req: Request) => {
     return json(200, { existe: null });
   }
 
+  // Tenta o número como foi digitado e, se não existir, a outra forma (com/sem o
+  // 9 depois do DDD). Digitou certo de qualquer jeito → existe.
+  const candidatos = [telefone];
+  if (/^55\d{2}9\d{8}$/.test(telefone)) candidatos.push(telefone.slice(0, 4) + telefone.slice(5));
+  else if (/^55\d{2}[6-9]\d{7}$/.test(telefone)) candidatos.push(telefone.slice(0, 4) + "9" + telefone.slice(4));
+
   try {
-    const resposta = await fetch(
-      `https://api.z-api.io/instances/${instancia}/token/${token}/phone-exists/${telefone}`,
-      { headers: clientToken ? { "Client-Token": clientToken } : {} }
-    );
-
-    if (!resposta.ok) {
-      return json(200, { existe: null });
+    let algumaRespostaValida = false;
+    for (const candidato of candidatos) {
+      const resposta = await fetch(
+        `https://api.z-api.io/instances/${instancia}/token/${token}/phone-exists/${candidato}`,
+        { headers: clientToken ? { "Client-Token": clientToken } : {} }
+      );
+      if (!resposta.ok) continue;
+      const dados = await resposta.json();
+      const item = Array.isArray(dados) ? dados[0] : dados;
+      if (typeof item?.exists !== "boolean") continue;
+      algumaRespostaValida = true;
+      if (item.exists) return json(200, { existe: true });
     }
-
-    const dados = await resposta.json();
-    const item = Array.isArray(dados) ? dados[0] : dados;
-    const existe = typeof item?.exists === "boolean" ? item.exists : null;
-
-    return json(200, { existe });
+    return json(200, { existe: algumaRespostaValida ? false : null });
   } catch {
     return json(200, { existe: null });
   }

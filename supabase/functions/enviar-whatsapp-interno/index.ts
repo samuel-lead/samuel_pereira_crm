@@ -15,6 +15,47 @@ function json(status: number, body: unknown) {
   });
 }
 
+
+// Samuel (03/12/26): o número pode estar cadastrado com o 9 a mais ou a menos
+// (celular de DDD antigo: 55 62 9XXXX-XXXX ↔ 55 62 XXXX-XXXX). O WhatsApp só tem
+// UMA dessas formas por pessoa, e a Z-API aceita enviar pra qualquer uma "que
+// exista" mesmo sem chegar na pessoa certa. Então, antes de mandar, a gente
+// pergunta pra Z-API (phone-exists) qual das formas existe e usa a que ela
+// devolve. Digitou certo de qualquer jeito → chega.
+function variantesDoNumero(telefone: string): string[] {
+  const t = telefone.replace(/\D/g, "");
+  const lista = [t];
+  if (/^55\d{2}9\d{8}$/.test(t)) lista.push(t.slice(0, 4) + t.slice(5));
+  else if (/^55\d{2}[6-9]\d{7}$/.test(t)) lista.push(t.slice(0, 4) + "9" + t.slice(4));
+  return lista;
+}
+
+async function resolverNumero(
+  telefone: string,
+  instancia: string,
+  token: string,
+  clientToken: string | undefined
+): Promise<{ numero: string | null; consultou: boolean }> {
+  for (const candidato of variantesDoNumero(telefone)) {
+    try {
+      const r = await fetch(
+        `https://api.z-api.io/instances/${instancia}/token/${token}/phone-exists/${candidato}`,
+        { headers: clientToken ? { "Client-Token": clientToken } : {} }
+      );
+      if (!r.ok) return { numero: telefone, consultou: false };
+      const dados = await r.json();
+      const item = Array.isArray(dados) ? dados[0] : dados;
+      if (item?.exists === true) {
+        const canonico = typeof item.phone === "string" ? item.phone.replace(/\D/g, "") : "";
+        return { numero: canonico || candidato, consultou: true };
+      }
+    } catch {
+      return { numero: telefone, consultou: false };
+    }
+  }
+  return { numero: null, consultou: true };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json(405, { erro: "Método não permitido" });
 
@@ -64,13 +105,20 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    const { numero, consultou } = await resolverNumero(telefone, instancia, token, clientToken);
+    if (!numero) {
+      console.error(
+        `enviar-whatsapp-interno: o número cadastrado do usuario ${usuarioId} não tem WhatsApp (testei com e sem o 9)`
+      );
+      return json(200, { enviado: false, motivo: "número sem WhatsApp (testado com e sem o 9)" });
+    }
     const resposta = await fetch(`https://api.z-api.io/instances/${instancia}/token/${token}/send-text`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         ...(clientToken ? { "Client-Token": clientToken } : {}),
       },
-      body: JSON.stringify({ phone: telefone, message: mensagem }),
+      body: JSON.stringify({ phone: numero, message: mensagem }),
     });
     if (!resposta.ok) {
       const corpoResposta = await resposta.text().catch(() => "");
@@ -78,7 +126,7 @@ Deno.serve(async (req: Request) => {
         `enviar-whatsapp-interno: Z-API recusou o envio pra usuario ${usuarioId} (status ${resposta.status}): ${corpoResposta}`
       );
     }
-    return json(200, { enviado: resposta.ok });
+    return json(200, { enviado: resposta.ok, usou_sem_9: numero.length < telefone.length, consultou });
   } catch (erro) {
     console.error(`enviar-whatsapp-interno: erro chamando a Z-API pra usuario ${usuarioId}: ${String(erro)}`);
     return json(200, { enviado: false, motivo: String(erro) });
