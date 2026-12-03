@@ -185,7 +185,7 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
               </div>
             )}
             {/* Mostra 5 por vez; o resto aparece rolando a lista. */}
-            <div className="h-[290px] overflow-y-auto">
+            <div className="h-[286px] overflow-y-auto rolagem-visivel">
               {selecionados.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
                   <IconeEquipe className="h-8 w-8 text-neutral-300" />
@@ -228,7 +228,7 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
                 <input className={campoClasse} placeholder="Buscar pelo nome..." value={busca} onChange={(e) => setBusca(e.target.value)} />
               </div>
             )}
-            <div className="h-[290px] overflow-y-auto">
+            <div className="h-[286px] overflow-y-auto rolagem-visivel">
               {disponiveis.length === 0 ? (
                 <div className="flex h-full items-center justify-center px-6 text-center">
                   <p className="text-sm text-neutral-500 dark:!text-white/80">
@@ -369,7 +369,8 @@ export function EquipesConfig({ equipes, usuarios }: { equipes: Equipe[]; usuari
 
       {equipes.length > 0 && semEquipe.length > 0 && (
         <p className="text-xs text-neutral-500 dark:!text-white">
-          Sem equipe ainda: {semEquipe.map((u) => nomeProprio(u.nome)).join(", ")}. Quem não está em nenhuma equipe continua vendo só os próprios leads.
+          Sem equipe ainda: {semEquipe.map((u) => nomeProprio(u.nome)).join(", ")}.
+          {" "}Todo corretor vê só os próprios leads, esteja numa equipe ou não. A equipe serve só pro gerente ver os leads do grupo.
         </p>
       )}
     </div>
