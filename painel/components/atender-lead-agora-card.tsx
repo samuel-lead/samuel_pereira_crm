@@ -4,7 +4,8 @@
 // mais rápido possível. Enquanto a responsável não clicar aqui, ela recebe WhatsApp
 // a cada 2 minutos (migration 20261205100000). Depois do clique, o aviso para.
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { confirmarAtendimentoLead, type EstadoFormulario } from "@/lib/leads/actions";
 import { useLeadModalAtivo } from "@/components/contexto-lead-modal";
 
@@ -93,6 +94,51 @@ export function AtenderLeadAgoraCard({
           {pendente ? "Confirmando..." : "Vou falar com o lead agora"}
         </button>
       </form>
+    </div>
+  );
+}
+
+// Versão compacta, direto no cartão do lead no funil — a pessoa clica sem abrir o lead.
+export function BotaoAtenderLeadAgora({ leadId }: { leadId: string }) {
+  const router = useRouter();
+  const [pendente, iniciar] = useTransition();
+  const [feito, setFeito] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  function confirmar(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    iniciar(async () => {
+      const r = await confirmarAtendimentoLead(leadId, { erro: null }, new FormData());
+      if (r.erro) {
+        setErro(r.erro);
+        return;
+      }
+      setFeito(true);
+      router.refresh();
+    });
+  }
+
+  if (feito) {
+    return (
+      <p className="mb-2 rounded-lg bg-emerald-50 px-3 py-2 text-center text-xs font-bold text-emerald-800 dark:!bg-emerald-500/15 dark:!text-emerald-100">
+        ✓ Atendimento confirmado
+      </p>
+    );
+  }
+
+  return (
+    <div className="mb-2" onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        draggable={false}
+        disabled={pendente}
+        onClick={confirmar}
+        className="w-full rounded-lg bg-orange-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-orange-700 disabled:opacity-70"
+      >
+        {pendente ? "Confirmando..." : "⏰ Vou falar com o lead agora"}
+      </button>
+      {erro && <p className="mt-1 text-[11px] font-medium text-red-600">{erro}</p>}
     </div>
   );
 }

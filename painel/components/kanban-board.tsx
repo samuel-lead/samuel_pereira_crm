@@ -1,5 +1,6 @@
 "use client";
 
+import { BotaoAtenderLeadAgora } from "@/components/atender-lead-agora-card";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   corDoNivel,
@@ -77,6 +78,9 @@ type LeadResumo = {
   // Só existe pra lead que veio de uma isca (respondeu o questionário) —
   // "super_qualificado" | "qualificado" | "desqualificado" | null.
   nivelQualificacao?: string | null;
+  // Lead de tráfego (Veend): a responsável é cobrada no WhatsApp até confirmar o atendimento.
+  atendimento_rapido?: boolean;
+  primeiro_contato_em?: string | null;
   // A reunião realizada mais recente foi marcada como "não qualificada".
   naoQualificado?: boolean;
   // Uma vez reativado da Base, fica marcado pra sempre — não é um estado
@@ -1108,6 +1112,13 @@ export function KanbanBoard({
                             </div>
                           )}
                         </div>
+
+                        {lead.atendimento_rapido &&
+                          !lead.primeiro_contato_em &&
+                          lead.nivel_ordem === 0 &&
+                          (souAdmin || lead.responsavel_id === usuarioAtualId) && (
+                            <BotaoAtenderLeadAgora leadId={lead.id} />
+                          )}
 
                         {lead.nivelQualificacao && SELO_QUALIFICACAO[lead.nivelQualificacao] && (
                           <span
