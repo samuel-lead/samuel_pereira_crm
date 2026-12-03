@@ -56,6 +56,7 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
   const [erro, setErro] = useState<string | null>(null);
   const [salvo, setSalvo] = useState(false);
   const [busca, setBusca] = useState("");
+  const [buscaEquipe, setBuscaEquipe] = useState("");
 
   const nomeDaEquipe = (id: string | null) => equipes.find((e) => e.id === id)?.nome ?? null;
   const gerenteDeOutra = (usuarioId: string) => equipes.find((e) => e.id !== equipe.id && e.gerente_id === usuarioId);
@@ -64,6 +65,8 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
   const disponiveis = usuarios.filter((u) => !membros.includes(u.id) && !bloqueado(u));
   const termo = busca.trim().toLowerCase();
   const filtrados = termo ? disponiveis.filter((u) => u.nome.toLowerCase().includes(termo)) : disponiveis;
+  const termoEquipe = buscaEquipe.trim().toLowerCase();
+  const selecionadosFiltrados = termoEquipe ? selecionados.filter((u) => u.nome.toLowerCase().includes(termoEquipe)) : selecionados;
   const gerente = usuarios.find((u) => u.id === gerenteId);
 
   const alterado =
@@ -173,17 +176,25 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <section className="overflow-hidden rounded-xl border border-blue-200 bg-white dark:!border-blue-400/40">
             <div className="flex items-center justify-between border-b border-blue-200 bg-blue-50 px-4 py-3 dark:!border-blue-400/40">
-              <h3 className="text-sm font-bold text-blue-800 dark:!text-white">Na equipe</h3>
+              <h3 className="text-sm font-bold text-blue-800 dark:!text-white">Corretores na equipe</h3>
               <span className="text-sm font-extrabold text-blue-800 dark:!text-white">{selecionados.length}</span>
             </div>
-            <div className="min-h-[220px]">
+            {selecionados.length > 5 && (
+              <div className="border-b border-neutral-100 p-3">
+                <input className={campoClasse} placeholder="Buscar pelo nome..." value={buscaEquipe} onChange={(e) => setBuscaEquipe(e.target.value)} />
+              </div>
+            )}
+            {/* Mostra 5 por vez; o resto aparece rolando a lista. */}
+            <div className="h-[290px] overflow-y-auto">
               {selecionados.length === 0 ? (
-                <div className="flex h-[220px] flex-col items-center justify-center gap-2 px-6 text-center">
+                <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
                   <IconeEquipe className="h-8 w-8 text-neutral-300" />
                   <p className="text-sm text-neutral-500 dark:!text-white/80">Nenhum corretor na equipe ainda. Adicione pelo lado direito.</p>
                 </div>
+              ) : selecionadosFiltrados.length === 0 ? (
+                <p className="p-6 text-center text-sm text-neutral-500 dark:!text-white/80">Ninguém com esse nome.</p>
               ) : (
-                selecionados.map((u) => {
+                selecionadosFiltrados.map((u) => {
                   const outraEquipe = u.equipe_id && u.equipe_id !== equipe.id ? nomeDaEquipe(u.equipe_id) : null;
                   return (
                     <div key={u.id} className="flex items-center gap-3 border-b border-neutral-100 px-4 py-2.5 last:border-b-0">
@@ -209,17 +220,17 @@ function CartaoEquipe({ equipe, usuarios, equipes }: { equipe: Equipe; usuarios:
 
           <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
             <div className="flex items-center justify-between border-b border-neutral-200 bg-neutral-50 px-4 py-3">
-              <h3 className="text-sm font-bold text-neutral-800">Disponíveis</h3>
+              <h3 className="text-sm font-bold text-neutral-800">Corretores disponíveis</h3>
               <span className="text-sm font-extrabold text-neutral-800">{disponiveis.length}</span>
             </div>
-            {disponiveis.length > 8 && (
+            {disponiveis.length > 5 && (
               <div className="border-b border-neutral-100 p-3">
                 <input className={campoClasse} placeholder="Buscar pelo nome..." value={busca} onChange={(e) => setBusca(e.target.value)} />
               </div>
             )}
-            <div className="min-h-[220px]">
+            <div className="h-[290px] overflow-y-auto">
               {disponiveis.length === 0 ? (
-                <div className="flex h-[220px] items-center justify-center px-6 text-center">
+                <div className="flex h-full items-center justify-center px-6 text-center">
                   <p className="text-sm text-neutral-500 dark:!text-white/80">
                     {usuarios.length === 0 ? "Nenhum usuário comum cadastrado ainda." : "Todos os corretores já estão nesta equipe."}
                   </p>
