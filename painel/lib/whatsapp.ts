@@ -51,16 +51,18 @@ function linkWhatsAppApp(telefone: string) {
   return `whatsapp://send?phone=${digitosWhatsApp(telefone)}`;
 }
 
-export type PreferenciaWhatsapp = "ambos" | "app" | "web";
+// Samuel (03/12/26): só duas opções — aplicativo ou navegador. Quem nunca escolheu (ou tinha
+// "abrir os dois" salvo) cai no navegador, que funciona em qualquer computador.
+export type PreferenciaWhatsapp = "app" | "web";
 const CHAVE_PREFERENCIA_WHATSAPP = "preferenciaAbrirWhatsapp";
 
 // Preferência é por dispositivo, não por conta — por isso fica no
 // localStorage do navegador, não no banco. Cada computador sabe se tem
 // o app instalado ou não; a conta de usuário não sabe disso.
 export function lerPreferenciaWhatsapp(): PreferenciaWhatsapp {
-  if (typeof window === "undefined") return "ambos";
+  if (typeof window === "undefined") return "web";
   const salva = window.localStorage.getItem(CHAVE_PREFERENCIA_WHATSAPP);
-  return salva === "app" || salva === "web" ? salva : "ambos";
+  return salva === "app" ? "app" : "web";
 }
 
 export function salvarPreferenciaWhatsapp(preferencia: PreferenciaWhatsapp) {
@@ -72,12 +74,8 @@ function ehMobile() {
   return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 }
 
-// Sem preferência definida, dispara o app E o Web ao mesmo tempo, sem
-// tentar adivinhar antes se o app está instalado — não dá pra saber isso
-// de forma confiável (o navegador não avisa a tempo, então uma tentativa
-// anterior de "tenta o app, e só abre o Web se não abriu" acabava abrindo
-// os dois de qualquer jeito, só que atrasado e confuso). Com preferência
-// definida (ver components/preferencia-whatsapp-form.tsx), abre só aquele.
+// Abre só o que a pessoa escolheu em Meu Perfil (aplicativo ou navegador) — ver
+// components/preferencia-whatsapp-form.tsx.
 export function abrirWhatsApp(telefone: string) {
   // No celular esse joguinho de "abre os dois ao mesmo tempo" não faz
   // sentido: web.whatsapp.com é feito pra computador (nem tem o que abrir
@@ -96,16 +94,10 @@ export function abrirWhatsApp(telefone: string) {
     return;
   }
 
-  if (preferencia === "web") {
-    // Sem tamanho fixo e sem noopener de propósito: com esses dois, o
-    // navegador não reaproveita a aba já aberta do WhatsApp Web e ficava
-    // abrindo uma nova a cada clique. Só o nome "whatsapp" já basta pro
-    // navegador levar de volta a essa mesma aba nos cliques seguintes —
-    // se ela estiver fechada, abre uma nova, normal.
-    window.open(linkWhatsApp(telefone), "whatsapp");
-    return;
-  }
-
+  // Sem tamanho fixo e sem noopener de propósito: com esses dois, o
+  // navegador não reaproveita a aba já aberta do WhatsApp Web e ficava
+  // abrindo uma nova a cada clique. Só o nome "whatsapp" já basta pro
+  // navegador levar de volta a essa mesma aba nos cliques seguintes —
+  // se ela estiver fechada, abre uma nova, normal.
   window.open(linkWhatsApp(telefone), "whatsapp");
-  window.location.href = linkWhatsAppApp(telefone);
 }

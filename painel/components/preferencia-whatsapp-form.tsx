@@ -9,11 +9,6 @@ import {
 
 const OPCOES: { valor: PreferenciaWhatsapp; titulo: string; descricao: string }[] = [
   {
-    valor: "ambos",
-    titulo: "Abrir os dois",
-    descricao: "Tenta o aplicativo e o WhatsApp Web ao mesmo tempo (padrão).",
-  },
-  {
     valor: "app",
     titulo: "Só o aplicativo",
     descricao: "Uso o WhatsApp instalado neste computador.",
@@ -28,7 +23,7 @@ const OPCOES: { valor: PreferenciaWhatsapp; titulo: string; descricao: string }[
 // Fica salvo só neste navegador/computador (localStorage) — cada
 // dispositivo pode ter uma resposta diferente, não é algo da conta.
 export function PreferenciaWhatsappForm() {
-  const [preferencia, setPreferencia] = useState<PreferenciaWhatsapp>("ambos");
+  const [preferencia, setPreferencia] = useState<PreferenciaWhatsapp>("web");
 
   useEffect(() => {
     setPreferencia(lerPreferenciaWhatsapp());

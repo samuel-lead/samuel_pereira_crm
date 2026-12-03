@@ -5,7 +5,7 @@ import { linkWhatsApp, abrirWhatsApp } from "@/lib/whatsapp";
 
 // Versão do botão de WhatsApp usável a partir de Server Component (ex.:
 // dentro de uma tabela renderizada no servidor) — respeita a preferência
-// "Abrir os dois/Só o aplicativo/Só o navegador" do Meu Perfil, igual ao
+// "Só o aplicativo/Só o navegador" do Meu Perfil, igual ao
 // botão já usado no Kanban.
 export function BotaoWhatsapp({ telefone }: { telefone: string }) {
   return (
