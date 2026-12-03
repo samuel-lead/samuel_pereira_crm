@@ -96,42 +96,70 @@ export function PainelLigacoes({
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState("todas");
   const comMeta = metaPorDia !== null;
-  const naoAtendidas = Math.max(0, realizadas - atendidas);
-  const taxa = realizadas > 0 ? (atendidas / realizadas) * 100 : null;
-  const taxaAnterior =
-    realizadasAnterior && realizadasAnterior > 0 ? ((atendidasAnterior ?? 0) / realizadasAnterior) * 100 : null;
-  const porDia = diasUteis > 0 ? realizadas / diasUteis : realizadas;
   const filtradas = comFiltro ? filtrarLinhas(linhasSdr, (l) => l.usuarioId, (l) => l.nome, filtro, busca, equipes) : linhasSdr;
   const maximo = Math.max(1, ...filtradas.map((s) => s.realizadas));
   const lista = [...filtradas].sort((a, b) => b.realizadas - a.realizadas);
-  const totalReal = lista.reduce((acc, l) => acc + l.realizadas, 0);
-  const totalAtend = lista.reduce((acc, l) => acc + l.atendidas, 0);
+  // Com equipe/nome escolhido, os três cartões de cima mostram o total SÓ de quem sobrou
+  // no filtro (Samuel, 04/12/26). Sem filtro, continuam sendo o total da empresa.
+  const filtrando = comFiltro && (filtro !== "todas" || busca.trim() !== "");
+  const realizadasCartao = filtrando ? lista.reduce((acc, l) => acc + l.realizadas, 0) : realizadas;
+  const atendidasCartao = filtrando ? lista.reduce((acc, l) => acc + l.atendidas, 0) : atendidas;
+  const naoAtendidas = Math.max(0, realizadasCartao - atendidasCartao);
+  const taxa = realizadasCartao > 0 ? (atendidasCartao / realizadasCartao) * 100 : null;
+  const taxaAnterior =
+    !filtrando && realizadasAnterior && realizadasAnterior > 0 ? ((atendidasAnterior ?? 0) / realizadasAnterior) * 100 : null;
+  const porDia = diasUteis > 0 ? realizadasCartao / diasUteis : realizadasCartao;
+  const nomeFiltro = [
+    filtro === "sem-equipe" ? "Sem equipe" : filtro !== "todas" ? equipes.find((e) => e.id === filtro)?.nome : null,
+    busca.trim() ? `“${busca.trim()}”` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-      <h2 className="text-lg font-bold text-neutral-900">{titulo}</h2>
-      <p className="mt-0.5 text-sm text-neutral-500">
-        Registradas pelos {sdrs(publicoOrg)}
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-neutral-900">{titulo}</h2>
+          <p className="mt-0.5 text-sm text-neutral-500">
+            {filtrando ? `Filtrando: ${nomeFiltro}` : `Registradas pelos ${sdrs(publicoOrg)}`}
+          </p>
+        </div>
+        {comFiltro && (
+          <FiltroEquipeBusca
+            busca={busca}
+            onBusca={setBusca}
+            filtro={filtro}
+            onFiltro={setFiltro}
+            equipes={equipes}
+            placeholder={`Buscar ${Sdr(publicoOrg).toLowerCase()} pelo nome...`}
+          />
+        )}
+      </div>
 
       <div className="mt-4 grid gap-3 md:grid-cols-3">
         <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Ligações realizadas</p>
           <p className="mt-1 flex items-center gap-2 text-3xl font-black tabular-nums text-neutral-900">
-            {numero(realizadas)}
-            <Variacao atual={realizadas} anterior={realizadasAnterior} />
+            {numero(realizadasCartao)}
+            {!filtrando && <Variacao atual={realizadas} anterior={realizadasAnterior} />}
           </p>
           <p className="mt-1 text-sm text-neutral-500">
-            {numero(porDia, 1)} por dia útil · {numero(leadsDiferentes)} lead{leadsDiferentes === 1 ? "" : "s"} diferente
-            {leadsDiferentes === 1 ? "" : "s"}
+            {numero(porDia, 1)} por dia útil
+            {!filtrando && (
+              <>
+                {" "}· {numero(leadsDiferentes)} lead{leadsDiferentes === 1 ? "" : "s"} diferente
+                {leadsDiferentes === 1 ? "" : "s"}
+              </>
+            )}
           </p>
         </div>
 
         <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Ligações atendidas</p>
           <p className="mt-1 flex items-center gap-2 text-3xl font-black tabular-nums text-green-600">
-            {numero(atendidas)}
-            <Variacao atual={atendidas} anterior={atendidasAnterior} />
+            {numero(atendidasCartao)}
+            {!filtrando && <Variacao atual={atendidas} anterior={atendidasAnterior} />}
           </p>
           <p className="mt-1 text-sm text-neutral-500">{numero(naoAtendidas)} não atendidas</p>
         </div>
@@ -144,28 +172,19 @@ export function PainelLigacoes({
             }`}
           >
             {taxa === null ? "—" : `${numero(taxa, 1)}%`}
-            <VariacaoPontos atual={taxa} anterior={taxaAnterior} />
+            {!filtrando && <VariacaoPontos atual={taxa} anterior={taxaAnterior} />}
           </p>
           <p className="mt-1 text-sm text-neutral-500">
-            {taxaAnterior === null ? "sem registro no período anterior" : `período anterior: ${numero(taxaAnterior, 1)}%`}
+            {filtrando
+              ? `${numero(lista.length)} ${lista.length === 1 ? "corretor" : "corretores"} no filtro`
+              : taxaAnterior === null
+                ? "sem registro no período anterior"
+                : `período anterior: ${numero(taxaAnterior, 1)}%`}
           </p>
         </div>
       </div>
 
-      {comFiltro && (
-        <div className="mt-5 flex justify-end">
-          <FiltroEquipeBusca
-            busca={busca}
-            onBusca={setBusca}
-            filtro={filtro}
-            onFiltro={setFiltro}
-            equipes={equipes}
-            placeholder={`Buscar ${Sdr(publicoOrg).toLowerCase()} pelo nome...`}
-          />
-        </div>
-      )}
-
-      <div className="mt-3 max-h-[446px] overflow-y-auto overflow-x-auto rolagem-visivel">
+      <div className="mt-5 max-h-[446px] overflow-y-auto overflow-x-auto rolagem-visivel">
         <table className="w-full min-w-[560px] text-left text-sm">
           <thead>
             <tr className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
@@ -213,19 +232,6 @@ export function PainelLigacoes({
                   </tr>
                 );
               })
-            )}
-            {comFiltro && filtro !== "todas" && lista.length > 0 && (
-              <tr className="border-t-2 border-neutral-300 bg-neutral-50 font-semibold">
-                <td className="sticky bottom-0 bg-neutral-50 px-1 py-3 text-neutral-900">Total</td>
-                <td className="sticky bottom-0 bg-neutral-50 px-3 py-3 tabular-nums text-neutral-900">{numero(totalReal)}</td>
-                <td className="sticky bottom-0 bg-neutral-50 px-3 py-3 tabular-nums text-green-600">{numero(totalAtend)}</td>
-                <td className="sticky bottom-0 bg-neutral-50 px-3 py-3 tabular-nums text-neutral-700">
-                  {totalReal > 0 ? `${numero((totalAtend / totalReal) * 100, 1)}%` : "0%"}
-                </td>
-                <td className="sticky bottom-0 bg-neutral-50 px-3 py-3 tabular-nums text-neutral-900">
-                  {numero(diasUteis > 0 ? totalReal / diasUteis : totalReal, 1)}
-                </td>
-              </tr>
             )}
           </tbody>
         </table>
