@@ -24,6 +24,9 @@ export default async function TrafegoPage({
   if (!usuario) redirect("/login");
   const publicoOrg = usuario.publico_org ?? "mentoria";
   if (funilGondolas(publicoOrg) || publicoOrg === "imobiliario") redirect("/dashboard");
+  // Samuel (03/12/26): "Leads de tráfego" é só do CRM do Danilo (Veend); nas
+  // outras empresas nem digitando o endereço abre.
+  if (usuario.org_id !== ORG_ID_VEEND_DANILO) redirect("/dashboard");
 
   const supabase = await createClient();
   // Empresa que escondeu esta página (orgs.paginas_ocultas) não abre nem

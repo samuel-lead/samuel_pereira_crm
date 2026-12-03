@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { LogoutButton } from "@/components/logout-button";
 import { AvatarUsuario } from "@/components/avatar-usuario";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { ORG_ID_SAMUEL } from "@/lib/scripts-sdr";
+import { ORG_ID_SAMUEL, ORG_ID_VEEND_DANILO } from "@/lib/scripts-sdr";
 import { IconeFunil, IconeAtividade, IconeMetricas, IconeUsuarios, IconeConfig, IconeAlvo, IconeMoeda, IconeEstrela, IconeClientePagante, IconeLixeira, IconeCasa, IconeFoguete, IconeIma, IconeCalendario, IconeX } from "@/components/icons";
 
 type ItemMenu = {
@@ -37,8 +37,8 @@ const GRUPOS: { titulo: string; itens: ItemMenu[] }[] = [
       // Histórico da planilha de pedidos (Inove Gôndolas). Só admin.
       { href: "/dashboard/historico", label: "Histórico de vendas", Icone: IconeCalendario, pagina: "admin", somenteGondolas: true },
       // Relatório de leads de tráfego (origem até reunião e venda). Só admin;
-      // some na Inove Gôndolas, que não tem tráfego.
-      { href: "/dashboard/trafego", label: "Leads de tráfego", Icone: IconeAlvo, pagina: "admin", somenteMentoria: true, semGondolas: true, paraTodos: true },
+      // Samuel (03/12/26): só no CRM do Danilo (Veend). Nenhuma outra empresa vê.
+      { href: "/dashboard/trafego", label: "Leads de tráfego", Icone: IconeAlvo, pagina: "admin", somenteMentoria: true, semGondolas: true, paraTodos: true, somenteOrgs: [ORG_ID_VEEND_DANILO] },
     ],
   },
   {
