@@ -459,6 +459,20 @@ export default async function DashboardPage({
   } else if (escopo.gerentes.length > 0) {
     performanceSdr = performanceSdr.filter((linha) => !escopo.gerentes.includes(linha.usuarioId));
   }
+  // Filtro por equipe na tabela "Performance por Corretor" (Samuel, 04/12/26) — só pro
+  // administrador, que enxerga todas as equipes.
+  let equipesFiltro: { id: string; nome: string; usuarioIds: string[] }[] = [];
+  if (souAdmin && ehImobiliario(publicoOrg)) {
+    const [{ data: equipesData }, { data: membrosData }] = await Promise.all([
+      supabase.from("equipes").select("id, nome").eq("org_id", usuario!.org_id).is("arquivado_em", null).order("nome"),
+      supabase.from("usuarios").select("id, equipe_id").eq("org_id", usuario!.org_id).not("equipe_id", "is", null),
+    ]);
+    equipesFiltro = (equipesData ?? []).map((e) => ({
+      id: e.id as string,
+      nome: e.nome as string,
+      usuarioIds: (membrosData ?? []).filter((m) => m.equipe_id === e.id).map((m) => m.id as string),
+    }));
+  }
   const enviadosPorMes = ehGondolasCedo
     ? await calcularEnviadosPorMes(supabase, usuario!.org_id, anoEvolucaoResolvido)
     : [];
@@ -709,6 +723,7 @@ export default async function DashboardPage({
             dados={performanceSdr}
             periodo={periodoResolvido.subtitulo ?? periodoResolvido.titulo}
             publicoOrg={publicoOrg}
+            equipes={equipesFiltro}
           />
         ) : semCloser(publicoOrg) || funilGondolas(publicoOrg) ? (
           // Empresa sem Closer (ex.: Banker - Consorcio) e Inove Gôndolas: só
