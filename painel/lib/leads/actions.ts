@@ -1735,6 +1735,18 @@ export async function moverLeadNivel(
     return mensagemAmigavel(error.code, error.message);
   }
 
+  // Samuel (03/12/26): arrastar o lead pra outra coluna tem que tirar ele do
+  // "atrasado". O "Xd parado" já some sozinho (entrou_nivel_em acabou de ser
+  // atualizado), mas o "Contato atrasado" continuava vermelho porque a data do
+  // próximo contato ficava vencida. Mexer no lead cumpre o lembrete — igual
+  // registrar nota ou ligação. Só limpa se já venceu; contato marcado pra
+  // frente continua valendo.
+  await supabase
+    .from("leads")
+    .update({ proximo_follow_em: null })
+    .eq("id", leadId)
+    .lt("proximo_follow_em", new Date().toISOString());
+
   const { error: erroHistorico } = await supabase.from("nivel_historico").insert({
     org_id: usuario.org_id,
     lead_id: leadId,
@@ -1763,6 +1775,8 @@ export async function moverLeadNivel(
   }
 
   revalidatePath("/leads");
+  revalidatePath("/reunioes");
+  revalidatePath("/farming");
   revalidatePath(`/leads/${leadId}`);
   return null;
 }
