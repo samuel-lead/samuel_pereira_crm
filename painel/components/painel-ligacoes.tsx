@@ -2,11 +2,15 @@
 // atendidas e taxa de atendimento do período, mais a tabela por SDR com a meta
 // de ligações por dia útil (50, a mesma da tela "Minha rotina").
 
+"use client";
+
+import { useState } from "react";
 import { Sdr, sdrs } from "@/lib/terminologia";
+import { FiltroEquipeBusca, filtrarLinhas, type EquipeFiltro } from "@/components/filtro-equipe-busca";
 
 export const META_LIGACOES_POR_DIA = 50;
 
-type LinhaSdr = { nome: string; realizadas: number; atendidas: number };
+type LinhaSdr = { usuarioId?: string; nome: string; realizadas: number; atendidas: number };
 
 function numero(n: number, casas = 0) {
   return n.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
@@ -71,6 +75,8 @@ export function PainelLigacoes({
   sdrs: linhasSdr,
   publicoOrg = "mentoria",
   metaPorDia = META_LIGACOES_POR_DIA,
+  comFiltro = false,
+  equipes = [],
 }: {
   titulo: string;
   realizadas: number;
@@ -83,15 +89,23 @@ export function PainelLigacoes({
   publicoOrg?: string;
   // Ligações por dia útil esperadas (rotina da empresa). null = sem meta (ex.: Banker).
   metaPorDia?: number | null;
+  // Busca por nome e filtro por equipe na tabela (CRM imobiliário).
+  comFiltro?: boolean;
+  equipes?: EquipeFiltro[];
 }) {
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState("todas");
   const comMeta = metaPorDia !== null;
   const naoAtendidas = Math.max(0, realizadas - atendidas);
   const taxa = realizadas > 0 ? (atendidas / realizadas) * 100 : null;
   const taxaAnterior =
     realizadasAnterior && realizadasAnterior > 0 ? ((atendidasAnterior ?? 0) / realizadasAnterior) * 100 : null;
   const porDia = diasUteis > 0 ? realizadas / diasUteis : realizadas;
-  const maximo = Math.max(1, ...linhasSdr.map((s) => s.realizadas));
-  const lista = [...linhasSdr].sort((a, b) => b.realizadas - a.realizadas);
+  const filtradas = comFiltro ? filtrarLinhas(linhasSdr, (l) => l.usuarioId, (l) => l.nome, filtro, busca, equipes) : linhasSdr;
+  const maximo = Math.max(1, ...filtradas.map((s) => s.realizadas));
+  const lista = [...filtradas].sort((a, b) => b.realizadas - a.realizadas);
+  const totalReal = lista.reduce((acc, l) => acc + l.realizadas, 0);
+  const totalAtend = lista.reduce((acc, l) => acc + l.atendidas, 0);
 
   return (
     <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
@@ -138,7 +152,20 @@ export function PainelLigacoes({
         </div>
       </div>
 
-      <div className="mt-5 overflow-x-auto">
+      {comFiltro && (
+        <div className="mt-5 flex justify-end">
+          <FiltroEquipeBusca
+            busca={busca}
+            onBusca={setBusca}
+            filtro={filtro}
+            onFiltro={setFiltro}
+            equipes={equipes}
+            placeholder={`Buscar ${Sdr(publicoOrg).toLowerCase()} pelo nome...`}
+          />
+        </div>
+      )}
+
+      <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[560px] text-left text-sm">
           <thead>
             <tr className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
@@ -153,7 +180,7 @@ export function PainelLigacoes({
             {lista.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-1 py-6 text-center text-sm text-neutral-400">
-                  Nenhuma ligação registrada nesse período
+                  {busca.trim() || filtro !== "todas" ? "Ninguém com esse filtro" : "Nenhuma ligação registrada nesse período"}
                 </td>
               </tr>
             ) : (
@@ -186,6 +213,19 @@ export function PainelLigacoes({
                   </tr>
                 );
               })
+            )}
+            {comFiltro && filtro !== "todas" && lista.length > 0 && (
+              <tr className="border-t-2 border-neutral-300 bg-neutral-50 font-semibold">
+                <td className="px-1 py-3 text-neutral-900">Total</td>
+                <td className="px-3 py-3 tabular-nums text-neutral-900">{numero(totalReal)}</td>
+                <td className="px-3 py-3 tabular-nums text-green-600">{numero(totalAtend)}</td>
+                <td className="px-3 py-3 tabular-nums text-neutral-700">
+                  {totalReal > 0 ? `${numero((totalAtend / totalReal) * 100, 1)}%` : "0%"}
+                </td>
+                <td className="px-3 py-3 tabular-nums text-neutral-900">
+                  {numero(diasUteis > 0 ? totalReal / diasUteis : totalReal, 1)}
+                </td>
+              </tr>
             )}
           </tbody>
         </table>

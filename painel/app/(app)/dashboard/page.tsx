@@ -714,7 +714,9 @@ export default async function DashboardPage({
           // aparecem todos os corretores, mesmo quem ainda não ligou.
           sdrs={performanceSdr
             .filter((linha) => ehImobiliario(publicoOrg) || linha.funcao === "sdr" || linha.ligacoes > 0)
-            .map((linha) => ({ nome: linha.nome, realizadas: linha.ligacoes, atendidas: linha.ligacoesAtendidas }))}
+            .map((linha) => ({ usuarioId: linha.usuarioId, nome: linha.nome, realizadas: linha.ligacoes, atendidas: linha.ligacoesAtendidas }))}
+          comFiltro={ehImobiliario(publicoOrg)}
+          equipes={equipesFiltro}
         />
 
         {ehImobiliario(publicoOrg) ? (
