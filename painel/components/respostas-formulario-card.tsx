@@ -3,6 +3,7 @@
 // qualificado", "qualificado" ou "desqualificado" (regra: resposta de
 // investimento; ver migration 20261204230000). Antes isso só existia como
 // uma nota escondida na linha do tempo.
+import { rotuloDoAnuncio, type AnuncioLead } from "@/lib/iscas/anuncio";
 
 export type RespostasFormulario = {
   formulario: string;
@@ -85,9 +86,12 @@ export function SeloQualificacaoFormulario({ qualificacao }: { qualificacao: str
 export function RespostasFormularioCard({
   qualificacao,
   respostas,
+  anuncio,
 }: {
   qualificacao: string | null;
   respostas: RespostasFormulario | null;
+  // De qual anúncio o lead veio (só quando o link do anúncio levou os parâmetros).
+  anuncio?: AnuncioLead | null;
 }) {
   if (!respostas || !Array.isArray(respostas.itens) || respostas.itens.length === 0) return null;
   const tema = qualificacao ? TEMAS[qualificacao] : null;
@@ -111,6 +115,27 @@ export function RespostasFormularioCard({
         </div>
 
         {tema && <p className="text-sm text-neutral-600">{tema.frase}</p>}
+
+        {rotuloDoAnuncio(anuncio) && (
+          <div className="rounded-lg bg-white/70 px-3 py-2.5 dark:!bg-black/25">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">📢 Veio do anúncio</p>
+            <p className="mt-1 break-words text-base font-bold text-neutral-900">{rotuloDoAnuncio(anuncio)}</p>
+            {(anuncio?.utm_campaign && anuncio.utm_campaign !== rotuloDoAnuncio(anuncio)) || anuncio?.utm_term ? (
+              <p className="mt-0.5 break-words text-xs text-neutral-500">
+                {[
+                  anuncio?.utm_campaign && anuncio.utm_campaign !== rotuloDoAnuncio(anuncio)
+                    ? `Campanha: ${anuncio.utm_campaign}`
+                    : null,
+                  anuncio?.utm_term && anuncio.utm_term !== rotuloDoAnuncio(anuncio)
+                    ? `Conjunto: ${anuncio.utm_term}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            ) : null}
+          </div>
+        )}
 
         <div className="space-y-2.5">
           {respostas.itens.map((item, i) => (

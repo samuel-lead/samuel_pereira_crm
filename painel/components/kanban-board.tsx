@@ -1,6 +1,7 @@
 "use client";
 
 import { BotaoAtenderLeadAgora } from "@/components/atender-lead-agora-card";
+import { rotuloDoAnuncio, type AnuncioLead } from "@/lib/iscas/anuncio";
 import { useEffect, useRef, useState, useTransition } from "react";
 import {
   corDoNivel,
@@ -80,6 +81,7 @@ type LeadResumo = {
   nivelQualificacao?: string | null;
   // Lead de tráfego (Veend): a responsável é cobrada no WhatsApp até confirmar o atendimento.
   atendimento_rapido?: boolean;
+  anuncio_info?: AnuncioLead | null;
   primeiro_contato_em?: string | null;
   // A reunião realizada mais recente foi marcada como "não qualificada".
   naoQualificado?: boolean;
@@ -1112,6 +1114,15 @@ export function KanbanBoard({
                             </div>
                           )}
                         </div>
+
+                        {rotuloDoAnuncio(lead.anuncio_info) && (
+                          <p
+                            className="mt-1.5 truncate text-[11px] font-medium text-neutral-500"
+                            title={`Anúncio: ${rotuloDoAnuncio(lead.anuncio_info)}`}
+                          >
+                            📢 {rotuloDoAnuncio(lead.anuncio_info)}
+                          </p>
+                        )}
 
                         {lead.atendimento_rapido &&
                           !lead.primeiro_contato_em &&

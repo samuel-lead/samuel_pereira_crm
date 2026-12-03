@@ -234,6 +234,7 @@ export function LeadModalConteudo({
         <RespostasFormularioCard
           qualificacao={lead.qualificacao_formulario}
           respostas={lead.respostas_formulario}
+          anuncio={lead.anuncio_info}
         />
 
         {iscaResposta && (

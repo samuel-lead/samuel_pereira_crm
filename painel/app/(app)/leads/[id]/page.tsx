@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import type { AnuncioLead } from "@/lib/iscas/anuncio";
 import { createClient, usuarioAutenticado } from "@/lib/supabase/server";
 import { BotaoVoltar } from "@/components/botao-voltar";
 import { RegistrarNotaForm } from "@/components/registrar-nota-form";
@@ -76,6 +77,7 @@ type Lead = {
   sdr_abordagem_id: string | null;
   qualificacao_formulario: string | null;
   respostas_formulario: RespostasFormulario | null;
+  anuncio_info: AnuncioLead | null;
   atendimento_rapido: boolean;
   primeiro_contato_em: string | null;
 };
@@ -173,7 +175,7 @@ export default async function EditarLeadPage({
     supabase
       .from("leads")
       .select(
-        "id, nome, telefone_e164, email, instagram, foto_url, origem, quem_indicou, produto, nivel_ordem, criterio_problema, criterio_urgencia, criterio_capacidade, status, valor_venda, receita_venda, vendido_em, declarado_em, responsavel_id, oportunidade_futura, motivo_base, motivo_base_detalhe, motivo_repescagem_futura, proposta_valor, proposta_enviada_em, proposta_observacao, proximo_follow_em, dia_follow, arquivado_em, imovel_id, unidade_id, imovel_captacao, venda_comissao_tipo, venda_comissao_valor, proposta_consorcio, sdr_abordagem_id, qualificacao_formulario, respostas_formulario, atendimento_rapido, primeiro_contato_em"
+        "id, nome, telefone_e164, email, instagram, foto_url, origem, quem_indicou, produto, nivel_ordem, criterio_problema, criterio_urgencia, criterio_capacidade, status, valor_venda, receita_venda, vendido_em, declarado_em, responsavel_id, oportunidade_futura, motivo_base, motivo_base_detalhe, motivo_repescagem_futura, proposta_valor, proposta_enviada_em, proposta_observacao, proximo_follow_em, dia_follow, arquivado_em, imovel_id, unidade_id, imovel_captacao, venda_comissao_tipo, venda_comissao_valor, proposta_consorcio, sdr_abordagem_id, qualificacao_formulario, respostas_formulario, anuncio_info, atendimento_rapido, primeiro_contato_em"
       )
       .eq("id", id)
       .single(),
@@ -397,6 +399,7 @@ export default async function EditarLeadPage({
           <RespostasFormularioCard
             qualificacao={leadTipado.qualificacao_formulario}
             respostas={leadTipado.respostas_formulario}
+            anuncio={leadTipado.anuncio_info}
           />
 
           {iscaRespostaData && (

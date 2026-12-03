@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import type { AnuncioLead } from "@/lib/iscas/anuncio";
 import { ROTAS_RESERVADAS } from "@/lib/rotas-reservadas";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -340,7 +341,9 @@ export async function registrarLeadIsca(
   slug: string,
   respostas: RespostasIsca,
   // Respostas das perguntas extras do formulário: id da pergunta -> resposta.
-  respostasExtras: Record<string, string> = {}
+  respostasExtras: Record<string, string> = {},
+  // De qual anúncio a pessoa veio (parâmetros utm_* da URL), se vieram.
+  anuncio: AnuncioLead | null = null
 ): Promise<EstadoCaptura> {
   const supabase = await createClient();
 
@@ -423,6 +426,16 @@ export async function registrarLeadIsca(
       p_respostas: respostasParaNota,
     });
     if (erroNota) console.error("[isca] falha ao guardar respostas", { slug, erro: erroNota.message });
+  }
+
+  // Anúncio de origem (Meta põe na URL). Se falhar, o lead já existe — só registra o erro.
+  if (anuncio && resultado?.lead_id && !resultado?.ja_existia) {
+    const { error: erroAnuncio } = await supabase.rpc("registrar_anuncio_lead", {
+      p_slug: slug,
+      p_lead_id: resultado.lead_id,
+      p_anuncio: anuncio,
+    });
+    if (erroAnuncio) console.error("[isca] falha ao guardar anúncio", { slug, erro: erroAnuncio.message });
   }
 
   // Formulário de grupo: o link de convite só sai depois do lead gravado.

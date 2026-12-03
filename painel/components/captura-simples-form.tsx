@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import Script from "next/script";
 import { registrarLeadIsca } from "@/lib/iscas/actions";
+import { lerAnuncioDaUrl } from "@/lib/iscas/anuncio";
 import { rotuloComNome, trechosDoRotulo, type PerguntaFormulario } from "@/lib/iscas/perguntas";
 import { normalizarTelefone, telefoneValido } from "@/lib/telefone";
 
@@ -185,7 +186,7 @@ export function CapturaSimplesForm({
     }
 
     iniciarEnvio(async () => {
-      const resposta = await registrarLeadIsca(slug, { nome, telefone: numeroNormalizado, ...RESPOSTAS_VAZIAS }, extras);
+      const resposta = await registrarLeadIsca(slug, { nome, telefone: numeroNormalizado, ...RESPOSTAS_VAZIAS }, extras, lerAnuncioDaUrl());
       if (resposta.erro) {
         setErro(resposta.erro);
         return;

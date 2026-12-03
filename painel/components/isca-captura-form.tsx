@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import Script from "next/script";
 import { registrarLeadIsca, registrarErroIscaNoNavegador, type RespostasIsca } from "@/lib/iscas/actions";
+import { lerAnuncioDaUrl } from "@/lib/iscas/anuncio";
 import { normalizarTelefone, telefoneValido } from "@/lib/telefone";
 
 declare global {
@@ -238,7 +239,7 @@ export function IscaCapturaForm({
     iniciarEnvio(async () => {
       let resposta;
       try {
-        resposta = await registrarLeadIsca(slug, novasRespostas);
+        resposta = await registrarLeadIsca(slug, novasRespostas, {}, lerAnuncioDaUrl());
       } catch (e) {
         setErro("Não deu pra concluir seu cadastro — confere os dados e tenta de novo.");
         registrarErroIscaNoNavegador(slug, String(e)).catch(() => {});

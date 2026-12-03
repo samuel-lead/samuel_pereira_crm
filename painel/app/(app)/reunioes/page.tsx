@@ -78,6 +78,7 @@ type LeadResumo = {
   isca_respostas: { nivel_qualificacao: string | null }[] | null;
   qualificacao_formulario: string | null;
   atendimento_rapido: boolean;
+  anuncio_info: { utm_source?: string; utm_medium?: string; utm_campaign?: string; utm_content?: string; utm_term?: string; ad_id?: string } | null;
   primeiro_contato_em: string | null;
   jaTeveReuniao?: boolean;
   naoQualificado?: boolean;
@@ -116,7 +117,7 @@ export default async function VendasPage({
     let consulta = supabase
       .from("leads")
       .select(
-        "id, nome, telefone_e164, instagram, foto_url, origem, nivel_ordem, declarado_em, entrou_nivel_em, status, responsavel_id, sdr_abordagem_id, usuario_id, oportunidade_futura, reativado_da_base_em, reativado_origem, farming_origem, funil, valor_venda, proposta_valor, proximo_follow_em, qualificacao_formulario, atendimento_rapido, primeiro_contato_em, isca_respostas(nivel_qualificacao), imovel:imoveis(titulo, foto_url)"
+        "id, nome, telefone_e164, instagram, foto_url, origem, nivel_ordem, declarado_em, entrou_nivel_em, status, responsavel_id, sdr_abordagem_id, usuario_id, oportunidade_futura, reativado_da_base_em, reativado_origem, farming_origem, funil, valor_venda, proposta_valor, proximo_follow_em, qualificacao_formulario, atendimento_rapido, primeiro_contato_em, anuncio_info, isca_respostas(nivel_qualificacao), imovel:imoveis(titulo, foto_url)"
       )
       .is("arquivado_em", null)
       .neq("status", "vendido")
