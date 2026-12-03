@@ -165,15 +165,15 @@ export function PainelLigacoes({
         </div>
       )}
 
-      <div className="mt-3 overflow-x-auto">
+      <div className="mt-3 max-h-[446px] overflow-y-auto overflow-x-auto rolagem-visivel">
         <table className="w-full min-w-[560px] text-left text-sm">
           <thead>
             <tr className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-              <th className="px-1 py-2 font-semibold">{Sdr(publicoOrg)}</th>
-              <th className="px-3 py-2 font-semibold">Realizadas</th>
-              <th className="px-3 py-2 font-semibold">Atendidas</th>
-              <th className="px-3 py-2 font-semibold">Atendimento</th>
-              <th className="px-3 py-2 font-semibold">Por dia útil</th>
+              <th className="sticky top-0 z-10 bg-white px-1 py-2 font-semibold">{Sdr(publicoOrg)}</th>
+              <th className="sticky top-0 z-10 bg-white px-3 py-2 font-semibold">Realizadas</th>
+              <th className="sticky top-0 z-10 bg-white px-3 py-2 font-semibold">Atendidas</th>
+              <th className="sticky top-0 z-10 bg-white px-3 py-2 font-semibold">Atendimento</th>
+              <th className="sticky top-0 z-10 bg-white px-3 py-2 font-semibold">Por dia útil</th>
             </tr>
           </thead>
           <tbody>
@@ -216,13 +216,13 @@ export function PainelLigacoes({
             )}
             {comFiltro && filtro !== "todas" && lista.length > 0 && (
               <tr className="border-t-2 border-neutral-300 bg-neutral-50 font-semibold">
-                <td className="px-1 py-3 text-neutral-900">Total</td>
-                <td className="px-3 py-3 tabular-nums text-neutral-900">{numero(totalReal)}</td>
-                <td className="px-3 py-3 tabular-nums text-green-600">{numero(totalAtend)}</td>
-                <td className="px-3 py-3 tabular-nums text-neutral-700">
+                <td className="sticky bottom-0 bg-neutral-50 px-1 py-3 text-neutral-900">Total</td>
+                <td className="sticky bottom-0 bg-neutral-50 px-3 py-3 tabular-nums text-neutral-900">{numero(totalReal)}</td>
+                <td className="sticky bottom-0 bg-neutral-50 px-3 py-3 tabular-nums text-green-600">{numero(totalAtend)}</td>
+                <td className="sticky bottom-0 bg-neutral-50 px-3 py-3 tabular-nums text-neutral-700">
                   {totalReal > 0 ? `${numero((totalAtend / totalReal) * 100, 1)}%` : "0%"}
                 </td>
-                <td className="px-3 py-3 tabular-nums text-neutral-900">
+                <td className="sticky bottom-0 bg-neutral-50 px-3 py-3 tabular-nums text-neutral-900">
                   {numero(diasUteis > 0 ? totalReal / diasUteis : totalReal, 1)}
                 </td>
               </tr>

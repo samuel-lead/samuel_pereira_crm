@@ -61,20 +61,21 @@ export function PerformanceCorretor({
         />
       </div>
 
-      <div>
+      {/* Mostra 7 corretores por vez; o resto aparece rolando a lista (Samuel, 04/12/26). */}
+      <div className="max-h-[380px] overflow-y-auto overflow-x-hidden rolagem-visivel">
         <table className="w-full table-auto text-left text-sm">
           <thead>
             <tr className="border-b border-neutral-200 text-xs uppercase tracking-wide text-neutral-500">
-              <th className="w-[22%] px-3 py-2 text-left font-medium">{Sdr(publicoOrg)}</th>
-              <th className="px-3 py-2 text-center font-medium">Leads Novos</th>
-              <th className="px-3 py-2 text-center font-medium">Ligações</th>
-              <th className="px-3 py-2 text-center font-medium">{Calls(publicoOrg)} marcadas</th>
-              <th className="px-3 py-2 text-center font-medium">{Calls(publicoOrg)} realizadas</th>
-              <th className="px-3 py-2 text-center font-medium">No-show</th>
-              <th className="px-3 py-2 text-center font-medium">Vendas</th>
-              <th className="px-3 py-2 text-center font-medium">Taxa de venda</th>
-              <th className="px-3 py-2 text-center font-medium">{Faturamento(publicoOrg)}</th>
-              <th className="px-3 py-2 text-center font-medium">Relatório</th>
+              <th className="sticky top-0 z-10 w-[22%] bg-white px-3 py-2 text-left font-medium">{Sdr(publicoOrg)}</th>
+              <th className="sticky top-0 z-10 bg-white px-3 py-2 text-center font-medium">Leads Novos</th>
+              <th className="sticky top-0 z-10 bg-white px-3 py-2 text-center font-medium">Ligações</th>
+              <th className="sticky top-0 z-10 bg-white px-3 py-2 text-center font-medium">{Calls(publicoOrg)} marcadas</th>
+              <th className="sticky top-0 z-10 bg-white px-3 py-2 text-center font-medium">{Calls(publicoOrg)} realizadas</th>
+              <th className="sticky top-0 z-10 bg-white px-3 py-2 text-center font-medium">No-show</th>
+              <th className="sticky top-0 z-10 bg-white px-3 py-2 text-center font-medium">Vendas</th>
+              <th className="sticky top-0 z-10 bg-white px-3 py-2 text-center font-medium">Taxa de venda</th>
+              <th className="sticky top-0 z-10 bg-white px-3 py-2 text-center font-medium">{Faturamento(publicoOrg)}</th>
+              <th className="sticky top-0 z-10 bg-white px-3 py-2 text-center font-medium">Relatório</th>
             </tr>
           </thead>
           <tbody>
@@ -118,17 +119,17 @@ export function PerformanceCorretor({
             ))}
             {filtro !== "todas" && linhas.length > 0 && (
               <tr className="border-t-2 border-neutral-300 bg-neutral-50 font-semibold">
-                <td className="px-3 py-2 text-left text-neutral-900">
+                <td className="sticky bottom-0 bg-neutral-50 px-3 py-2 text-left text-neutral-900">
                   Total
                 </td>
-                <td className="px-3 py-2 text-center tabular-nums text-neutral-900">{soma((l) => l.leadsTrabalhados)}</td>
-                <td className="px-3 py-2 text-center tabular-nums text-neutral-900">{soma((l) => l.ligacoes)}</td>
-                <td className="px-3 py-2 text-center tabular-nums text-neutral-900">{soma((l) => l.reunioesMarcadas)}</td>
-                <td className="px-3 py-2 text-center tabular-nums text-neutral-900">{soma((l) => l.reunioesRealizadas)}</td>
-                <td className="px-3 py-2 text-center text-neutral-400">—</td>
-                <td className="px-3 py-2 text-center tabular-nums text-neutral-900">{soma((l) => l.vendas)}</td>
-                <td className="px-3 py-2 text-center text-neutral-400">—</td>
-                <td className="px-3 py-2 text-center tabular-nums text-green-700">{formatarMoeda(soma((l) => l.faturamento))}</td>
+                <td className="sticky bottom-0 bg-neutral-50 px-3 py-2 text-center tabular-nums text-neutral-900">{soma((l) => l.leadsTrabalhados)}</td>
+                <td className="sticky bottom-0 bg-neutral-50 px-3 py-2 text-center tabular-nums text-neutral-900">{soma((l) => l.ligacoes)}</td>
+                <td className="sticky bottom-0 bg-neutral-50 px-3 py-2 text-center tabular-nums text-neutral-900">{soma((l) => l.reunioesMarcadas)}</td>
+                <td className="sticky bottom-0 bg-neutral-50 px-3 py-2 text-center tabular-nums text-neutral-900">{soma((l) => l.reunioesRealizadas)}</td>
+                <td className="sticky bottom-0 bg-neutral-50 px-3 py-2 text-center text-neutral-400">—</td>
+                <td className="sticky bottom-0 bg-neutral-50 px-3 py-2 text-center tabular-nums text-neutral-900">{soma((l) => l.vendas)}</td>
+                <td className="sticky bottom-0 bg-neutral-50 px-3 py-2 text-center text-neutral-400">—</td>
+                <td className="sticky bottom-0 bg-neutral-50 px-3 py-2 text-center tabular-nums text-green-700">{formatarMoeda(soma((l) => l.faturamento))}</td>
                 <td />
               </tr>
             )}
