@@ -1117,10 +1117,10 @@ export function KanbanBoard({
 
                         {rotuloDoAnuncio(lead.anuncio_info) && (
                           <p
-                            className="mt-1.5 truncate text-[11px] font-medium text-neutral-500"
+                            className="mt-1.5 break-words text-xs font-semibold text-neutral-700"
                             title={`Anúncio: ${rotuloDoAnuncio(lead.anuncio_info)}`}
                           >
-                            📢 {rotuloDoAnuncio(lead.anuncio_info)}
+                            📢 Anúncio: {rotuloDoAnuncio(lead.anuncio_info)}
                           </p>
                         )}
 
