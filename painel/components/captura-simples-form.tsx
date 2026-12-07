@@ -74,7 +74,11 @@ export function CapturaSimplesForm({
   googleTagId,
   perguntas = [],
   grupo = null,
+  fraseEmDestaque = false,
 }: {
+  // Samuel (07/12/26): em vez do título + texto pequeno, mostra só o texto de
+  // apresentação, grande e em destaque (título da página fica só na aba/link).
+  fraseEmDestaque?: boolean;
   perguntas?: PerguntaFormulario[];
   // Formulário "Grupo do WhatsApp" (Samuel, 17/11/26): mostra o nome e a
   // descrição do grupo, pede nome + WhatsApp (conferido no Z-API, como nos
@@ -324,10 +328,18 @@ export function CapturaSimplesForm({
     <div style={estiloCor} className="mx-auto flex min-h-screen w-full min-w-0 max-w-md flex-col justify-center px-6 py-16">
       {scripts}
       <div className="mb-6 h-1 w-16 rounded-full bg-[var(--cor-claro)]" />
-      <h1 className="break-words text-2xl font-bold leading-snug text-[#eef1f6]">
-        {grupo ? grupo.nome : titulo}
-      </h1>
-      {grupo ? (
+      {fraseEmDestaque && !grupo && textoApresentacao ? (
+        (!etapaAtual || etapa === 0) && (
+          <h1 className="break-words text-3xl font-extrabold leading-tight tracking-tight text-[#eef1f6] sm:text-4xl">
+            {textoApresentacao}
+          </h1>
+        )
+      ) : (
+        <h1 className="break-words text-2xl font-bold leading-snug text-[#eef1f6]">
+          {grupo ? grupo.nome : titulo}
+        </h1>
+      )}
+      {fraseEmDestaque && !grupo && textoApresentacao ? null : grupo ? (
         grupo.descricao && (
           <p className="mt-3 whitespace-pre-line break-words text-base leading-relaxed text-[#c4cad3]">
             {grupo.descricao}
