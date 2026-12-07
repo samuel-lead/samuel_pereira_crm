@@ -42,6 +42,30 @@ export default async function IscasPage() {
 
   const iscas = (data ?? []) as IscaLinha[];
 
+  // Samuel (07/12/26): cada formulário mostra quantos cadastros já teve (e quantos
+  // hoje). Conta os leads que ainda estão no CRM (os excluídos não entram, igual
+  // ao resumo da campanha). Uma contagem por formulário, sem trazer os leads.
+  const inicioDeHoje = `${new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" })}T00:00:00-03:00`;
+  const contagens = await Promise.all(
+    iscas.map(async (isca) => {
+      const [{ count: total }, { count: hoje }] = await Promise.all([
+        supabase
+          .from("leads")
+          .select("id", { count: "exact", head: true })
+          .eq("isca_id", isca.id)
+          .is("arquivado_em", null),
+        supabase
+          .from("leads")
+          .select("id", { count: "exact", head: true })
+          .eq("isca_id", isca.id)
+          .is("arquivado_em", null)
+          .gte("created_at", inicioDeHoje),
+      ]);
+      return [isca.id, { total: total ?? 0, hoje: hoje ?? 0 }] as const;
+    })
+  );
+  const cadastrosPorIsca = new Map(contagens);
+
   return (
     <>
       <PageHeader
@@ -113,7 +137,31 @@ export default async function IscasPage() {
                     {dominio}/{isca.slug}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-start gap-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  {(() => {
+                    const c = cadastrosPorIsca.get(isca.id) ?? { total: 0, hoje: 0 };
+                    return (
+                      <div
+                        className={`min-w-[104px] rounded-xl border px-4 py-2 text-center ${
+                          c.total > 0 ? "border-blue-200 bg-blue-50" : "border-neutral-200 bg-neutral-50"
+                        }`}
+                      >
+                        <p
+                          className={`text-2xl font-extrabold leading-none ${
+                            c.total > 0 ? "text-blue-700" : "text-neutral-400"
+                          }`}
+                        >
+                          {c.total}
+                        </p>
+                        <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-neutral-500">
+                          {c.total === 1 ? "cadastro" : "cadastros"}
+                        </p>
+                        {c.hoje > 0 && (
+                          <p className="mt-0.5 text-[11px] font-semibold text-emerald-600">+{c.hoje} hoje</p>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <CopiarLinkIscaButton link={`${dominio}/${isca.slug}`} />
                   <QrCodeIsca link={`${dominio}/${isca.slug}`} nomeArquivo={slugificar(isca.nome)} />
                   <Link
