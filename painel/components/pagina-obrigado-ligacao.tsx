@@ -52,7 +52,7 @@ export function PaginaObrigadoLigacao({
         </div>
       </div>
 
-      <h1 className="text-4xl font-extrabold uppercase leading-[1.1] tracking-tight text-[#eef1f6]">
+      <h1 className="whitespace-nowrap text-[min(2rem,7.2vw)] font-extrabold uppercase leading-tight tracking-tight text-[#eef1f6]">
         Vamos te ligar <span className="text-[var(--cor)]">agora.</span>
       </h1>
 
