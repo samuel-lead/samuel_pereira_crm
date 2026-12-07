@@ -6,6 +6,7 @@ import { IscaCapturaForm } from "@/components/isca-captura-form";
 import { CapturaSimplesForm } from "@/components/captura-simples-form";
 import { normalizarPerguntas } from "@/lib/iscas/perguntas";
 import { normalizarPerguntasPadrao } from "@/lib/iscas/perguntas-padrao";
+import { normalizarPaginaObrigado } from "@/lib/iscas/pagina-obrigado";
 
 // Fonte só dessa página pública (não mexe na fonte do resto do painel) —
 // Samuel achou a fonte padrão feia aqui, Inter é mais legível pra uma
@@ -82,7 +83,7 @@ export default async function IscaPage({
     supabase
       .from("iscas")
       .select(
-        "nome, material_url, formulario_simples, whatsapp_contato_e164, whatsapp_mensagem, mensagem_agradecimento, texto_apresentacao, texto_botao, cor_destaque, formulario_em_etapas, instagram_url, perguntas, formulario_grupo, grupo_nome, grupo_descricao, perguntas_qualificacao, frase_em_destaque"
+        "nome, material_url, formulario_simples, whatsapp_contato_e164, whatsapp_mensagem, mensagem_agradecimento, texto_apresentacao, texto_botao, cor_destaque, formulario_em_etapas, instagram_url, perguntas, formulario_grupo, grupo_nome, grupo_descricao, perguntas_qualificacao, frase_em_destaque, pagina_obrigado"
       )
       .eq("slug", slug)
       .eq("ativo", true)
@@ -115,6 +116,7 @@ export default async function IscaPage({
           cor={isca.cor_destaque}
           emEtapas={isca.formulario_em_etapas === true}
           fraseEmDestaque={isca.frase_em_destaque === true}
+          paginaObrigado={normalizarPaginaObrigado(isca.pagina_obrigado)}
           instagramUrl={isca.instagram_url}
           perguntas={normalizarPerguntas(isca.perguntas)}
           grupo={

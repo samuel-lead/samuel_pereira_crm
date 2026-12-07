@@ -6,6 +6,8 @@ import { registrarLeadIsca } from "@/lib/iscas/actions";
 import { lerAnuncioDaUrl } from "@/lib/iscas/anuncio";
 import { rotuloComNome, trechosDoRotulo, type PerguntaFormulario } from "@/lib/iscas/perguntas";
 import { normalizarTelefone, telefoneValido } from "@/lib/telefone";
+import { PaginaObrigadoLigacao } from "@/components/pagina-obrigado-ligacao";
+import { telefoneParaMostrar, type PaginaObrigado } from "@/lib/iscas/pagina-obrigado";
 
 declare global {
   interface Window {
@@ -75,7 +77,10 @@ export function CapturaSimplesForm({
   perguntas = [],
   grupo = null,
   fraseEmDestaque = false,
+  paginaObrigado = null,
 }: {
+  // Página "obrigado" personalizada (ex.: "Vamos te ligar agora"); sem ela, o agradecimento simples.
+  paginaObrigado?: PaginaObrigado | null;
   // Samuel (07/12/26): em vez do título + texto pequeno, mostra só o texto de
   // apresentação, grande e em destaque (título da página fica só na aba/link).
   fraseEmDestaque?: boolean;
@@ -265,6 +270,10 @@ export function CapturaSimplesForm({
     return (
       <div style={estiloCor} className="mx-auto flex min-h-screen w-full min-w-0 max-w-md flex-col justify-center space-y-4 px-6 py-16">
         {scripts}
+        {paginaObrigado?.tipo === "ligacao_agora" ? (
+          <PaginaObrigadoLigacao config={paginaObrigado} telefone={telefoneParaMostrar(numeroNormalizado)} />
+        ) : (
+          <>
         <div className="h-1 w-16 rounded-full bg-[var(--cor-claro)]" />
         {mensagemAgradecimento ? (
           <p className="whitespace-pre-line break-words text-xl font-bold leading-snug text-[#eef1f6]">
@@ -309,6 +318,8 @@ export function CapturaSimplesForm({
             </svg>
             Siga no Instagram
           </a>
+        )}
+          </>
         )}
       </div>
     );
