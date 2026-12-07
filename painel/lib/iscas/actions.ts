@@ -9,6 +9,7 @@ import { createClient, usuarioDoToken } from "@/lib/supabase/server";
 import { normalizarTelefone } from "@/lib/telefone";
 import { slugificar, handleInstagram, linkInstagram } from "@/lib/texto";
 import { normalizarPerguntas, rotuloComNome } from "@/lib/iscas/perguntas";
+import { normalizarPerguntasPadrao, ehIgualAoPadrao, OPCOES_FIXAS } from "@/lib/iscas/perguntas-padrao";
 import { traduzirErro } from "@/lib/traduzir-erro";
 
 export type EstadoFormulario = { erro: string | null };
@@ -242,6 +243,27 @@ export async function atualizarIsca(
     if (erroGrupo) return { erro: erroGrupo };
   }
 
+  // undefined = o formulário não mexeu nas perguntas (ou não é o "normal").
+  let perguntasPadraoEditadas: object | null | undefined;
+  const brutoPerguntasPadrao = formData.get("perguntas_qualificacao");
+  if (brutoPerguntasPadrao !== null && !iscaAtual?.formulario_simples && !iscaAtual?.formulario_grupo) {
+    try {
+      const cru = JSON.parse(String(brutoPerguntasPadrao)) as Record<string, { opcoes?: unknown[] } | undefined>;
+      // Tempo de mercado e "pode investir" têm posição fixa: nenhuma opção pode ficar vazia
+      // (senão a classificação do lead se perderia).
+      for (const [chave, quantas] of Object.entries(OPCOES_FIXAS)) {
+        const opcoes = Array.isArray(cru?.[chave]?.opcoes) ? (cru[chave]!.opcoes as unknown[]) : [];
+        if (opcoes.length !== quantas || opcoes.some((o) => !String(o ?? "").trim())) {
+          return { erro: "Preencha todas as opções das perguntas de tempo de mercado e de investimento." };
+        }
+      }
+      const limpas = normalizarPerguntasPadrao(cru);
+      perguntasPadraoEditadas = ehIgualAoPadrao(limpas) ? null : limpas;
+    } catch {
+      return { erro: "Não deu pra ler as perguntas — recarrega a página e tenta de novo" };
+    }
+  }
+
   let urlFinal: string | null = tipo === "material" ? materialUrl || iscaAtual?.material_url || "" : null;
   if (tipo === "material" && temArquivo) {
     const { url, erro: erroUpload } = await subirMaterialSeTiverArquivo(
@@ -268,6 +290,8 @@ export async function atualizarIsca(
       ...(iscaAtual?.formulario_grupo
         ? { grupo_nome: grupo.nome, grupo_descricao: grupo.descricao || null, grupo_link: grupo.link }
         : {}),
+      // Formulário "normal" (mentoria): perguntas editáveis. Igual ao padrão = null.
+      ...(perguntasPadraoEditadas !== undefined ? { perguntas_qualificacao: perguntasPadraoEditadas } : {}),
       ativo,
       updated_at: new Date().toISOString(),
     })

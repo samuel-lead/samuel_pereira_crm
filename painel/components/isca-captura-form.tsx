@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Script from "next/script";
 import { registrarLeadIsca, registrarErroIscaNoNavegador, type RespostasIsca } from "@/lib/iscas/actions";
 import { lerAnuncioDaUrl } from "@/lib/iscas/anuncio";
 import { normalizarTelefone, telefoneValido } from "@/lib/telefone";
+import { PERGUNTAS_PADRAO, type PerguntasPadrao } from "@/lib/iscas/perguntas-padrao";
 
 declare global {
   interface Window {
@@ -29,56 +30,24 @@ type Passo =
       tipoInput?: string;
     };
 
-const PASSOS: Passo[] = [
-  {
-    tipo: "escolha",
-    chave: "tempoMercado",
-    pergunta: "Há quanto tempo você está no mercado imobiliário?",
-    opcoes: ["Comecei agora", "6 meses", "Mais de 1 ano", "Mais de 2 anos"],
-  },
-  {
-    tipo: "escolha",
-    chave: "atuacao",
-    pergunta: "Hoje você é...",
-    opcoes: ["Corretor", "Gerente", "Dono de imobiliária"],
-  },
-  {
-    tipo: "texto",
-    chave: "maiorDesafio",
-    pergunta: "Qual tem sido o seu maior desafio?",
-    placeholder: "Escreve aqui...",
-  },
-  {
-    tipo: "simNao",
-    chave: "prioridade",
-    pergunta: "Resolver esse desafio para você hoje é uma prioridade?",
-  },
-  {
-    tipo: "escolha",
-    chave: "disponibilidadeFinanceira",
-    pergunta: "Hoje você tem disponibilidade financeira pra estar investindo na solução desse desafio?",
-    opcoes: ["Sim, posso investir", "Não, não consigo investir nada", "Depende do valor do investimento"],
-  },
-  {
-    tipo: "texto",
-    chave: "nome",
-    pergunta: "Qual o seu nome?",
-    placeholder: "Seu nome",
-  },
-  {
-    tipo: "texto",
-    chave: "telefone",
-    pergunta: "Qual o seu WhatsApp?",
-    placeholder: "(11) 99999-9999",
-    tipoInput: "tel",
-  },
-  {
-    tipo: "texto",
-    chave: "instagram",
-    pergunta: "Qual o @ do seu Instagram?",
-    placeholder: "@seuusuario",
-  },
-];
+// Monta os passos com as perguntas da isca (editáveis no painel); sem edição, vale o padrão.
+function montarPassos(p: PerguntasPadrao): Passo[] {
+  return [
+    { tipo: "escolha", chave: "tempoMercado", pergunta: p.tempoMercado.pergunta, opcoes: p.tempoMercado.opcoes ?? [] },
+    { tipo: "escolha", chave: "atuacao", pergunta: p.atuacao.pergunta, opcoes: p.atuacao.opcoes ?? [] },
+    { tipo: "texto", chave: "maiorDesafio", pergunta: p.maiorDesafio.pergunta, placeholder: "Escreve aqui..." },
+    { tipo: "simNao", chave: "prioridade", pergunta: p.prioridade.pergunta },
+    {
+      tipo: "escolha",
+      chave: "disponibilidadeFinanceira",
+      pergunta: p.disponibilidadeFinanceira.pergunta,
+      opcoes: p.disponibilidadeFinanceira.opcoes ?? [],
+    },
+    { tipo: "texto", chave: "nome", pergunta: "Qual o seu nome?", placeholder: "Seu nome" },
+    { tipo: "texto", chave: "telefone", pergunta: "Qual o seu WhatsApp?", placeholder: "(11) 99999-9999", tipoInput: "tel" },
+    { tipo: "texto", chave: "instagram", pergunta: "Qual o @ do seu Instagram?", placeholder: "@seuusuario" },
+  ];
+}
 
 const RESPOSTAS_INICIAIS: RespostasIsca = {
   nome: "",
@@ -98,7 +67,9 @@ export function IscaCapturaForm({
   metaPixelId,
   googleTagId,
   instagramUrl,
+  perguntasPadrao = PERGUNTAS_PADRAO,
 }: {
+  perguntasPadrao?: PerguntasPadrao;
   slug: string;
   nomeIsca: string;
   // Isca "só cadastro" não tem material pra liberar — a tela inicial
@@ -125,6 +96,7 @@ export function IscaCapturaForm({
     "idle" | "checando" | "existe" | "nao_existe" | "indefinido"
   >("idle");
 
+  const PASSOS = useMemo(() => montarPassos(perguntasPadrao), [perguntasPadrao]);
   const passo = PASSOS[passoAtual];
   const ultimoPasso = passoAtual === PASSOS.length - 1;
   const progresso = Math.round(((passoAtual + (resultado ? 1 : 0)) / PASSOS.length) * 100);

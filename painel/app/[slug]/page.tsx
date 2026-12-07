@@ -5,6 +5,7 @@ import { createClientPublico } from "@/lib/supabase/publico";
 import { IscaCapturaForm } from "@/components/isca-captura-form";
 import { CapturaSimplesForm } from "@/components/captura-simples-form";
 import { normalizarPerguntas } from "@/lib/iscas/perguntas";
+import { normalizarPerguntasPadrao } from "@/lib/iscas/perguntas-padrao";
 
 // Fonte só dessa página pública (não mexe na fonte do resto do painel) —
 // Samuel achou a fonte padrão feia aqui, Inter é mais legível pra uma
@@ -81,7 +82,7 @@ export default async function IscaPage({
     supabase
       .from("iscas")
       .select(
-        "nome, material_url, formulario_simples, whatsapp_contato_e164, whatsapp_mensagem, mensagem_agradecimento, texto_apresentacao, texto_botao, cor_destaque, formulario_em_etapas, instagram_url, perguntas, formulario_grupo, grupo_nome, grupo_descricao"
+        "nome, material_url, formulario_simples, whatsapp_contato_e164, whatsapp_mensagem, mensagem_agradecimento, texto_apresentacao, texto_botao, cor_destaque, formulario_em_etapas, instagram_url, perguntas, formulario_grupo, grupo_nome, grupo_descricao, perguntas_qualificacao"
       )
       .eq("slug", slug)
       .eq("ativo", true)
@@ -136,6 +137,7 @@ export default async function IscaPage({
         metaPixelId={idsPixel?.meta_pixel_id ?? null}
         googleTagId={idsPixel?.google_tag_id ?? null}
         instagramUrl={idsPixel?.instagram_url ?? null}
+        perguntasPadrao={normalizarPerguntasPadrao(isca.perguntas_qualificacao)}
       />
     </div>
   );

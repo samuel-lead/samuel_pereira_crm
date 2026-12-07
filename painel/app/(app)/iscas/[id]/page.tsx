@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { EditarIscaForm } from "@/components/editar-isca-form";
 import { ehImobiliario } from "@/lib/terminologia";
 import { normalizarPerguntas } from "@/lib/iscas/perguntas";
+import { normalizarPerguntasPadrao } from "@/lib/iscas/perguntas-padrao";
 
 export default async function EditarIscaPage({
   params,
@@ -25,7 +26,7 @@ export default async function EditarIscaPage({
   const ehAdmin = usuario!.papel === "admin" || usuario!.super_admin === true;
   let consulta = supabase
     .from("iscas")
-    .select("id, nome, slug, material_url, whatsapp_contato_e164, whatsapp_mensagem, mensagem_agradecimento, instagram_url, ativo, perguntas, formulario_grupo, grupo_nome, grupo_descricao, grupo_link")
+    .select("id, nome, slug, material_url, whatsapp_contato_e164, whatsapp_mensagem, mensagem_agradecimento, instagram_url, ativo, perguntas, formulario_grupo, grupo_nome, grupo_descricao, grupo_link, formulario_simples, perguntas_qualificacao")
     .eq("id", id)
     .eq("org_id", usuario!.org_id);
   // Corretor só abre formulário que ele mesmo criou.
@@ -61,6 +62,8 @@ export default async function EditarIscaPage({
             somenteFormulario={ehImobiliario(usuario!.publico_org)}
             instagramFixo={!!orgInsta?.formulario_instagram_fixo}
             perguntas={normalizarPerguntas(isca.perguntas)}
+            perguntasPadrao={normalizarPerguntasPadrao(isca.perguntas_qualificacao)}
+            temPerguntasPadrao={!isca.formulario_simples && !isca.formulario_grupo}
           />
         </div>
       </main>

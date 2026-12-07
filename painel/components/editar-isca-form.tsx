@@ -3,6 +3,8 @@
 import { useActionState, useState } from "react";
 import { atualizarIsca, type EstadoFormulario } from "@/lib/iscas/actions";
 import { EditorPerguntas } from "@/components/editor-perguntas";
+import { EditorPerguntasPadrao } from "@/components/editor-perguntas-padrao";
+import type { PerguntasPadrao } from "@/lib/iscas/perguntas-padrao";
 import { CamposGrupo } from "@/components/campos-grupo";
 import type { PerguntaFormulario } from "@/lib/iscas/perguntas";
 import { handleInstagram } from "@/lib/texto";
@@ -18,7 +20,12 @@ export function EditarIscaForm({
   somenteFormulario = false,
   instagramFixo = false,
   perguntas = [],
+  perguntasPadrao,
+  temPerguntasPadrao = false,
 }: {
+  // Formulário "normal" (mentoria): as perguntas fixas viram editáveis.
+  perguntasPadrao?: PerguntasPadrao;
+  temPerguntasPadrao?: boolean;
   somenteFormulario?: boolean;
   // Empresa com Instagram fixo nos formulários (ex.: SAAB): o campo some e ninguém edita.
   instagramFixo?: boolean;
@@ -221,6 +228,9 @@ export function EditarIscaForm({
       )}
 
       {somenteFormulario && tipo === "contato" && <EditorPerguntas inicial={perguntas} />}
+      {!somenteFormulario && temPerguntasPadrao && perguntasPadrao && (
+        <EditorPerguntasPadrao inicial={perguntasPadrao} />
+      )}
 
       <label className="flex items-center gap-2 text-sm text-neutral-700">
         <input type="checkbox" name="ativo" defaultChecked={isca.ativo} className="h-4 w-4" />
