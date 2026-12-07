@@ -44,12 +44,14 @@ function dataDeHojeFormatada() {
 }
 
 export function RotinaDiaria({
+  titulo = "Minha rotina",
   concluidasIniciais,
   atividades,
   metaDiaria,
   metaMensal = null,
   publicoOrg = "mentoria",
 }: {
+  titulo?: string;
   concluidasIniciais: string[];
   atividades: readonly AtividadeRotina[];
   metaDiaria: string;
@@ -83,7 +85,7 @@ export function RotinaDiaria({
           os cards formam um bloco à parte, começando no mesmo topo,
           deslocado pra direita (Samuel pediu, os dois lado a lado). */}
       <div className="max-w-xs space-y-1">
-        <h1 className="text-xl font-bold text-neutral-900">Minha rotina</h1>
+        <h1 className="text-xl font-bold text-neutral-900">{titulo}</h1>
         <p className="text-sm capitalize text-neutral-500">{dataDeHojeFormatada()}</p>
         <p className="pt-2 text-2xl font-bold text-neutral-900">
           {feitas} <span className="text-base font-normal text-neutral-400">de {total}</span>
