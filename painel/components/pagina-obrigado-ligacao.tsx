@@ -35,13 +35,18 @@ export function PaginaObrigadoLigacao({
         <div className="rounded-lg bg-orange-500 px-4 py-3 text-center text-xs font-extrabold uppercase tracking-wide text-white sm:text-sm">
           Atenção: fique com o celular na mão
         </div>
-        {/* Botão de ligação grande e centralizado, com anel e brilho dentro da própria área (nada cortado). */}
-        <div className="flex justify-center" aria-hidden="true">
-          <div className="relative flex h-36 w-36 items-center justify-center">
-            <span className="absolute inset-0 rounded-full bg-[rgb(var(--cor-rgb)/0.10)]" />
-            <span className="absolute inset-2 animate-pulse rounded-full border-2 border-[rgb(var(--cor-rgb)/0.45)]" />
-            <span className="relative flex h-24 w-24 items-center justify-center rounded-full bg-[var(--cor)] text-[var(--cor-texto)] shadow-[0_0_32px_rgb(var(--cor-rgb)/0.35)]">
-              <IconeTelefone className="h-11 w-11" />
+        {/* Botão de ligação grande e centralizado: ondas redondas se abrindo em volta e o
+            telefone pulando, como numa chamada chegando. */}
+        <div className="flex justify-center py-4" aria-hidden="true">
+          <div className="relative flex h-40 w-40 items-center justify-center">
+            <span className="absolute inset-0 rounded-full bg-[rgb(var(--cor-rgb)/0.14)]" />
+            <span className="absolute inset-2 rounded-full border-[3px] border-[rgb(var(--cor-rgb)/0.75)]" />
+            <span className="absolute h-28 w-28 animate-ping rounded-full border-4 border-[var(--cor)] opacity-70" />
+            <span className="absolute h-28 w-28 animate-ping rounded-full bg-[rgb(var(--cor-rgb)/0.45)] [animation-delay:0.6s]" />
+            <span className="relative flex h-28 w-28 items-center justify-center rounded-full bg-[var(--cor)] text-[var(--cor-texto)] shadow-[0_0_48px_rgb(var(--cor-rgb)/0.6)]">
+              <span className="animate-bounce">
+                <IconeTelefone className="h-12 w-12" />
+              </span>
             </span>
           </div>
         </div>
