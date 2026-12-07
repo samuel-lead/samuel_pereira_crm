@@ -268,7 +268,12 @@ export function CapturaSimplesForm({
 
   if (concluido) {
     return (
-      <div style={estiloCor} className="mx-auto flex min-h-screen w-full min-w-0 max-w-md flex-col justify-center space-y-4 px-6 py-16">
+      <div
+        style={estiloCor}
+        className={`mx-auto flex w-full min-w-0 max-w-md flex-col justify-center space-y-4 px-6 ${
+          paginaObrigado?.tipo === "ligacao_agora" ? "min-h-[100dvh] py-4" : "min-h-screen py-16"
+        }`}
+      >
         {scripts}
         {paginaObrigado?.tipo === "ligacao_agora" ? (
           <PaginaObrigadoLigacao config={paginaObrigado} telefone={telefoneParaMostrar(numeroNormalizado)} />
