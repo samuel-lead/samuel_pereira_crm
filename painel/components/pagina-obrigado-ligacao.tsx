@@ -63,18 +63,15 @@ export function PaginaObrigadoLigacao({
         <strong className="font-bold text-[#eef1f6]">Atenda, mesmo se for número desconhecido.</strong>
       </p>
 
-      <div>
-        {restante > 0 ? (
-          <>
-            <p className="text-base font-medium text-[#8b94a3]">A ligação sai em</p>
-            <p className="mt-1 text-[min(4.5rem,17vw)] font-extrabold leading-none tabular-nums text-[var(--cor)]" aria-live="off">
-              {mmss(restante)}
-            </p>
-          </>
-        ) : (
-          <p className="text-2xl font-extrabold text-[var(--cor)]">Estamos te ligando agora… atenda!</p>
-        )}
-      </div>
+      {/* Quando a contagem chega no zero, o número some (sem mensagem no lugar). */}
+      {restante > 0 && (
+        <div>
+          <p className="text-base font-medium text-[#8b94a3]">A ligação sai em</p>
+          <p className="mt-1 text-[min(4.5rem,17vw)] font-extrabold leading-none tabular-nums text-[var(--cor)]" aria-live="off">
+            {mmss(restante)}
+          </p>
+        </div>
+      )}
 
       {config.passos.length > 0 && (
         <ol className="space-y-4">
