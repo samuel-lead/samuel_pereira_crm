@@ -29,15 +29,17 @@ export function PaginaObrigadoLigacao({
 
   return (
     <div className="space-y-6">
-      <div
-        className="flex h-16 w-16 items-center justify-center rounded-full bg-[rgb(var(--cor-rgb)/0.15)] text-[var(--cor)]"
-        aria-hidden="true"
-      >
-        <IconeTelefone className="h-8 w-8" />
+      {/* Botão de ligação pulsando, no estilo do exemplo (Samuel, 07/12/26). */}
+      <div className="relative flex h-20 w-20 items-center justify-center" aria-hidden="true">
+        <span className="absolute inset-0 animate-ping rounded-full bg-[rgb(var(--cor-rgb)/0.35)]" />
+        <span className="absolute inset-[-6px] rounded-full border border-[rgb(var(--cor-rgb)/0.35)]" />
+        <span className="relative flex h-20 w-20 items-center justify-center rounded-full bg-[var(--cor)] text-[var(--cor-texto)] shadow-lg">
+          <IconeTelefone className="h-9 w-9" />
+        </span>
       </div>
 
       <h1 className="text-4xl font-extrabold uppercase leading-tight tracking-tight text-[#eef1f6]">
-        Vamos te ligar <span className="text-[var(--cor)]">agora</span>
+        Vamos te ligar <span className="text-[var(--cor)]">agora.</span>
       </h1>
 
       <p className="text-base leading-relaxed text-[#c4cad3]">
