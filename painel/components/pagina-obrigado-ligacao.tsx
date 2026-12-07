@@ -19,21 +19,83 @@ function mmss(total: number) {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+// Hora cheia (0–23) em Brasília. A equipe só liga das 9h às 22h (mesma janela da cobrança
+// da Elizabeth); de madrugada a página não pode prometer ligação em 1 minuto (Samuel, 07/12/26).
+function horaEmBrasilia(): number {
+  const h = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo",
+    hour: "numeric",
+    hourCycle: "h23",
+  }).format(new Date());
+  return Number(h) % 24;
+}
+
 // "VAMOS TE LIGAR AGORA" — página mostrada depois do cadastro (Samuel, 07/12/26).
 // A cor de destaque vem das variáveis do formulário (--cor).
 export function PaginaObrigadoLigacao({
   config,
   telefone,
+  horaBrasilia,
 }: {
   config: PaginaObrigado;
   telefone: string;
+  /** Só pra teste visual: força a hora (0–23). Em produção fica vazio e usa a hora real. */
+  horaBrasilia?: number;
 }) {
   const [restante, setRestante] = useState(config.segundos);
+  const [hora] = useState(() => horaBrasilia ?? horaEmBrasilia());
+  const foraDoHorario = hora >= 22 || hora < 9;
 
   useEffect(() => {
     const id = setInterval(() => setRestante((r) => (r > 0 ? r - 1 : 0)), 1000);
     return () => clearInterval(id);
   }, []);
+
+  const passosLista = (
+    <>
+      {config.passos.length > 0 && (
+        <ol className="space-y-[min(0.9rem,2dvh)]">
+          {config.passos.map((passo, i) => (
+            <li key={i} className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-[rgb(var(--cor-rgb)/0.5)] text-[10px] font-bold text-[#c4cad3]">
+                {i + 1}
+              </span>
+              <p className="text-sm leading-snug text-[#c4cad3] sm:text-[15px]">
+                {trechosDoRotulo(passo).map((parte, j) =>
+                  parte.destaque ? (
+                    <strong key={j} className="font-bold text-[#eef1f6]">
+                      {parte.texto}
+                    </strong>
+                  ) : (
+                    <span key={j}>{parte.texto}</span>
+                  )
+                )}
+              </p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
+  );
+
+  // Fora do horário (22h–9h): sem botão, sem contagem e sem prometer ligação agora.
+  if (foraDoHorario) {
+    const quando = hora >= 22 ? "Amanhã" : "Hoje";
+    return (
+      <div className="space-y-[min(1.75rem,3.8dvh)]">
+        <h1 className="whitespace-nowrap text-[min(1.75rem,6vw)] font-extrabold uppercase leading-tight tracking-tight text-[#eef1f6]">
+          Recebemos seu <span className="text-[var(--cor)]">cadastro.</span>
+        </h1>
+        <p className="text-sm leading-relaxed text-[#c4cad3] sm:text-[15px]">
+          <strong className="font-bold text-[var(--cor)]">{quando} a partir das 9h</strong> um especialista da{" "}
+          {config.empresa} vai te ligar no WhatsApp{" "}
+          <strong className="font-bold text-[#eef1f6]">{telefone}</strong>.{" "}
+          <strong className="font-bold text-[#eef1f6]">Atenda, mesmo se for número desconhecido.</strong>
+        </p>
+        {passosLista}
+      </div>
+    );
+  }
 
   // A página inteira tem que caber na tela do celular sem rolar (Samuel, 07/12/26):
   // espaços e tamanhos encolhem junto com a altura da tela (dvh).
@@ -80,28 +142,7 @@ export function PaginaObrigadoLigacao({
         </div>
       )}
 
-      {config.passos.length > 0 && (
-        <ol className="space-y-[min(0.9rem,2dvh)]">
-          {config.passos.map((passo, i) => (
-            <li key={i} className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-[rgb(var(--cor-rgb)/0.5)] text-[10px] font-bold text-[#c4cad3]">
-                {i + 1}
-              </span>
-              <p className="text-sm leading-snug text-[#c4cad3] sm:text-[15px]">
-                {trechosDoRotulo(passo).map((parte, j) =>
-                  parte.destaque ? (
-                    <strong key={j} className="font-bold text-[#eef1f6]">
-                      {parte.texto}
-                    </strong>
-                  ) : (
-                    <span key={j}>{parte.texto}</span>
-                  )
-                )}
-              </p>
-            </li>
-          ))}
-        </ol>
-      )}
+      {passosLista}
     </div>
   );
 }
