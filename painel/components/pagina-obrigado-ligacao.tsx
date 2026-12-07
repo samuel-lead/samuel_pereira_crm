@@ -28,31 +28,30 @@ export function PaginaObrigadoLigacao({
   }, []);
 
   return (
-    <div className="space-y-6 overflow-x-clip">
+    <div className="space-y-5">
       {/* Botão de ligação grande no topo, à direita, com anel em volta — igual ao
           exemplo do reel (Samuel, 07/12/26). */}
       {/* Faixa laranja no topo, acima do botão de ligação, como no vídeo de exemplo
           ("ATENÇÃO: FIQUE COM O CELULAR NA MÃO"). Botão redondo grande logo abaixo, à direita. */}
-      <div className="space-y-4 pt-2">
-        <div className="rounded-xl bg-orange-500 px-4 py-3 text-center text-sm font-extrabold uppercase tracking-wide text-white shadow-md">
+      <div className="space-y-4">
+        <div className="rounded-lg bg-orange-500 px-3 py-2.5 text-center text-xs font-extrabold uppercase tracking-wide text-white">
           Atenção: fique com o celular na mão
         </div>
-        <div className="flex justify-end pr-2" aria-hidden="true">
-          <div className="relative flex h-32 w-32 items-center justify-center">
-            <span className="absolute inset-0 animate-ping rounded-full bg-[rgb(var(--cor-rgb)/0.25)]" />
-            <span className="absolute inset-0 rounded-full border-2 border-[rgb(var(--cor-rgb)/0.45)]" />
-            <span className="relative flex h-24 w-24 items-center justify-center rounded-full bg-[var(--cor)] text-[var(--cor-texto)] shadow-[0_0_40px_rgb(var(--cor-rgb)/0.45)]">
-              <IconeTelefone className="h-11 w-11" />
+        <div className="flex justify-center" aria-hidden="true">
+          <div className="relative flex h-[4.5rem] w-[4.5rem] items-center justify-center">
+            <span className="absolute inset-0 animate-pulse rounded-full border-2 border-[rgb(var(--cor-rgb)/0.45)]" />
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--cor)] text-[var(--cor-texto)]">
+              <IconeTelefone className="h-7 w-7" />
             </span>
           </div>
         </div>
       </div>
 
-      <h1 className="text-5xl font-black uppercase leading-[1.05] tracking-tight text-[#eef1f6]">
+      <h1 className="text-4xl font-extrabold uppercase leading-[1.1] tracking-tight text-[#eef1f6]">
         Vamos te ligar <span className="text-[var(--cor)]">agora.</span>
       </h1>
 
-      <p className="text-base leading-relaxed text-[#c4cad3]">
+      <p className="text-[15px] leading-relaxed text-[#c4cad3]">
         Um especialista da {config.empresa} vai te ligar{" "}
         <strong className="font-bold text-[var(--cor)]">no próximo minuto</strong> no WhatsApp{" "}
         <strong className="font-bold text-[#eef1f6]">{telefone}</strong> que você deixou.{" "}
@@ -63,12 +62,12 @@ export function PaginaObrigadoLigacao({
         {restante > 0 ? (
           <>
             <p className="text-sm text-[#8b94a3]">A ligação sai em</p>
-            <p className="mt-1 text-5xl font-black tabular-nums text-[var(--cor)]" aria-live="off">
+            <p className="mt-1 text-4xl font-extrabold tabular-nums text-[var(--cor)]" aria-live="off">
               {mmss(restante)}
             </p>
           </>
         ) : (
-          <p className="text-2xl font-black text-[var(--cor)]">Estamos te ligando agora… atenda!</p>
+          <p className="text-xl font-extrabold text-[var(--cor)]">Estamos te ligando agora… atenda!</p>
         )}
       </div>
 
