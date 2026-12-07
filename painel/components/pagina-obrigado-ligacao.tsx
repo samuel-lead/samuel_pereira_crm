@@ -72,9 +72,9 @@ export function PaginaObrigadoLigacao({
 
       {/* Quando a contagem chega no zero, o número some (sem mensagem no lugar). */}
       {restante > 0 && (
-        <div className="flex items-baseline gap-3 whitespace-nowrap">
+        <div className="flex items-center gap-3 whitespace-nowrap">
           <p className="text-base font-medium text-[#8b94a3]">A ligação sai em</p>
-          <p className="text-[min(3.25rem,11vw,8dvh)] font-extrabold leading-none tabular-nums text-[var(--cor)]" aria-live="off">
+          <p className="text-[min(3.25rem,11vw,8dvh)] font-extrabold leading-none tabular-nums text-[#22c55e]" aria-live="off">
             {mmss(restante)}
           </p>
         </div>
