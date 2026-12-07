@@ -162,6 +162,14 @@ export default async function IscasPage() {
                       </div>
                     );
                   })()}
+                  <a
+                    href={`${dominio}/${isca.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50"
+                  >
+                    Abrir formulário
+                  </a>
                   <CopiarLinkIscaButton link={`${dominio}/${isca.slug}`} />
                   <QrCodeIsca link={`${dominio}/${isca.slug}`} nomeArquivo={slugificar(isca.nome)} />
                   <Link
