@@ -32,10 +32,10 @@ export function PaginaObrigadoLigacao({
       {/* Botão de ligação grande no topo, à direita, com anel em volta — igual ao
           exemplo do reel (Samuel, 07/12/26). */}
       {/* Faixa laranja no topo, acima do botão de ligação, como no vídeo de exemplo
-          ("...celular na mão"). Botão redondo grande logo abaixo, à direita. */}
+          ("ATENÇÃO: FIQUE COM O CELULAR NA MÃO"). Botão redondo grande logo abaixo, à direita. */}
       <div className="space-y-4 pt-2">
         <div className="rounded-xl bg-orange-500 px-4 py-3 text-center text-sm font-extrabold uppercase tracking-wide text-white shadow-md">
-          Fique com o celular na mão
+          Atenção: fique com o celular na mão
         </div>
         <div className="flex justify-end pr-2" aria-hidden="true">
           <div className="relative flex h-32 w-32 items-center justify-center">
