@@ -28,20 +28,20 @@ export function PaginaObrigadoLigacao({
   }, []);
 
   return (
-    <div className="space-y-5">
-      {/* Botão de ligação grande no topo, à direita, com anel em volta — igual ao
-          exemplo do reel (Samuel, 07/12/26). */}
-      {/* Faixa laranja no topo, acima do botão de ligação, como no vídeo de exemplo
-          ("ATENÇÃO: FIQUE COM O CELULAR NA MÃO"). Botão redondo grande logo abaixo, à direita. */}
-      <div className="space-y-4">
-        <div className="rounded-lg bg-orange-500 px-3 py-2.5 text-center text-xs font-extrabold uppercase tracking-wide text-white">
+    <div className="space-y-8">
+      {/* Topo (Samuel, 07/12/26): faixa laranja de aviso e, logo abaixo, o botão de
+          ligação grande e centralizado, como no vídeo de exemplo. */}
+      <div className="space-y-8">
+        <div className="rounded-lg bg-orange-500 px-4 py-3 text-center text-xs font-extrabold uppercase tracking-wide text-white sm:text-sm">
           Atenção: fique com o celular na mão
         </div>
+        {/* Botão de ligação grande e centralizado, com anel e brilho dentro da própria área (nada cortado). */}
         <div className="flex justify-center" aria-hidden="true">
-          <div className="relative flex h-[4.5rem] w-[4.5rem] items-center justify-center">
-            <span className="absolute inset-0 animate-pulse rounded-full border-2 border-[rgb(var(--cor-rgb)/0.45)]" />
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--cor)] text-[var(--cor-texto)]">
-              <IconeTelefone className="h-7 w-7" />
+          <div className="relative flex h-36 w-36 items-center justify-center">
+            <span className="absolute inset-0 rounded-full bg-[rgb(var(--cor-rgb)/0.10)]" />
+            <span className="absolute inset-2 animate-pulse rounded-full border-2 border-[rgb(var(--cor-rgb)/0.45)]" />
+            <span className="relative flex h-24 w-24 items-center justify-center rounded-full bg-[var(--cor)] text-[var(--cor-texto)] shadow-[0_0_32px_rgb(var(--cor-rgb)/0.35)]">
+              <IconeTelefone className="h-11 w-11" />
             </span>
           </div>
         </div>
