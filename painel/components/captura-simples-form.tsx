@@ -330,8 +330,17 @@ export function CapturaSimplesForm({
       <div className="mb-6 h-1 w-16 rounded-full bg-[var(--cor-claro)]" />
       {fraseEmDestaque && !grupo && textoApresentacao ? (
         (!etapaAtual || etapa === 0) && (
-          <h1 className="break-words text-3xl font-extrabold leading-tight tracking-tight text-[#eef1f6] sm:text-4xl">
-            {textoApresentacao}
+          // Trechos entre **dois asteriscos** ficam em negrito; o resto, em letra normal.
+          <h1 className="break-words text-3xl font-normal leading-tight tracking-tight text-[#c4cad3] sm:text-4xl">
+            {trechosDoRotulo(textoApresentacao).map((parte, i) =>
+              parte.destaque ? (
+                <strong key={i} className="font-extrabold text-[#eef1f6]">
+                  {parte.texto}
+                </strong>
+              ) : (
+                <span key={i}>{parte.texto}</span>
+              )
+            )}
           </h1>
         )
       ) : (
