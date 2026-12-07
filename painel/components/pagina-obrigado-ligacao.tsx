@@ -1,9 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { IconeTelefone } from "@/components/icons";
 import { trechosDoRotulo } from "@/lib/iscas/perguntas";
 import type { PaginaObrigado } from "@/lib/iscas/pagina-obrigado";
+
+// Fone de ligação sólido, no estilo dos apps de chamada (Samuel, 07/12/26).
+function IconeLigacao({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56a.98.98 0 0 0-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19C3.65 3 3 3.24 3 3.99 3 13.28 10.73 21 20.01 21c.71 0 .99-.63.99-1.18v-3.45c0-.54-.45-.99-.99-.99Z" />
+    </svg>
+  );
+}
 
 function mmss(total: number) {
   const m = Math.floor(total / 60);
@@ -30,9 +38,9 @@ export function PaginaObrigadoLigacao({
   // A página inteira tem que caber na tela do celular sem rolar (Samuel, 07/12/26):
   // espaços e tamanhos encolhem junto com a altura da tela (dvh).
   return (
-    <div className="space-y-[min(1.25rem,2.8dvh)]" style={{ ["--b" as string]: "min(6rem,11.5dvh)" }}>
+    <div className="space-y-[min(1.75rem,3.8dvh)]" style={{ ["--b" as string]: "min(6rem,11.5dvh)" }}>
       {/* Topo: faixa laranja de aviso e, logo abaixo, o botão de ligação grande e centralizado. */}
-      <div className="space-y-[min(1rem,2.2dvh)]">
+      <div className="space-y-[min(1.5rem,3.4dvh)]">
         <div className="rounded-xl bg-orange-500 px-4 py-[min(1.1rem,2.6dvh)] text-center text-[min(1rem,3.4vw)] font-extrabold uppercase leading-snug tracking-wide text-white whitespace-nowrap shadow-[0_6px_24px_rgba(249,115,22,0.35)]">
           Atenção: fique com o celular na mão
         </div>
@@ -44,7 +52,7 @@ export function PaginaObrigadoLigacao({
             <span className="absolute h-[var(--b)] w-[var(--b)] animate-ping rounded-full bg-[rgba(34,197,94,0.45)] [animation-delay:0.6s]" />
             <span className="relative flex h-[var(--b)] w-[var(--b)] items-center justify-center rounded-full bg-[#22c55e] text-white shadow-[0_0_48px_rgba(34,197,94,0.6)]">
               <span className="animate-bounce">
-                <IconeTelefone className="h-[calc(var(--b)*0.45)] w-[calc(var(--b)*0.45)]" />
+                <IconeLigacao className="h-[calc(var(--b)*0.5)] w-[calc(var(--b)*0.5)]" />
               </span>
             </span>
           </div>
