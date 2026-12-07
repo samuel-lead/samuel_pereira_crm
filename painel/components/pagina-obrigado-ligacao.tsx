@@ -32,18 +32,18 @@ export function PaginaObrigadoLigacao({
       {/* Topo (Samuel, 07/12/26): faixa laranja de aviso e, logo abaixo, o botão de
           ligação grande e centralizado, como no vídeo de exemplo. */}
       <div className="space-y-8">
-        <div className="rounded-lg bg-orange-500 px-4 py-3 text-center text-xs font-extrabold uppercase tracking-wide text-white sm:text-sm">
+        <div className="rounded-xl bg-orange-500 px-4 py-5 text-center text-[15px] font-extrabold uppercase leading-snug tracking-wide text-white shadow-[0_6px_24px_rgba(249,115,22,0.35)] sm:text-base">
           Atenção: fique com o celular na mão
         </div>
         {/* Botão de ligação grande e centralizado: ondas redondas se abrindo em volta e o
             telefone pulando, como numa chamada chegando. */}
         <div className="flex justify-center py-4" aria-hidden="true">
           <div className="relative flex h-40 w-40 items-center justify-center">
-            <span className="absolute inset-0 rounded-full bg-[rgb(var(--cor-rgb)/0.14)]" />
-            <span className="absolute inset-2 rounded-full border-[3px] border-[rgb(var(--cor-rgb)/0.75)]" />
-            <span className="absolute h-28 w-28 animate-ping rounded-full border-4 border-[var(--cor)] opacity-70" />
-            <span className="absolute h-28 w-28 animate-ping rounded-full bg-[rgb(var(--cor-rgb)/0.45)] [animation-delay:0.6s]" />
-            <span className="relative flex h-28 w-28 items-center justify-center rounded-full bg-[var(--cor)] text-[var(--cor-texto)] shadow-[0_0_48px_rgb(var(--cor-rgb)/0.6)]">
+            <span className="absolute inset-0 rounded-full bg-[rgba(34,197,94,0.14)]" />
+            <span className="absolute inset-2 rounded-full border-[3px] border-[rgba(34,197,94,0.75)]" />
+            <span className="absolute h-28 w-28 animate-ping rounded-full border-4 border-[#22c55e] opacity-70" />
+            <span className="absolute h-28 w-28 animate-ping rounded-full bg-[rgba(34,197,94,0.45)] [animation-delay:0.6s]" />
+            <span className="relative flex h-28 w-28 items-center justify-center rounded-full bg-[#22c55e] text-white shadow-[0_0_48px_rgba(34,197,94,0.6)]">
               <span className="animate-bounce">
                 <IconeTelefone className="h-12 w-12" />
               </span>
@@ -66,13 +66,13 @@ export function PaginaObrigadoLigacao({
       <div>
         {restante > 0 ? (
           <>
-            <p className="text-sm text-[#8b94a3]">A ligação sai em</p>
-            <p className="mt-1 text-4xl font-extrabold tabular-nums text-[var(--cor)]" aria-live="off">
+            <p className="text-base font-medium text-[#8b94a3]">A ligação sai em</p>
+            <p className="mt-1 text-[min(4.5rem,17vw)] font-extrabold leading-none tabular-nums text-[var(--cor)]" aria-live="off">
               {mmss(restante)}
             </p>
           </>
         ) : (
-          <p className="text-xl font-extrabold text-[var(--cor)]">Estamos te ligando agora… atenda!</p>
+          <p className="text-2xl font-extrabold text-[var(--cor)]">Estamos te ligando agora… atenda!</p>
         )}
       </div>
 
