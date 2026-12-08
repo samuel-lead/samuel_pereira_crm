@@ -44,7 +44,7 @@ export function FiltroCorretorPainel({
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {equipes.length > 0 && (
-        <div className="min-w-[44%] flex-1 sm:w-40 sm:flex-none">
+        <div className="min-w-[44%] flex-1 sm:w-36 sm:min-w-0 sm:flex-none">
           <MenuSelect
             compacto
             titulo="Equipe"
@@ -56,7 +56,7 @@ export function FiltroCorretorPainel({
         </div>
       )}
       {gerentes.length > 0 && (
-        <div className="min-w-[44%] flex-1 sm:w-40 sm:flex-none">
+        <div className="min-w-[44%] flex-1 sm:w-36 sm:min-w-0 sm:flex-none">
           <MenuSelect
             compacto
             titulo="Gerente"
@@ -67,7 +67,7 @@ export function FiltroCorretorPainel({
           />
         </div>
       )}
-      <div className="min-w-[44%] flex-1 sm:w-44 sm:flex-none">
+      <div className="min-w-[44%] flex-1 sm:w-40 sm:min-w-0 sm:flex-none">
         <MenuSelect
             compacto
           titulo="Corretor"
