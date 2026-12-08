@@ -42,10 +42,11 @@ export function FiltroCorretorPainel({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       {equipes.length > 0 && (
-        <div className="w-full sm:w-56">
+        <div className="min-w-[44%] flex-1 sm:w-40 sm:flex-none">
           <MenuSelect
+            compacto
             titulo="Equipe"
             disabled={atualizando}
             value={equipeAtual}
@@ -55,8 +56,9 @@ export function FiltroCorretorPainel({
         </div>
       )}
       {gerentes.length > 0 && (
-        <div className="w-full sm:w-56">
+        <div className="min-w-[44%] flex-1 sm:w-40 sm:flex-none">
           <MenuSelect
+            compacto
             titulo="Gerente"
             disabled={atualizando}
             value={gerenteAtual}
@@ -65,8 +67,9 @@ export function FiltroCorretorPainel({
           />
         </div>
       )}
-      <div className="w-full sm:w-64">
+      <div className="min-w-[44%] flex-1 sm:w-44 sm:flex-none">
         <MenuSelect
+            compacto
           titulo="Corretor"
           disabled={atualizando}
           value={corretorAtual}
@@ -74,14 +77,14 @@ export function FiltroCorretorPainel({
           options={[{ value: "", label: "Todos os corretores" }, ...corretores.map((c) => ({ value: c.id, label: c.nome }))]}
         />
       </div>
-      <span className="text-sm text-neutral-600 dark:text-neutral-300">
+      <span className="text-xs font-normal text-neutral-400">
         {filtrando ? (
           <>
-            <strong className="text-neutral-900 dark:text-white">{totalSelecionados}</strong> de {totalCorretores} corretores
+            <strong className="font-semibold text-neutral-600 dark:text-neutral-300">{totalSelecionados}</strong> de {totalCorretores} corretores
           </>
         ) : (
           <>
-            <strong className="text-neutral-900 dark:text-white">{totalCorretores}</strong> corretores
+            <strong className="font-semibold text-neutral-600 dark:text-neutral-300">{totalCorretores}</strong> corretores
           </>
         )}
         {equipes.length > 0 && <> · {equipes.length} {equipes.length === 1 ? "equipe" : "equipes"}</>}

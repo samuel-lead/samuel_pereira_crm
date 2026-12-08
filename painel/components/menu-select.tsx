@@ -38,6 +38,8 @@ type Props = {
   // quando o campo só aparece na tela depois de uma ação (ex.: clicar em
   // "Reativar"), e a pessoa provavelmente já vai escolher na hora.
   abrirAoMontar?: boolean;
+  // Versão pequena e discreta (filtros da Visão geral).
+  compacto?: boolean;
 };
 
 export function MenuSelect({
@@ -55,6 +57,7 @@ export function MenuSelect({
   pilulaClasse,
   titulo,
   abrirAoMontar = false,
+  compacto = false,
 }: Props) {
   const controlado = value !== undefined;
   const [internoValor, setInternoValor] = useState(defaultValue ?? "");
@@ -135,8 +138,9 @@ export function MenuSelect({
     );
   }
 
-  const botaoClasse =
-    variante === "sem-borda"
+  const botaoClasse = compacto
+    ? "flex w-full items-center justify-between gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-left text-xs outline-none transition hover:border-neutral-300 focus:border-blue-400 disabled:cursor-not-allowed disabled:opacity-60"
+    : variante === "sem-borda"
       ? "flex w-full items-center justify-between gap-2 bg-transparent p-0 text-left text-sm outline-none disabled:cursor-not-allowed disabled:opacity-60"
       : variante === "destaque"
         ? "flex w-full items-center justify-between gap-2 rounded-lg border-2 border-blue-500 bg-white px-4 py-3 text-left text-base font-bold shadow-sm outline-none transition hover:bg-blue-50 focus:ring-2 focus:ring-blue-300 disabled:cursor-not-allowed disabled:bg-neutral-100 disabled:text-neutral-500"

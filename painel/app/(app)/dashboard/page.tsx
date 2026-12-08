@@ -697,21 +697,6 @@ export default async function DashboardPage({
             ateAtual={ate}
             publicoOrg={publicoOrg}
           />
-          {corretoresDoFiltro.length > 0 && (
-            <div className="mt-2">
-              <FiltroCorretorPainel
-                equipes={equipesFiltro.map((e) => ({ id: e.id, nome: e.nome }))}
-                gerentes={gerentesDoFiltro}
-                corretores={corretoresDoFiltro}
-                equipeAtual={equipeFiltrada?.id ?? ""}
-                gerenteAtual={gerenteFiltrado?.id ?? ""}
-                corretorAtual={corretorFiltrado?.id ?? ""}
-                totalCorretores={corretoresDoFiltro.length}
-                totalSelecionados={corretoresSelecionados.length}
-                filtrando={filtrandoCorretores}
-              />
-            </div>
-          )}
         </div>
 
         {/* Inove Gôndolas (Samuel, 04/11/26): sem o painel principal (receita e
@@ -738,7 +723,19 @@ export default async function DashboardPage({
             safraVenda={filtrandoCorretores ? undefined : safraVenda}
             receitaDePeriodosAnteriores={await receitaAnteriorP}
             acao={
-              souAdmin ? (
+              corretoresDoFiltro.length > 0 ? (
+              <FiltroCorretorPainel
+                equipes={equipesFiltro.map((e) => ({ id: e.id, nome: e.nome }))}
+                gerentes={gerentesDoFiltro}
+                corretores={corretoresDoFiltro}
+                equipeAtual={equipeFiltrada?.id ?? ""}
+                gerenteAtual={gerenteFiltrado?.id ?? ""}
+                corretorAtual={corretorFiltrado?.id ?? ""}
+                totalCorretores={corretoresDoFiltro.length}
+                totalSelecionados={corretoresSelecionados.length}
+                filtrando={filtrandoCorretores}
+              />
+              ) : souAdmin ? (
                 <CopiarResultadoSemanaButton
                   periodo={periodoResolvido.subtitulo ?? periodoResolvido.titulo}
                   metricas={metricas}
