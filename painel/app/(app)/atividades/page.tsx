@@ -45,6 +45,13 @@ function formatarData(iso: string) {
   });
 }
 
+const STATUS_REUNIAO: Record<string, string> = {
+  marcada: "marcada",
+  realizada: "realizada",
+  nao_compareceu: "não compareceu",
+  cancelada: "cancelada",
+};
+
 export default async function AtividadesPage() {
   const supabase = await createClient();
   const { usuario } = await usuarioAutenticado();
@@ -85,7 +92,7 @@ export default async function AtividadesPage() {
       data: r.agendada_para,
       leadId: r.lead_id,
       leadNome: r.leads?.nome ?? "Lead removido",
-      titulo: `${Reuniao(publicoOrg)} · ${r.status}`,
+      titulo: `${Reuniao(publicoOrg)} · ${STATUS_REUNIAO[r.status] ?? r.status}`,
       detalhe: r.resultado,
       cor: "border-amber-400",
       responsavelId: r.usuario_id,
@@ -130,7 +137,7 @@ export default async function AtividadesPage() {
                   {item.titulo}
                 </p>
                 {item.detalhe && (
-                  <p className="mt-1 text-sm text-neutral-600">{item.detalhe}</p>
+                  <p className="mt-1 whitespace-pre-line break-words text-sm text-neutral-600">{item.detalhe}</p>
                 )}
                 <p className="mt-1 text-xs text-neutral-400">
                   Responsável: {nomePorUsuario.get(item.responsavelId) ?? "—"}
