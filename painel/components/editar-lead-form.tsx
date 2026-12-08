@@ -120,6 +120,8 @@ function BlocoReativarLead({
   responsavelAtualId,
   usuarios,
   souAdmin,
+  publicoOrg = "mentoria",
+  preSelecionarReuniao = false,
 }: {
   leadId: string;
   responsavelAtualId?: string | null;
@@ -130,16 +132,35 @@ function BlocoReativarLead({
   publicoOrg?: string;
   preSelecionarReuniao?: boolean;
 }) {
-  const [aberto, setAberto] = useState(false);
+  // Veio do "Reativar → Reunião marcada" do Kanban: já abre pedindo a data e
+  // hora da reunião (antes o card abria sem campo nenhum e não dava pra
+  // marcar — Samuel pegou isso ao vivo, 07/12/26).
+  const comReuniao = preSelecionarReuniao && !semReuniaoNoFunil(publicoOrg);
+  const [aberto, setAberto] = useState(comReuniao);
   const [responsavelId, setResponsavelId] = useState(responsavelAtualId ?? "");
+  const [dataReuniao, setDataReuniao] = useState("");
+  const [closerId, setCloserId] = useState("");
   const [pendente, iniciarTransicao] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
   const modalAtivo = useLeadModalAtivo();
 
   function aoConfirmar() {
     setErro(null);
+    if (comReuniao && !dataReuniao) {
+      setErro(`Informe a data e hora da ${reuniao(publicoOrg)}.`);
+      return;
+    }
     iniciarTransicao(() => {
-      reativarLead(leadId, 0, souAdmin ? responsavelId : undefined).then((erro) => {
+      const chamada = comReuniao
+        ? reativarLead(
+            leadId,
+            Number(NIVEL_REUNIAO_MARCADA),
+            souAdmin ? responsavelId : undefined,
+            dataReuniao,
+            closerId || null
+          )
+        : reativarLead(leadId, 0, souAdmin ? responsavelId : undefined);
+      chamada.then((erro) => {
         setErro(erro);
         if (!erro) {
           setAberto(false);
@@ -165,8 +186,48 @@ function BlocoReativarLead({
   return (
     <div className="scroll-mt-40 space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
       <p className="text-xs font-medium text-neutral-700">
-        Esse lead será redirecionado para a área de Pré-vendas, na aba &quot;Novos Leads&quot;.
+        {comReuniao
+          ? `Esse lead volta direto pra "${Reuniao(publicoOrg)} marcada". Preencha quando ela vai acontecer.`
+          : 'Esse lead será redirecionado para a área de Pré-vendas, na aba "Novos Leads".'}
       </p>
+      {comReuniao && (
+        <div className="space-y-2 rounded-md border border-green-200 bg-green-50 p-3">
+          <div className="space-y-1">
+            <label className="text-sm font-medium text-green-800" htmlFor="reativar_reuniao_data">
+              Data e hora da {reuniao(publicoOrg)}
+            </label>
+            <CampoDataHora
+              id="reativar_reuniao_data"
+              required
+              value={dataReuniao}
+              onChange={setDataReuniao}
+              min={agoraParaInputLocal()}
+              disabled={pendente}
+              className={`${campoClasse} bg-white`}
+            />
+          </div>
+          {!semCloserNaoImobiliario(publicoOrg) && (
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-green-800">
+                {rotuloDeQuemFaz(publicoOrg)} (quem vai fazer a {reuniao(publicoOrg)})
+              </label>
+              <MenuSelect
+                titulo={`${rotuloDeQuemFaz(publicoOrg)} da ${reuniao(publicoOrg)}`}
+                placeholder="Ainda não definido"
+                disabled={pendente}
+                value={closerId}
+                onChange={setCloserId}
+                options={usuarios
+                  .filter(
+                    (u) =>
+                      u.funcao === funcaoDeQuemFaz(publicoOrg) || (ehImobiliario(publicoOrg) && u.papel === "admin")
+                  )
+                  .map((u) => ({ value: u.id, label: u.nome }))}
+              />
+            </div>
+          )}
+        </div>
+      )}
       {souAdmin && (
         <MenuSelect
           titulo="Quem vai ser o responsável"
@@ -750,6 +811,8 @@ export function EditarLeadForm({
               responsavelAtualId={lead.responsavel_id}
               usuarios={usuarios}
               souAdmin={souAdmin}
+              publicoOrg={publicoOrg}
+              preSelecionarReuniao={preSelecionarReuniao}
             />
           </>
         ) : (
