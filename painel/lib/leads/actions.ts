@@ -1895,6 +1895,11 @@ export async function reativarLead(
 
   revalidatePath("/leads/base");
   revalidatePath("/leads");
+  // Vendas (Repescagem futura → Reativar) mora em /reunioes: sem isso o card
+  // reativado continuava na coluna antiga até recarregar a página, e dava pra
+  // clicar de novo no card velho.
+  revalidatePath("/reunioes");
+  revalidatePath("/farming");
   revalidatePath(`/leads/${leadId}`);
   return null;
 }
