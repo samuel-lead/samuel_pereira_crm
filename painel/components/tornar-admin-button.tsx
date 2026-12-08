@@ -24,7 +24,7 @@ export function TornarAdminButton({ usuarioId, nome }: { usuarioId: string; nome
       type="button"
       onClick={aoClicar}
       disabled={pendente}
-      className="text-xs font-medium text-amber-600 hover:text-amber-700 disabled:opacity-60"
+      className="-my-2 px-2 py-2.5 text-xs font-medium text-amber-600 hover:text-amber-700 disabled:opacity-60"
     >
       {pendente ? "..." : "Tornar admin"}
     </button>

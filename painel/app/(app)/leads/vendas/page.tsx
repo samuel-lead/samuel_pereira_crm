@@ -275,7 +275,7 @@ export default async function VendasPage({
             {sdrFiltroAtivo && <input type="hidden" name="sdr" value={sdrFiltroAtivo} />}
             {closerFiltroAtivo && <input type="hidden" name="closer" value={closerFiltroAtivo} />}
             <div className="flex min-w-[160px] flex-col justify-center gap-0.5 px-4 py-2 md:min-w-[100px]">
-              <label className="text-[10px] font-medium text-neutral-500" htmlFor="busca">
+              <label className="text-[11px] font-medium text-neutral-500" htmlFor="busca">
                 Buscar por nome
               </label>
               <input
@@ -347,7 +347,7 @@ export default async function VendasPage({
           {mostrarSplitReceita && (
             <div className="relative grid min-w-0 gap-3 border-t border-white/20 pt-3 text-sm md:shrink-0 md:border-l md:border-t-0 md:pl-8 md:pt-0">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-green-200 md:whitespace-nowrap">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-green-200 md:whitespace-nowrap">
                   {Receita(publicoOrg)} de clientes do período
                 </p>
                 <p className="text-lg font-bold tabular-nums">
@@ -355,7 +355,7 @@ export default async function VendasPage({
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-green-200 md:whitespace-nowrap">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-green-200 md:whitespace-nowrap">
                   {Receita(publicoOrg)} de clientes dos períodos anteriores
                 </p>
                 <p className="text-lg font-bold tabular-nums">{formatarMoeda(receitaDeMesesAnteriores)}</p>

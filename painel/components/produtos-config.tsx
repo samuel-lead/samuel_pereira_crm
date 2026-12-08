@@ -100,11 +100,11 @@ function LinhaProduto({ produto }: { produto: { id: string; nome: string } }) {
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2 rounded-md border border-neutral-100 px-3 py-2">
         <span className="truncate text-sm text-neutral-800">{produto.nome}</span>
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={() => setEditando(true)}
-            className="text-xs font-medium text-blue-600 hover:text-blue-700"
+            className="-my-2 px-2 py-2.5 text-xs font-medium text-blue-600 hover:text-blue-700"
           >
             Editar
           </button>
@@ -112,7 +112,7 @@ function LinhaProduto({ produto }: { produto: { id: string; nome: string } }) {
             type="button"
             onClick={excluir}
             disabled={excluindo}
-            className="text-xs font-medium text-red-600 hover:text-red-700 disabled:opacity-60"
+            className="-my-2 px-2 py-2.5 text-xs font-medium text-red-600 hover:text-red-700 disabled:opacity-60"
           >
             {excluindo ? "Excluindo..." : "Excluir"}
           </button>

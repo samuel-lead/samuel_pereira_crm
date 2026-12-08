@@ -633,7 +633,7 @@ export default async function DashboardPage({
           />
         )}
 
-        <div className="sticky top-0 z-10 -mx-6 bg-[#f4f5f7] px-6 py-2 md:top-[var(--page-header-altura,64px)]">
+        <div className="-mx-6 bg-[#f4f5f7] px-6 py-2 md:sticky md:top-[var(--page-header-altura,64px)] md:z-10">
           <FiltroPeriodo
             baseHref="/dashboard"
             periodoAtual={periodoResolvido.chave}

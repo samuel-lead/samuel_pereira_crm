@@ -166,7 +166,7 @@ export default async function IscasPage() {
                     href={`${dominio}/${isca.slug}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50"
+                    className="rounded-md border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50"
                   >
                     Abrir formulário
                   </a>
@@ -174,7 +174,7 @@ export default async function IscasPage() {
                   <QrCodeIsca link={`${dominio}/${isca.slug}`} nomeArquivo={slugificar(isca.nome)} />
                   <Link
                     href={`/iscas/${isca.id}`}
-                    className="text-xs font-medium text-blue-600 hover:text-blue-700"
+                    className="px-2 py-2 text-xs font-medium text-blue-600 hover:text-blue-700"
                   >
                     Editar
                   </Link>

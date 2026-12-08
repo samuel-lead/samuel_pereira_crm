@@ -25,7 +25,7 @@ function SeloCrescimento({ atual, anterior }: { atual: number; anterior: number 
     return (
       // Não dá pra calcular % em cima de zero — mostra que antes era 0.
       <span
-        className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+        className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
           atual > 0
             ? "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400"
             : "bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
@@ -39,7 +39,7 @@ function SeloCrescimento({ atual, anterior }: { atual: number; anterior: number 
   const desceu = v < 0;
   return (
     <span
-      className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+      className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${
         subiu
           ? "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400"
           : desceu
@@ -60,7 +60,7 @@ function SeloPiso({ valor, piso }: { valor: number; piso: number }) {
   const falta = Math.max(0, Math.ceil(piso - valor));
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+      className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
         bateu
           ? "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400"
           : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400"
@@ -120,10 +120,10 @@ function Medidor({
           {valor === null ? "—" : formatarPct(valor)}
         </span>
       </div>
-      <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-neutral-700 dark:text-neutral-300">
+      <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-neutral-700 dark:text-neutral-300">
         {rotulo}
       </p>
-      <p className="text-[10px] text-neutral-400">{legenda}</p>
+      <p className="text-[11px] text-neutral-400">{legenda}</p>
     </div>
   );
 }
@@ -277,14 +277,14 @@ export function FunilBarras({
             <p className="text-xl font-black tabular-nums text-neutral-900 dark:text-white">
               {formatarPct(conversaoTotal, 2)}
             </p>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Conversão total</p>
+            <p className="text-[11px] font-bold uppercase tracking-widest text-neutral-400">Conversão total</p>
           </div>
           <div>
             <p className="flex items-center gap-2 text-xl font-black tabular-nums text-neutral-900 dark:text-white">
               {leadsNovos}
               <SeloCrescimento atual={leadsNovos} anterior={ant?.leadsTrabalhadosDeclarados} />
             </p>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-neutral-400">
               Leads novos que chegaram
             </p>
             <div className="mt-1">
@@ -328,7 +328,7 @@ export function FunilBarras({
               )}
               <div className="flex items-center gap-3">
                 <div className="w-[6.5rem] shrink-0 text-left sm:w-32">
-                  <p className="text-[10px] font-bold uppercase leading-tight tracking-wide text-neutral-600 dark:text-neutral-300">
+                  <p className="text-[11px] font-bold uppercase leading-tight tracking-wide text-neutral-600 dark:text-neutral-300">
                     {etapa.rotulo}
                   </p>
                 </div>
@@ -355,7 +355,7 @@ export function FunilBarras({
                 </div>
               )}
               {etapa.nota && (
-                <p className="pl-[7.5rem] text-[10px] text-neutral-400 sm:pl-36">{etapa.nota}</p>
+                <p className="pl-[7.5rem] text-[11px] text-neutral-400 sm:pl-36">{etapa.nota}</p>
               )}
             </div>
           );

@@ -678,6 +678,9 @@ export function KanbanBoard({
   const abrirLead = useAbrirLeadModal();
   const numerosVisiveis = numerosVisiveisExternos ?? numerarNiveis(niveis);
   const [colunaAlvo, setColunaAlvo] = useState<number | null>(null);
+  // Colunas enormes (ex.: 315 leads no Farming) deixavam o celular lento —
+  // desenha só os primeiros e libera o resto com "Mostrar mais".
+  const [limitesPorColuna, setLimitesPorColuna] = useState<Record<number, number>>({});
   const [, iniciarTransicao] = useTransition();
   const nomePorUsuario = new Map(usuarios.map((u) => [u.id, u.nome]));
   // Inove Gôndolas: quem recebe o lead no botão "Enviar para o Elton".
@@ -1005,7 +1008,8 @@ export function KanbanBoard({
                       {recebendoArrasto ? "Solta aqui" : "Nenhum lead aqui"}
                     </p>
                   ) : (
-                    leadsDoNivel.map((lead) => {
+                    <>
+                    {leadsDoNivel.slice(0, limitesPorColuna[nivel.ordem] ?? 40).map((lead) => {
                       const arrastavel = podeArrastar(lead);
                       const diasParado = diasSemAtividade(lead.ultima_atividade_em);
                       const temProximoContato = !!lead.proximo_follow_em;
@@ -1443,7 +1447,22 @@ export function KanbanBoard({
                         )}
                       </div>
                       );
-                    })
+                    })}
+                    {leadsDoNivel.length > (limitesPorColuna[nivel.ordem] ?? 40) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLimitesPorColuna((atual) => ({
+                            ...atual,
+                            [nivel.ordem]: (atual[nivel.ordem] ?? 40) + 40,
+                          }))
+                        }
+                        className="rounded-lg border border-neutral-200 bg-white py-3 text-sm font-semibold text-neutral-700 shadow-sm transition hover:bg-neutral-50"
+                      >
+                        Mostrar mais ({leadsDoNivel.length - (limitesPorColuna[nivel.ordem] ?? 40)} restantes)
+                      </button>
+                    )}
+                    </>
                   )}
                 </div>
               </section>

@@ -22,7 +22,7 @@ export function QrCodeIsca({ link, nomeArquivo }: { link: string; nomeArquivo: s
       <button
         type="button"
         onClick={() => setAberto((atual) => !atual)}
-        className="rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50"
+        className="rounded-md border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50"
       >
         {aberto ? "Esconder QR code" : "QR code"}
       </button>

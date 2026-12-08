@@ -15,7 +15,7 @@ export function CopiarLinkIscaButton({ link }: { link: string }) {
     <button
       type="button"
       onClick={aoClicar}
-      className="rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50"
+      className="rounded-md border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50"
     >
       {copiado ? "Copiado ✓" : "Copiar link"}
     </button>

@@ -69,7 +69,7 @@ function CardNumero({
           <Icone className="h-3.5 w-3.5" />
         </span>
         {meta !== undefined && (
-          <span className={`text-[10px] font-bold ${bateuMeta ? "text-green-600" : "text-amber-600"}`}>
+          <span className={`text-[11px] font-bold ${bateuMeta ? "text-green-600" : "text-amber-600"}`}>
             {bateuMeta ? "✓ piso" : `piso ${meta}`}
           </span>
         )}
@@ -122,7 +122,7 @@ function CardComparativo({
         </span>
         {variacaoPct !== null && (
           <span
-            className={`text-[10px] font-bold ${
+            className={`text-[11px] font-bold ${
               subiu ? "text-green-400" : desceu ? "text-red-400" : "text-neutral-500"
             }`}
           >
@@ -278,7 +278,7 @@ export function SecaoPeriodo({
         {receitaDePeriodosAnteriores && (
           <div className="relative grid min-w-0 gap-3 border-t border-white/20 pt-3 text-sm md:shrink-0 md:border-l md:border-t-0 md:pl-8 md:pt-0">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-green-200 md:whitespace-nowrap">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-green-200 md:whitespace-nowrap">
                 {Receita(publicoOrg)} de clientes do período
               </p>
               <p className="text-lg font-bold tabular-nums">
@@ -286,7 +286,7 @@ export function SecaoPeriodo({
               </p>
             </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-green-200 md:whitespace-nowrap">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-green-200 md:whitespace-nowrap">
                 {Receita(publicoOrg)} de clientes dos períodos anteriores
               </p>
               <p className="text-lg font-bold tabular-nums">
