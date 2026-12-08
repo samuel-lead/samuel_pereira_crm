@@ -143,6 +143,16 @@ function BlocoReativarLead({
   const [pendente, iniciarTransicao] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
   const modalAtivo = useLeadModalAtivo();
+  const blocoRef = useRef<HTMLDivElement>(null);
+
+  // O card abre no topo e esse bloco fica lá embaixo — sem rolar sozinho a
+  // pessoa não via o campo da data (Samuel reclamou, 07/12/26). Pequeno atraso
+  // pra esperar o card terminar de abrir.
+  useEffect(() => {
+    if (!comReuniao) return;
+    const t = setTimeout(() => blocoRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 250);
+    return () => clearTimeout(t);
+  }, [comReuniao]);
 
   function aoConfirmar() {
     setErro(null);
@@ -184,7 +194,12 @@ function BlocoReativarLead({
   }
 
   return (
-    <div className="scroll-mt-40 space-y-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+    <div
+      ref={blocoRef}
+      className={`scroll-mt-40 space-y-2 rounded-lg border p-3 ${
+        comReuniao ? "border-green-300 bg-green-50/40 ring-2 ring-green-200" : "border-neutral-200 bg-neutral-50"
+      }`}
+    >
       <p className="text-xs font-medium text-neutral-700">
         {comReuniao
           ? `Esse lead volta direto pra "${Reuniao(publicoOrg)} marcada". Preencha quando ela vai acontecer.`
