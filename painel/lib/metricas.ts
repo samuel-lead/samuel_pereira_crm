@@ -2202,39 +2202,3 @@ export async function contarLeadsDiferentesLigados(
   );
   return new Set(data.map((l) => l.lead_id)).size;
 }
-
-// Soma as métricas de vários corretores (filtro por equipe/gerente na Visão geral,
-// Samuel 08/12/26). Contagens somam; taxas e ticket são recalculados em cima da soma,
-// do mesmo jeito que o cálculo de cada pessoa.
-export function somarMetricas(lista: Metricas[], diasUteis: number): Metricas {
-  const soma = (pegar: (m: Metricas) => number) => lista.reduce((t, m) => t + pegar(m), 0);
-  const leads = soma((m) => m.leadsTrabalhados);
-  const marcadas = soma((m) => m.reunioesMarcadas);
-  const realizadas = soma((m) => m.reunioesRealizadas);
-  const devidas = soma((m) => m.reunioesDevidas);
-  const comPitch = soma((m) => m.reunioesComPitch);
-  const vendas = soma((m) => m.vendas);
-  const faturamento = soma((m) => m.faturamento);
-  return {
-    leadsTrabalhados: leads,
-    leadsTrabalhadosDeclarados: soma((m) => m.leadsTrabalhadosDeclarados),
-    ligacoes: soma((m) => m.ligacoes),
-    ligacoesAtendidas: soma((m) => m.ligacoesAtendidas),
-    reunioesMarcadas: marcadas,
-    reunioesMarcadasLeadNovo: soma((m) => m.reunioesMarcadasLeadNovo),
-    reunioesReagendadas: soma((m) => m.reunioesReagendadas),
-    reunioesRealizadas: realizadas,
-    reunioesComPitch: comPitch,
-    reunioesDevidas: devidas,
-    propostas: soma((m) => m.propostas),
-    noShow: soma((m) => m.noShow),
-    vendas,
-    receita: soma((m) => m.receita),
-    faturamento,
-    ticketMedio: vendas > 0 ? faturamento / vendas : null,
-    taxaAgendamento: leads > 0 ? marcadas / leads : null,
-    taxaComparecimento: devidas > 0 ? realizadas / devidas : null,
-    taxaVenda: comPitch > 0 ? vendas / comPitch : null,
-    diasUteis,
-  };
-}

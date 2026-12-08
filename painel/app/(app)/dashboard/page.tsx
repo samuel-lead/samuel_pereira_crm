@@ -3,7 +3,6 @@ import { createClient, usuarioAutenticado } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/page-header";
 import { SecaoPeriodo, type MetasConfig } from "@/components/dashboard-ui";
 import { FiltroPeriodo } from "@/components/filtro-periodo";
-import { FiltroCorretorPainel } from "@/components/filtro-corretor-painel";
 import { GraficoEvolucaoMensal } from "@/components/grafico-evolucao-mensal";
 import { VendasPorCanal } from "@/components/vendas-por-canal";
 import { VendasPorProduto } from "@/components/vendas-por-produto";
@@ -29,7 +28,6 @@ import {
   calcularVendasPorProduto,
   calcularCicloDeVendas,
   calcularMetricasPorUsuario,
-  somarMetricas,
   contarPropostasIniciadasPorUsuario,
   contarEnviadosAoCloserPorUsuario,
   contarLeadsDiferentesLigados,
@@ -75,9 +73,9 @@ function resolverPeriodoAnterior(chave: ChavePeriodo, inicio: Date, fim: Date, a
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ periodo?: string; mesAno?: string; de?: string; ate?: string; anoEvolucao?: string; origemTrafego?: string; corretor?: string; equipe?: string; gerente?: string }>;
+  searchParams: Promise<{ periodo?: string; mesAno?: string; de?: string; ate?: string; anoEvolucao?: string; origemTrafego?: string }>;
 }) {
-  const { periodo, mesAno, de, ate, anoEvolucao, origemTrafego, corretor, equipe, gerente } = await searchParams;
+  const { periodo, mesAno, de, ate, anoEvolucao, origemTrafego } = await searchParams;
   const tempoAuth0 = Date.now();
   const supabase = await createClient();
   const { usuario } = await usuarioAutenticado();
@@ -464,10 +462,9 @@ export default async function DashboardPage({
   // Filtro por equipe na tabela "Performance por Corretor" (Samuel, 04/12/26) — só pro
   // administrador, que enxerga todas as equipes.
   let equipesFiltro: { id: string; nome: string; usuarioIds: string[] }[] = [];
-  let gerenteDaEquipe = new Map<string, string>();
   if (souAdmin && ehImobiliario(publicoOrg)) {
     const [{ data: equipesData }, { data: membrosData }] = await Promise.all([
-      supabase.from("equipes").select("id, nome, gerente_id").eq("org_id", usuario!.org_id).is("arquivado_em", null).order("nome"),
+      supabase.from("equipes").select("id, nome").eq("org_id", usuario!.org_id).is("arquivado_em", null).order("nome"),
       supabase.from("usuarios").select("id, equipe_id").eq("org_id", usuario!.org_id).not("equipe_id", "is", null),
     ]);
     equipesFiltro = (equipesData ?? []).map((e) => ({
@@ -475,58 +472,6 @@ export default async function DashboardPage({
       nome: e.nome as string,
       usuarioIds: (membrosData ?? []).filter((m) => m.equipe_id === e.id).map((m) => m.id as string),
     }));
-    gerenteDaEquipe = new Map(
-      (equipesData ?? []).filter((e) => e.gerente_id).map((e) => [e.id as string, e.gerente_id as string])
-    );
-  }
-  // Filtros da Visão geral por equipe / gerente / corretor (Samuel, 08/12/26) — só
-  // imobiliário, só dono/gerente (quem enxerga mais de um corretor). Cada escolha
-  // tem que existir nas listas que a pessoa já pode ver, senão é ignorada. Os três
-  // se combinam: só entra o corretor que atende a todos os filtros marcados.
-  const podeFiltrarPorCorretor = ehImobiliario(publicoOrg) && !escopo.ids && souAdmin;
-  const corretoresDoFiltro = podeFiltrarPorCorretor
-    ? performanceSdr
-        .map((l) => ({ id: l.usuarioId, nome: l.nome }))
-        .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
-    : [];
-  const idsGerentesComEquipe = [...new Set(gerenteDaEquipe.values())];
-  let gerentesDoFiltro: { id: string; nome: string }[] = [];
-  if (podeFiltrarPorCorretor && idsGerentesComEquipe.length > 0) {
-    const { data: gerentesData } = await supabase.from("usuarios").select("id, nome").in("id", idsGerentesComEquipe);
-    gerentesDoFiltro = (gerentesData ?? [])
-      .map((g) => ({ id: g.id as string, nome: g.nome as string }))
-      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  }
-  const equipeFiltrada = equipesFiltro.find((e) => e.id === equipe) ?? null;
-  const gerenteFiltrado = gerentesDoFiltro.find((g) => g.id === gerente) ?? null;
-  const corretorFiltrado = corretoresDoFiltro.find((c) => c.id === corretor) ?? null;
-  const filtrandoCorretores = !!(equipeFiltrada || gerenteFiltrado || corretorFiltrado);
-  const idsDoGerente = gerenteFiltrado
-    ? new Set(
-        equipesFiltro
-          .filter((e) => gerenteDaEquipe.get(e.id) === gerenteFiltrado.id)
-          .flatMap((e) => e.usuarioIds)
-      )
-    : null;
-  const idsDaEquipe = equipeFiltrada ? new Set(equipeFiltrada.usuarioIds) : null;
-  const corretoresSelecionados = filtrandoCorretores
-    ? corretoresDoFiltro.filter(
-        (c) =>
-          (!corretorFiltrado || c.id === corretorFiltrado.id) &&
-          (!idsDaEquipe || idsDaEquipe.has(c.id)) &&
-          (!idsDoGerente || idsDoGerente.has(c.id))
-      )
-    : corretoresDoFiltro;
-  if (filtrandoCorretores && !ehGondolasCedo) {
-    const ids = corretoresSelecionados.map((c) => c.id);
-    const [atual, anterior] = ids.length
-      ? await Promise.all([
-          calcularMetricasPorUsuario(supabase, usuario!.org_id, periodoResolvido.inicio, periodoResolvido.fim, { somenteUsuarioIds: ids }),
-          calcularMetricasPorUsuario(supabase, usuario!.org_id, anteriorResolvido.inicio, anteriorResolvido.fim, { somenteUsuarioIds: ids }),
-        ])
-      : [[], []];
-    metricas = somarMetricas(atual, metricas.diasUteis);
-    metricasAnteriores = somarMetricas(anterior, metricasAnteriores.diasUteis);
   }
   const enviadosPorMes = ehGondolasCedo
     ? await calcularEnviadosPorMes(supabase, usuario!.org_id, anoEvolucaoResolvido)
@@ -704,38 +649,17 @@ export default async function DashboardPage({
         {funilGondolas(publicoOrg) ? null : metas ? (
           <SecaoPeriodo
             titulo={periodoResolvido.titulo}
-            subtitulo={
-              filtrandoCorretores
-                ? `${periodoResolvido.subtitulo ? periodoResolvido.subtitulo + " · " : ""}${[
-                    equipeFiltrada && `Equipe ${equipeFiltrada.nome}`,
-                    gerenteFiltrado && `Gerente ${gerenteFiltrado.nome}`,
-                    corretorFiltrado && `Corretor ${corretorFiltrado.nome}`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}`
-                : periodoResolvido.subtitulo
-            }
+            subtitulo={periodoResolvido.subtitulo}
             metricas={metricas}
             metricasAnteriores={metricasAnteriores}
             metas={metas}
             publicoOrg={publicoOrg}
             leadsNovos={metricas.leadsTrabalhadosDeclarados}
-            safraVenda={filtrandoCorretores ? undefined : safraVenda}
+            safraVenda={safraVenda}
             receitaDePeriodosAnteriores={await receitaAnteriorP}
             acao={
-              corretoresDoFiltro.length > 0 ? (
-              <FiltroCorretorPainel
-                equipes={equipesFiltro.map((e) => ({ id: e.id, nome: e.nome }))}
-                gerentes={gerentesDoFiltro}
-                corretores={corretoresDoFiltro}
-                equipeAtual={equipeFiltrada?.id ?? ""}
-                gerenteAtual={gerenteFiltrado?.id ?? ""}
-                corretorAtual={corretorFiltrado?.id ?? ""}
-                totalCorretores={corretoresDoFiltro.length}
-                totalSelecionados={corretoresSelecionados.length}
-                filtrando={filtrandoCorretores}
-              />
-              ) : souAdmin ? (
+              // Imobiliário: sem o botão "Copiar resultado do período" (Samuel, 08/12/26).
+              souAdmin && !ehImobiliario(publicoOrg) ? (
                 <CopiarResultadoSemanaButton
                   periodo={periodoResolvido.subtitulo ?? periodoResolvido.titulo}
                   metricas={metricas}
