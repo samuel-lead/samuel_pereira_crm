@@ -41,7 +41,19 @@ export function PerformanceCorretor({
   const tituloResolvido = titulo ?? `Performance por ${Sdr(publicoOrg)}`;
   const [filtro, setFiltro] = useState("todas");
   const [busca, setBusca] = useState("");
-  const linhas = filtrarLinhas(dados, (l) => l.usuarioId, (l) => l.nome, filtro, busca, equipes);
+  // Samuel (08/12/26): a lista sempre vem do maior resultado pro menor — mais vendas
+  // primeiro; empate decide pelo valor vendido (VGV), depois visitas realizadas,
+  // visitas marcadas, leads novos, ligações e, por último, o nome.
+  const linhas = [...filtrarLinhas(dados, (l) => l.usuarioId, (l) => l.nome, filtro, busca, equipes)].sort(
+    (a, b) =>
+      b.vendas - a.vendas ||
+      b.faturamento - a.faturamento ||
+      b.reunioesRealizadas - a.reunioesRealizadas ||
+      b.reunioesMarcadas - a.reunioesMarcadas ||
+      b.leadsTrabalhados - a.leadsTrabalhados ||
+      b.ligacoes - a.ligacoes ||
+      a.nome.localeCompare(b.nome, "pt-BR")
+  );
   const termo = busca.trim();
   const soma = (campo: (l: MetricasUsuario) => number) => linhas.reduce((acc, l) => acc + campo(l), 0);
   return (
