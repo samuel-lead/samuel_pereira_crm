@@ -16,7 +16,7 @@ import {
 } from "@/lib/niveis";
 import { moverLeadNivel, reativarLead, marcarProximoContato } from "@/lib/leads/actions";
 import { linkWhatsApp, abrirWhatsApp } from "@/lib/whatsapp";
-import { diasUteisDesde } from "@/lib/datas";
+import { diasDesde, diasUteisDesde } from "@/lib/datas";
 import { formatarTelefone, handleInstagram, linkInstagram, origemParaCard } from "@/lib/texto";
 import {
   IconeWhatsapp,
@@ -164,6 +164,15 @@ function formatarDataHoraComDia(iso: string) {
     month: "2-digit",
   });
   return `${diaSemanaCapitalizado}, ${dataCurta}, ${hora}`;
+}
+
+// Texto do "Hoje / 1d / 2d" do card. O número de dias úteis só aumenta depois de
+// 24h completas (de propósito, pro alarme de "parado"), então um lead de ontem às
+// 19h ainda marcava "Hoje"/"0d" até às 19h de hoje. Pra LER na tela, vale o dia do
+// calendário: se não é hoje, mostra pelo menos "1d" (Samuel, 08/12/26).
+function rotuloDias(dataIso: string | undefined, diasUteis: number) {
+  if (!dataIso) return diasUteis;
+  return diasDesde(dataIso) === 0 ? 0 : Math.max(diasUteis, 1);
 }
 
 function diasSemAtividade(ultimaAtividadeEm?: string) {
@@ -1200,7 +1209,7 @@ export function KanbanBoard({
                           {mostrarDiasNaFase && (
                             <p className="flex items-center gap-1.5 text-[13px] text-neutral-500">
                               <IconeAtividade className="h-3 w-3 shrink-0" />
-                              {diasNaFase(lead.entrou_nivel_em)}d nesta fase
+                              {rotuloDias(lead.entrou_nivel_em, diasNaFase(lead.entrou_nivel_em))}d nesta fase
                             </p>
                           )}
                           {lead.responsavel_id && nomePorUsuario.get(lead.responsavel_id) && (
@@ -1278,7 +1287,7 @@ export function KanbanBoard({
                               }`}
                             >
                               <IconeAtividade className="h-3 w-3 shrink-0" />
-                              {diasParado === 0 ? "Hoje" : `${diasParado}d`}
+                              {rotuloDias(lead.ultima_atividade_em, diasParado) === 0 ? "Hoje" : `${rotuloDias(lead.ultima_atividade_em, diasParado)}d`}
                             </span>
                             {mostrarValor && lead.valor_venda != null && (
                               <span className="inline-block rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-medium text-green-700">
