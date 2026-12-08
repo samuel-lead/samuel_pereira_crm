@@ -56,7 +56,7 @@ export function FiltroCorretorPainel({
         </div>
       )}
       {gerentes.length > 0 && (
-        <div className="min-w-[44%] flex-1 sm:w-36 sm:min-w-0 sm:flex-none">
+        <div className="min-w-[44%] flex-1 sm:w-40 sm:min-w-0 sm:flex-none">
           <MenuSelect
             compacto
             titulo="Gerente"
