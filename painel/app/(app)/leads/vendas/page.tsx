@@ -1,3 +1,4 @@
+import { AlturaBarraFixa } from "@/components/altura-barra-fixa";
 import Link from "next/link";
 import { createClient, usuarioAutenticado } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/page-header";
@@ -254,7 +255,8 @@ export default async function VendasPage({
       <main className="px-6 py-6">
         <AbasClientes ativa="clientes" />
         {/* Fica preso no topo ao rolar, igual à Visão geral (Samuel pediu). */}
-        <div className="sticky top-0 z-10 -mx-6 mb-4 flex flex-col gap-2 bg-[#f4f5f7] px-6 py-2 md:top-[var(--page-header-altura,64px)]">
+        <div id="barra-filtros-vendas" className="sticky top-0 z-10 -mx-6 mb-4 flex flex-col gap-2 bg-[#f4f5f7] px-6 py-2 md:top-[var(--page-header-altura,64px)]">
+          <AlturaBarraFixa alvoId="barra-filtros-vendas" />
           {/* Linha 1: período. Linha 2: busca, SDR, Closer e total (Samuel, 18/11/26) —
               nada de rolar pro lado nem ficar cortado: se faltar espaço, quebra de linha. */}
           <div className="flex flex-wrap items-stretch gap-3">
@@ -372,24 +374,24 @@ export default async function VendasPage({
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white shadow-sm lg:overflow-clip">
           <table className="w-full text-left text-[13px]">
             <thead>
-              <tr className="border-b border-neutral-200 text-xs uppercase tracking-wide text-neutral-500">
-                <th className="px-2.5 py-3 font-medium">Cliente</th>
-                <th className="px-2.5 py-3 font-medium">Telefone</th>
-                <th className="px-2.5 py-3 font-medium">Origem</th>
-                <th className="px-2.5 py-3 font-medium">Produto</th>
-                <th className="px-2.5 py-3 font-medium">Valor da venda</th>
+              <tr className="text-xs uppercase tracking-wide text-neutral-500">
+                <th className="lg:sticky lg:top-[calc(var(--page-header-altura,64px)+var(--barra-filtros-altura,0px))] lg:z-[5] bg-white shadow-[inset_0_-1px_0_#e5e5e5] px-2.5 py-3 font-medium">Cliente</th>
+                <th className="lg:sticky lg:top-[calc(var(--page-header-altura,64px)+var(--barra-filtros-altura,0px))] lg:z-[5] bg-white shadow-[inset_0_-1px_0_#e5e5e5] px-2.5 py-3 font-medium">Telefone</th>
+                <th className="lg:sticky lg:top-[calc(var(--page-header-altura,64px)+var(--barra-filtros-altura,0px))] lg:z-[5] bg-white shadow-[inset_0_-1px_0_#e5e5e5] px-2.5 py-3 font-medium">Origem</th>
+                <th className="lg:sticky lg:top-[calc(var(--page-header-altura,64px)+var(--barra-filtros-altura,0px))] lg:z-[5] bg-white shadow-[inset_0_-1px_0_#e5e5e5] px-2.5 py-3 font-medium">Produto</th>
+                <th className="lg:sticky lg:top-[calc(var(--page-header-altura,64px)+var(--barra-filtros-altura,0px))] lg:z-[5] bg-white shadow-[inset_0_-1px_0_#e5e5e5] px-2.5 py-3 font-medium">Valor da venda</th>
                 {!ehImobiliario(publicoOrg) && (
-                  <th className="px-2.5 py-3 font-medium">{Receita(publicoOrg)}</th>
+                  <th className="lg:sticky lg:top-[calc(var(--page-header-altura,64px)+var(--barra-filtros-altura,0px))] lg:z-[5] bg-white shadow-[inset_0_-1px_0_#e5e5e5] px-2.5 py-3 font-medium">{Receita(publicoOrg)}</th>
                 )}
-                <th className="px-2.5 py-3 font-medium">{Sdr(publicoOrg)}</th>
+                <th className="lg:sticky lg:top-[calc(var(--page-header-altura,64px)+var(--barra-filtros-altura,0px))] lg:z-[5] bg-white shadow-[inset_0_-1px_0_#e5e5e5] px-2.5 py-3 font-medium">{Sdr(publicoOrg)}</th>
                 {!semCloser(publicoOrg) && (
-                  <th className="px-2.5 py-3 font-medium">Closer</th>
+                  <th className="lg:sticky lg:top-[calc(var(--page-header-altura,64px)+var(--barra-filtros-altura,0px))] lg:z-[5] bg-white shadow-[inset_0_-1px_0_#e5e5e5] px-2.5 py-3 font-medium">Closer</th>
                 )}
-                <th className="hidden px-2.5 py-3 font-medium xl:table-cell">Entrou em</th>
-                <th className="px-2.5 py-3 font-medium">Vendido em</th>
+                <th className="lg:sticky lg:top-[calc(var(--page-header-altura,64px)+var(--barra-filtros-altura,0px))] lg:z-[5] bg-white shadow-[inset_0_-1px_0_#e5e5e5] hidden px-2.5 py-3 font-medium xl:table-cell">Entrou em</th>
+                <th className="lg:sticky lg:top-[calc(var(--page-header-altura,64px)+var(--barra-filtros-altura,0px))] lg:z-[5] bg-white shadow-[inset_0_-1px_0_#e5e5e5] px-2.5 py-3 font-medium">Vendido em</th>
               </tr>
             </thead>
             <tbody>
