@@ -225,7 +225,6 @@ const SECOES = [
   { id: "clientes-ltv", titulo: "Clientes e LTV" },
   { id: "vendedores", titulo: "Vendedores" },
   { id: "o-que-fazer", titulo: "O que fazer agora" },
-  { id: "como-foi-feito", titulo: "Como esses números foram feitos" },
 ];
 
 // Faixa escura com número grande: cada bloco do relatório tem que saltar aos
@@ -1316,12 +1315,9 @@ export function RelatorioHistorico({
 
         {acoes && <OQueFazerAgora a={acoes} l={ltv} receitaTotal={r.receitaTotal ?? 0} />}
 
-        <section>
-        <Titulo numero={8} id="como-foi-feito">
-          Como esses números foram feitos
-        </Titulo>
-        <Cartao>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-neutral-600">
+        {/* Notas de rodapé (Samuel, 10/12/26): sem título nem número, só um rodapé discreto. */}
+        <footer className="border-t border-neutral-200 pt-4">
+          <ul className="list-disc space-y-1 pl-5 text-xs text-neutral-500">
             <li>
               Fonte: planilha de pedidos comerciais fechados. {num(r.pedidosTotal)} pedidos com valor, somando{" "}
               {brl(r.receitaTotal)}. {num(r.zerados)} pedidos sem valor (troca, bonificação, cancelado) ficam de fora.
@@ -1344,8 +1340,7 @@ export function RelatorioHistorico({
               marketing e com o time comercial.
             </li>
           </ul>
-        </Cartao>
-        </section>
+        </footer>
       </main>
   );
 }
