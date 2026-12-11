@@ -921,6 +921,19 @@ export function RelatorioHistorico({
   );
   const maiorAno = Math.max(1, ...h.anual.map((a) => a.receita));
   const mesesAnoCorrente = h.mensal.filter((m) => m.mes.startsWith(`${r.ytdAno}-`));
+  // Semestres (Samuel, 11/12/26): 1º = jan–jun, 2º = jul–dez, somados dos meses já calculados no banco.
+  const somaSem = (ano: number, sem: 1 | 2) => {
+    const ms = h.mensal.filter((m) => {
+      const mm = Number(m.mes.slice(5));
+      return m.mes.startsWith(`${ano}-`) && (sem === 1 ? mm <= 6 : mm >= 7);
+    });
+    return {
+      receita: ms.reduce((t, m) => t + m.receita, 0),
+      pedidos: ms.reduce((t, m) => t + m.pedidos, 0),
+      incompleto: !!mesEmAndamento && ms.some((m) => m.mes === mesEmAndamento),
+    };
+  };
+  const semestres = anos.map((ano) => ({ ano, s1: somaSem(ano, 1), s2: somaSem(ano, 2) }));
   const totalCanais = h.canais.reduce((s, c) => s + c.receita, 0) || 1;
   const totalFaixas = h.faixas.reduce((s, f) => s + f.receita, 0) || 1;
   const pedidosFaixas = h.faixas.reduce((s, f) => s + f.pedidos, 0) || 1;
@@ -1060,6 +1073,69 @@ export function RelatorioHistorico({
                       </td>
                       <td className="py-2 pr-3 text-right tabular-nums">{num(a.pedidos)}</td>
                       <td className="py-2 text-right tabular-nums">{brl(a.ticketMedio)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </Cartao>
+          <Cartao className="mt-4 overflow-x-auto">
+            <h3 className="mb-1 text-sm font-semibold text-neutral-800">Por semestre</h3>
+            <p className="mb-3 text-xs text-neutral-500">
+              1º semestre = janeiro a junho; 2º semestre = julho a dezembro. Cada semestre é comparado com o mesmo
+              semestre do ano anterior.
+            </p>
+            <table className="w-full min-w-[640px] text-sm">
+              <thead>
+                <tr className="text-left text-xs uppercase tracking-wide text-neutral-500">
+                  <th className="py-2 pr-3">Ano</th>
+                  <th className="py-2 pr-3 text-right">1º semestre</th>
+                  <th className="py-2 pr-3 text-right">Pedidos</th>
+                  <th className="py-2 pr-3 text-right">vs ano anterior</th>
+                  <th className="py-2 pr-3 text-right">2º semestre</th>
+                  <th className="py-2 pr-3 text-right">Pedidos</th>
+                  <th className="py-2 text-right">vs ano anterior</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-100">
+                {semestres.map((x, idx) => {
+                  const ant = idx > 0 ? semestres[idx - 1] : null;
+                  const atual = x.ano === r.ytdAno;
+                  return (
+                    <tr key={x.ano} className={atual ? "bg-blue-50/60" : ""}>
+                      <td className="py-2 pr-3 font-semibold text-neutral-800">{x.ano}</td>
+                      <td className="py-2 pr-3 text-right font-semibold tabular-nums text-neutral-900">
+                        {brlCurto(x.s1.receita)}
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums text-neutral-600">{num(x.s1.pedidos)}</td>
+                      <td className="py-2 pr-3 text-right">
+                        {ant && !x.s1.incompleto ? (
+                          <Variacao valor={variacao(x.s1.receita, ant.s1.receita)} />
+                        ) : (
+                          <span className="text-xs text-neutral-400">{ant ? "em andamento" : "—"}</span>
+                        )}
+                      </td>
+                      <td className="py-2 pr-3 text-right font-semibold tabular-nums text-neutral-900">
+                        {brlCurto(x.s2.receita)}
+                        {x.s2.incompleto && (
+                          <span className="block text-[11px] font-normal text-amber-700">
+                            {nomeMesEmAndamento.toLowerCase()} em andamento
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2 pr-3 text-right tabular-nums text-neutral-600">{num(x.s2.pedidos)}</td>
+                      <td className="py-2 text-right">
+                        {ant && !x.s2.incompleto ? (
+                          <Variacao valor={variacao(x.s2.receita, ant.s2.receita)} />
+                        ) : ant ? (
+                          <>
+                            <Variacao valor={variacao(x.s2.receita, ant.s2.receita)} />
+                            <span className="block text-[11px] text-neutral-400">parcial, semestre incompleto</span>
+                          </>
+                        ) : (
+                          <span className="text-xs text-neutral-400">—</span>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}
