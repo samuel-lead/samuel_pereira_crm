@@ -887,7 +887,7 @@ function OQueFazerAgora({ a, l, receitaTotal }: { a: Acoes; l: LtvDetalhe; recei
           numero={5}
           titulo="Trabalhar com os representantes"
           passos={[
-            "Cada representante com um grupo, para a empresa conseguir falar com todos de uma vez.",
+            "Todos os representantes num único grupo, para a empresa conseguir falar com todos de uma vez.",
             "Cada representante com um sistema para cadastrar os leads de forma rápida dentro do CRM.",
           ]}
         />
