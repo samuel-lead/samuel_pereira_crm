@@ -199,7 +199,10 @@ export default async function DashboardPage({
       ? calcularSafraVendas(supabase, usuario!.org_id, periodoResolvido.inicio, periodoResolvido.fim)
       : Promise.resolve(undefined);
   // Ciclo de vendas (Samuel, 12/11/26): dias entre o lead entrar e comprar.
-  const cicloP = medir("ciclo_vendas", calcularCicloDeVendas(supabase, usuario!.org_id, periodoResolvido.inicio, periodoResolvido.fim));
+  // Inove Gôndolas (Samuel, 10/12/26): sem o ciclo de vendas na Visão geral.
+  const cicloP = ehGondolasCedo
+    ? Promise.resolve(null)
+    : medir("ciclo_vendas", calcularCicloDeVendas(supabase, usuario!.org_id, periodoResolvido.inicio, periodoResolvido.fim));
   // Samuel (13/11/26): no quadro verde da receita, separa o que veio de
   // clientes deste período do que veio de clientes de períodos anteriores.
   // Só serviço/mentoria.
@@ -782,7 +785,9 @@ export default async function DashboardPage({
                 <VendasPorProduto dados={vendasPorProduto} periodo={periodoResolvido.titulo} />
               </div>
             )}
-            <CicloDeVendasCard dados={await cicloP} periodo={periodoResolvido.titulo} />
+            {!funilGondolas(publicoOrg) && (
+              <CicloDeVendasCard dados={(await cicloP)!} periodo={periodoResolvido.titulo} />
+            )}
             {dadosTrafego && (
               <div id="leads-trafego" className="scroll-mt-4">
                 <RelatorioTrafego
