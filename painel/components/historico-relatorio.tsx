@@ -921,6 +921,18 @@ export function RelatorioHistorico({
   );
   const maiorAno = Math.max(1, ...h.anual.map((a) => a.receita));
   const mesesAnoCorrente = h.mensal.filter((m) => m.mes.startsWith(`${r.ytdAno}-`));
+
+  const totalCanais = h.canais.reduce((s, c) => s + c.receita, 0) || 1;
+  const totalFaixas = h.faixas.reduce((s, f) => s + f.receita, 0) || 1;
+  const pedidosFaixas = h.faixas.reduce((s, f) => s + f.pedidos, 0) || 1;
+  const totalVend = h.vendedores.reduce((s, v) => s + v.receita, 0) || 1;
+  const mesYtd = r.ytdMes ? MESES_LONGOS[r.ytdMes - 1] : "";
+  // Mês em andamento (Samuel, 10/12/26): se o último mês com pedido é o mês de hoje, ele
+  // ainda está incompleto — fica claro na página e fora das comparações de "ano fechado".
+  const hojeSp = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(0, 7);
+  const mesEmAndamento = r.fim && r.fim === hojeSp ? r.fim : null;
+  const nomeMesEmAndamento = mesEmAndamento ? MESES_LONGOS[Number(mesEmAndamento.slice(5)) - 1] : "";
+  const ultimoDiaPedido = detalhe && r.ytdAno === anoSel ? detalhe.resumo.ultimoDia : null;
   // Semestres (Samuel, 11/12/26): 1º = jan–jun, 2º = jul–dez, somados dos meses já calculados no banco.
   const somaSem = (ano: number, sem: 1 | 2) => {
     const ms = h.mensal.filter((m) => {
@@ -934,17 +946,6 @@ export function RelatorioHistorico({
     };
   };
   const semestres = anos.map((ano) => ({ ano, s1: somaSem(ano, 1), s2: somaSem(ano, 2) }));
-  const totalCanais = h.canais.reduce((s, c) => s + c.receita, 0) || 1;
-  const totalFaixas = h.faixas.reduce((s, f) => s + f.receita, 0) || 1;
-  const pedidosFaixas = h.faixas.reduce((s, f) => s + f.pedidos, 0) || 1;
-  const totalVend = h.vendedores.reduce((s, v) => s + v.receita, 0) || 1;
-  const mesYtd = r.ytdMes ? MESES_LONGOS[r.ytdMes - 1] : "";
-  // Mês em andamento (Samuel, 10/12/26): se o último mês com pedido é o mês de hoje, ele
-  // ainda está incompleto — fica claro na página e fora das comparações de "ano fechado".
-  const hojeSp = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(0, 7);
-  const mesEmAndamento = r.fim && r.fim === hojeSp ? r.fim : null;
-  const nomeMesEmAndamento = mesEmAndamento ? MESES_LONGOS[Number(mesEmAndamento.slice(5)) - 1] : "";
-  const ultimoDiaPedido = detalhe && r.ytdAno === anoSel ? detalhe.resumo.ultimoDia : null;
   const periodoTexto = `${r.inicio?.slice(5)}/${r.inicio?.slice(0, 4)} a ${r.fim?.slice(5)}/${r.fim?.slice(0, 4)}`;
 
   return (
