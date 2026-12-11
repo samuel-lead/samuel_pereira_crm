@@ -863,7 +863,7 @@ function OQueFazerAgora({ a, l, receitaTotal }: { a: Acoes; l: LtvDetalhe; recei
 
         <Acao
           numero={2}
-          titulo="Feedback contínuo dos leads enviados para o Elton"
+          titulo="Feedback contínuo dos leads enviados para a etapa de vendas"
           passos={[
             "Acompanhar todo lead enviado para a etapa de vendas: como está a cadência dele e o que está acontecendo com ele.",
             "Saber em que etapa o lead está e qual orçamento foi feito.",
