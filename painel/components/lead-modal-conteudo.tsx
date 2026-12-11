@@ -1,6 +1,6 @@
 "use client";
 
-import { posicaoNoFunil } from "@/lib/niveis";
+import { posicaoNoFunil, niveisVendasDaOrg } from "@/lib/niveis";
 import { useEffect, useRef, useState } from "react";
 import { RegistrarNotaForm } from "@/components/registrar-nota-form";
 import { ExcluirInteracaoButton } from "@/components/excluir-interacao-button";
@@ -387,7 +387,7 @@ export function LeadModalConteudo({
           (ORGS_VENDA_DIRETA.includes(dados.orgId) ||
             // Inove Gôndolas (sem reunião): o Elton fecha venda em qualquer
             // etapa de Vendas, inclusive "Leads para o Elton" (nível 3).
-            (funilGondolas(publicoOrg) && [3, 4, 7].includes(lead.nivel_ordem)) ||
+            (funilGondolas(publicoOrg) && niveisVendasDaOrg(publicoOrg).includes(lead.nivel_ordem)) ||
             (posicaoNoFunil(lead.nivel_ordem) >= NIVEL_REUNIAO_MARCADA &&
               lead.nivel_ordem !== NIVEL_NO_SHOW &&
               lead.nivel_ordem !== NIVEL_REAGENDAMENTO)) && (

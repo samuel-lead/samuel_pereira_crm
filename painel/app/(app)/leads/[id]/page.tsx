@@ -22,7 +22,7 @@ import { DiaFollowSelector } from "@/components/dia-follow-selector";
 import { QualificadaReuniao } from "@/components/qualificada-reuniao";
 import { AvatarUsuario } from "@/components/avatar-usuario";
 import { AvatarLead } from "@/components/avatar-lead";
-import { numerarNiveis, type NivelResumo, ordenarNiveisDoFunil, posicaoNoFunil } from "@/lib/niveis";
+import { numerarNiveis, type NivelResumo, ordenarNiveisDoFunil, posicaoNoFunil, niveisVendasDaOrg } from "@/lib/niveis";
 import type { PropostaConsorcio } from "@/lib/proposta-consorcio";
 import { idsDaEquipeDoGerente } from "@/lib/equipes/gerente";
 import {
@@ -578,7 +578,7 @@ export default async function EditarLeadPage({
             (ORGS_VENDA_DIRETA.includes(usuarioAtual?.org_id ?? "") ||
               // Inove Gôndolas (sem reunião): o Elton fecha venda em qualquer
               // etapa de Vendas, inclusive "Leads para o Elton" (nível 3).
-              (funilGondolas(publicoOrg) && [3, 4, 7].includes(leadTipado.nivel_ordem)) ||
+              (funilGondolas(publicoOrg) && niveisVendasDaOrg(publicoOrg).includes(leadTipado.nivel_ordem)) ||
               (posicaoNoFunil(leadTipado.nivel_ordem) >= NIVEL_REUNIAO_MARCADA &&
                 leadTipado.nivel_ordem !== NIVEL_NO_SHOW &&
                 leadTipado.nivel_ordem !== NIVEL_REAGENDAMENTO)) && (
