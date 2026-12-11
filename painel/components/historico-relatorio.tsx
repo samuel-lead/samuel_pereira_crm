@@ -873,7 +873,7 @@ function OQueFazerAgora({ a, l, receitaTotal }: { a: Acoes; l: LtvDetalhe; recei
 
         <Acao
           numero={3}
-          titulo="Analisar a contratação de uma ferramenta para a equipe de pré-vendas"
+          titulo="Analisar a contratação do discador para a equipe de pré-vendas"
           passos={["Objetivo: conseguir agendar e enviar mais leads para o Elton."]}
         />
 
