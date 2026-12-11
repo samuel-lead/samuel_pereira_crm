@@ -6,6 +6,7 @@ import { ProximosContatosLista } from "@/components/proximos-contatos-lista";
 import { FiltrosLeads } from "@/components/filtros-leads";
 import { BuscaLeads } from "@/components/busca-leads";
 import { MetaReceitaWidget } from "@/components/meta-receita-widget";
+import { MinhaMetaVgv } from "@/components/minha-meta-vgv";
 import { BaseDropzone } from "@/components/base-dropzone";
 import { MetricasColapsaveis } from "@/components/metricas-colapsaveis";
 import { FiltrosColapsaveis } from "@/components/filtros-colapsaveis";
@@ -19,6 +20,8 @@ import { diasUteisDesde, inicioDoDia, UM_DIA_MS } from "@/lib/datas";
 import { RepescagemFutura, ehImobiliario, funilGondolas } from "@/lib/terminologia";
 import {
   buscarMetaReceitaMes,
+  buscarMinhaMetaVgv,
+  calcularMeuVgv,
   buscarUltimaVenda,
   calcularReceitaOrg,
   calcularFaturamentoOrg,
@@ -221,11 +224,21 @@ export default async function VendasPage({
   // depois, sequencial — mais uma ida-e-volta inteira só pra isso, sem
   // motivo, já que não depende de nada das outras consultas aqui). Menos
   // uma "onda" de rede por navegação nessa página.
+  // Meta pessoal de VGV (Samuel, 11/12/26): só no imobiliário; corre junto com o resto.
+  const minhaMetaVgvP =
+    user && ehImobiliario(publicoOrg)
+      ? Promise.all([
+          buscarMinhaMetaVgv(supabase, user.id, inicioMes.getUTCFullYear(), inicioMes.getUTCMonth() + 1),
+          calcularMeuVgv(supabase, user.id, inicioMes, amanha),
+        ])
+      : Promise.resolve(null);
+
   const [
     [receitaOrgMes, metaReceita, vendasHoje, ultimaVenda, vendasMes],
     { data: reunioesMarcadasData },
     { data: todasReunioesData },
     leadsComAtividadeBase,
+    minhaMetaVgv,
   ] = await Promise.all([
       orgId
         ? Promise.all([
@@ -257,6 +270,7 @@ export default async function VendasPage({
             data: [] as { lead_id: string; status: string; agendada_para: string; qualificada: boolean }[],
           }),
       anexarUltimaAtividade(supabase, leads),
+      minhaMetaVgvP,
     ]);
 
   // Um lead pode ter mais de uma reunião "marcada" ao longo do tempo (ex.:
@@ -463,7 +477,10 @@ export default async function VendasPage({
             </div>
 
             {/* Inove Gôndolas (Samuel, 06/11/26): sem meta de receita. */}
-            {receitaOrgMes !== null && !funilGondolas(publicoOrg) && (
+            {/* Imobiliário: aqui cada corretor vê a SUA meta de VGV; a da equipe fica na Visão geral. */}
+            {minhaMetaVgv ? (
+              <MinhaMetaVgv compacta meta={minhaMetaVgv[0]} vgvAtual={minhaMetaVgv[1]} />
+            ) : receitaOrgMes !== null && !funilGondolas(publicoOrg) && (
               <MetaReceitaWidget
                 metaReceita={metaReceita}
                 compacta

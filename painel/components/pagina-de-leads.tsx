@@ -8,6 +8,7 @@ import { ProximosContatosLista } from "@/components/proximos-contatos-lista";
 import { FiltrosLeads } from "@/components/filtros-leads";
 import { BuscaLeads } from "@/components/busca-leads";
 import { MetaReceitaWidget } from "@/components/meta-receita-widget";
+import { MinhaMetaVgv } from "@/components/minha-meta-vgv";
 import { BaseDropzone } from "@/components/base-dropzone";
 import { MetricasColapsaveis } from "@/components/metricas-colapsaveis";
 import { FiltrosColapsaveis } from "@/components/filtros-colapsaveis";
@@ -17,6 +18,8 @@ import { anexarUltimaAtividade } from "@/lib/leads/atividade";
 import { diasUteisDesde, inicioDoDia, UM_DIA_MS } from "@/lib/datas";
 import {
   buscarMetaReceitaMes,
+  buscarMinhaMetaVgv,
+  calcularMeuVgv,
   calcularReceitaOrg,
   calcularFaturamentoOrg,
   calcularVendasHoje,
@@ -429,6 +432,15 @@ export async function PaginaDeLeads({
     ? supabase.from("reunioes").select("lead_id").eq("org_id", orgId)
     : null;
 
+  // Meta pessoal de VGV (Samuel, 11/12/26): só no imobiliário; corre junto com o resto.
+  const minhaMetaVgvP =
+    user && ehImobiliario(publicoOrg)
+      ? Promise.all([
+          buscarMinhaMetaVgv(supabase, user.id, inicioMes.getUTCFullYear(), inicioMes.getUTCMonth() + 1),
+          calcularMeuVgv(supabase, user.id, inicioMes, amanha),
+        ])
+      : Promise.resolve(null);
+
   const [
     { count: leadsNovosHoje },
     { count: ligacoesHoje },
@@ -446,6 +458,7 @@ export async function PaginaDeLeads({
     { data: todasReunioesData },
     propostasIniciadasHojeResultado,
     enviadosHojeResultado,
+    minhaMetaVgv,
   ] = await Promise.all([
     consultaLeadsNovosHoje ? filtrarPorEscopo(consultaLeadsNovosHoje) : { count: null },
     consultaLigacoesHoje ? filtrarPorEscopo(consultaLigacoesHoje) : { count: null },
@@ -478,6 +491,7 @@ export async function PaginaDeLeads({
     user && orgId && funilGondolas(publicoOrg)
       ? contarEnviadosAoCloserPorUsuario(supabase, orgId, inicioHoje, amanha)
       : null,
+    minhaMetaVgvP,
   ]);
 
   const enviadosHoje = enviadosHojeResultado
@@ -774,7 +788,10 @@ export async function PaginaDeLeads({
             </div>
 
             {/* Inove Gôndolas (Samuel, 06/11/26): sem meta de receita. */}
-            {receitaOrgMes !== null && !funilGondolas(publicoOrg) && (
+            {/* Imobiliário: aqui cada corretor vê a SUA meta de VGV; a da equipe fica na Visão geral. */}
+            {minhaMetaVgv ? (
+              <MinhaMetaVgv compacta meta={minhaMetaVgv[0]} vgvAtual={minhaMetaVgv[1]} />
+            ) : receitaOrgMes !== null && !funilGondolas(publicoOrg) && (
               <MetaReceitaWidget
                 metaReceita={metaReceita}
                 compacta

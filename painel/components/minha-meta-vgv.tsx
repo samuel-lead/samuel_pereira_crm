@@ -21,7 +21,15 @@ function nomeDoMesAtual() {
 // Meta PESSOAL de VGV do corretor no mês (Samuel, 11/12/26): cada corretor
 // coloca a sua, separada da meta da empresa. Só aparece pra quem está logado
 // (cada um vê a própria).
-export function MinhaMetaVgv({ meta, vgvAtual }: { meta: number | null; vgvAtual: number }) {
+export function MinhaMetaVgv({
+  meta,
+  vgvAtual,
+  compacta = false,
+}: {
+  meta: number | null;
+  vgvAtual: number;
+  compacta?: boolean;
+}) {
   const [estado, acaoFormulario] = useActionState(definirMinhaMetaVgv, estadoInicial);
   const [editando, setEditando] = useState(false);
 
@@ -61,6 +69,38 @@ export function MinhaMetaVgv({ meta, vgvAtual }: { meta: number | null; vgvAtual
       {estado.erro && <p className="w-full text-xs text-red-600">{estado.erro}</p>}
     </form>
   );
+
+  // Versão pequena, pra barra de métricas de Pré-vendas e Vendas (mesmo estilo
+  // do cartão da meta da empresa).
+  if (compacta) {
+    if (meta === null || editando) {
+      return (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-neutral-200 bg-white px-3 py-2 shadow-sm">
+          <span className="text-xs font-semibold text-neutral-700">
+            🎯 Minha meta de VGV de {nomeDoMesAtual()}:
+          </span>
+          {formulario}
+        </div>
+      );
+    }
+    const faltaC = Math.max(0, meta - vgvAtual);
+    return (
+      <button
+        type="button"
+        onClick={() => setEditando(true)}
+        title="Clique pra editar a sua meta do mês"
+        className="destaque-meta shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-white px-3 py-2 pr-6 text-left shadow-sm transition hover:bg-neutral-50"
+      >
+        <p className="flex items-center gap-1 text-[11px] leading-tight text-neutral-500">
+          <span>🎯</span> Minha meta de VGV do mês
+        </p>
+        <p className="mt-0.5 text-base font-bold leading-tight text-neutral-900">{formatarMoeda(meta)}</p>
+        <p className="mt-0.5 text-[11px] font-medium leading-tight text-green-700">
+          {faltaC === 0 ? "Meta batida! 🎉" : `Vendido ${formatarMoeda(vgvAtual)} · falta ${formatarMoeda(faltaC)}`}
+        </p>
+      </button>
+    );
+  }
 
   if (meta === null || editando) {
     return (
