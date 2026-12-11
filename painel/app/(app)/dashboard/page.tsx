@@ -19,6 +19,7 @@ import { LeadsRecentes, type LeadRecente } from "@/components/leads-recentes";
 import { ProximasReunioes, type ReuniaoProxima } from "@/components/proximas-reunioes";
 import { ReunioesAtrasadas, type ReuniaoAtrasada } from "@/components/reunioes-atrasadas";
 import { MetaReceitaWidget } from "@/components/meta-receita-widget";
+import { MinhaMetaVgv } from "@/components/minha-meta-vgv";
 import { CopiarResultadoSemanaButton } from "@/components/copiar-resultado-semana-button";
 import { CopiarRelatorioButton } from "@/components/copiar-relatorio-button";
 import {
@@ -41,6 +42,8 @@ import {
   calcularNegociacoesAbertas,
   calcularSafraVendas,
   buscarMetaReceitaMes,
+  buscarMinhaMetaVgv,
+  calcularMeuVgv,
   inicioDoMes,
   diasUteisEntre,
   type Metricas,
@@ -214,6 +217,15 @@ export default async function DashboardPage({
     ? medir("receita_meses_anteriores", calcularReceitaDeMesesAnteriores(supabase, usuario!.org_id, periodoResolvido.inicio, periodoResolvido.fim))
     : Promise.resolve(undefined);
 
+  // Meta pessoal de VGV (Samuel, 11/12/26): só no imobiliário, cada corretor vê a
+  // sua. Corre junto com o resto das consultas.
+  const minhaMetaVgvP = ehImobiliario(usuario!.publico_org)
+    ? Promise.all([
+        buscarMinhaMetaVgv(supabase, usuario!.id, inicioMesAtual.getUTCFullYear(), inicioMesAtual.getUTCMonth() + 1),
+        calcularMeuVgv(supabase, usuario!.id, inicioMesAtual, amanha),
+      ])
+    : Promise.resolve(null);
+
   const [
     metricasHoje,
     metricasPeriodo,
@@ -369,6 +381,7 @@ export default async function DashboardPage({
         }),
     supabase.from("usuarios").select("id, nome"),
   ]);
+  const minhaMetaVgv = await minhaMetaVgvP;
 
   tempos["bloco_principal_pronto"] = Date.now() - tempoInicio;
   const idsLeadsAtrasados = (leadsAtrasadosData ?? []).map((l) => l.id);
@@ -635,6 +648,8 @@ export default async function DashboardPage({
             publicoOrg={publicoOrg}
           />
         )}
+
+        {minhaMetaVgv && <MinhaMetaVgv meta={minhaMetaVgv[0]} vgvAtual={minhaMetaVgv[1]} />}
 
         <div className="-mx-6 bg-[#f4f5f7] px-6 py-2 md:sticky md:top-[var(--page-header-altura,64px)] md:z-10">
           <FiltroPeriodo

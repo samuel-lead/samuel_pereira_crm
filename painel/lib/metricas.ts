@@ -975,6 +975,51 @@ export async function buscarMetaReceitaMes(
   return Number(data.meta_receita);
 }
 
+// Meta PESSOAL de VGV do corretor logado no mês (imobiliário). Cada corretor
+// define a sua; a RLS só deixa ele ver a própria (admin vê todas).
+export async function buscarMinhaMetaVgv(
+  supabase: SupabaseServerClient,
+  usuarioId: string,
+  ano: number,
+  mes: number
+): Promise<number | null> {
+  const { data } = await supabase
+    .from("metas_pessoais_vgv")
+    .select("meta_vgv")
+    .eq("usuario_id", usuarioId)
+    .eq("ano", ano)
+    .eq("mes", mes)
+    .maybeSingle();
+
+  if (!data || data.meta_vgv === null) return null;
+  return Number(data.meta_vgv);
+}
+
+// VGV vendido pelo corretor no período — mesma regra da tabela de performance
+// por corretor: a venda conta pra quem marcou a reunião que virou venda
+// (reunioes.usuario_id com resultado 'vendeu'), somando valor_venda.
+export async function calcularMeuVgv(
+  supabase: SupabaseServerClient,
+  usuarioId: string,
+  inicio: Date,
+  fim: Date
+): Promise<number> {
+  const { data } = await supabase
+    .from("reunioes")
+    .select("leads!inner(valor_venda, status, vendido_em, arquivado_em)")
+    .eq("usuario_id", usuarioId)
+    .eq("resultado", "vendeu")
+    .eq("leads.status", "vendido")
+    .is("leads.arquivado_em", null)
+    .gte("leads.vendido_em", inicio.toISOString())
+    .lt("leads.vendido_em", fim.toISOString());
+
+  return (data ?? []).reduce((soma, r) => {
+    const lead = (Array.isArray(r.leads) ? r.leads[0] : r.leads) as { valor_venda: number | null } | null;
+    return soma + Number(lead?.valor_venda ?? 0);
+  }, 0);
+}
+
 // Receita da empresa toda no período (soma de todo mundo, não só quem tá
 // logado) — usada como progresso da meta, que também é da empresa toda.
 export async function calcularReceitaOrg(

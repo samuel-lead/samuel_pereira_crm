@@ -82,3 +82,53 @@ export async function definirMetaReceita(
   revalidatePath("/dashboard");
   return { erro: null };
 }
+
+// Meta PESSOAL de VGV do corretor (imobiliário), do mês corrente. Cada um
+// define só a própria — a RLS do banco garante isso também, não só aqui.
+export async function definirMinhaMetaVgv(
+  _estadoAnterior: EstadoMeta,
+  formData: FormData
+): Promise<EstadoMeta> {
+  const supabase = await createClient();
+  const user = await usuarioDoToken(supabase);
+
+  if (!user) {
+    return { erro: "Não autenticado" };
+  }
+
+  const { data: usuario, error: erroUsuario } = await supabase
+    .from("usuarios")
+    .select("id, org_id")
+    .eq("id", user.id)
+    .single();
+
+  if (erroUsuario || !usuario) {
+    return { erro: "Usuário não encontrado" };
+  }
+
+  const valorRaw = String(formData.get("meta_vgv") ?? "").trim();
+  const valor = valorRaw ? paraNumeroBR(valorRaw) : null;
+
+  if (!valor || Number.isNaN(valor) || valor <= 0) {
+    return { erro: "Informe um valor de meta válido" };
+  }
+
+  const inicio = inicioDoMes(new Date());
+  const { error } = await supabase.from("metas_pessoais_vgv").upsert(
+    {
+      org_id: usuario.org_id,
+      usuario_id: usuario.id,
+      ano: inicio.getUTCFullYear(),
+      mes: inicio.getUTCMonth() + 1,
+      meta_vgv: valor,
+    },
+    { onConflict: "usuario_id,ano,mes" }
+  );
+
+  if (error) {
+    return { erro: traduzirErro(error.message) };
+  }
+
+  revalidatePath("/dashboard");
+  return { erro: null };
+}
