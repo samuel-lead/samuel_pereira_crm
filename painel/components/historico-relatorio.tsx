@@ -911,11 +911,18 @@ export function RelatorioHistorico({
     ...mesesAno.map((m) => Math.max(m.receita, m.receitaAnoAnterior ?? 0))
   );
   const maiorAno = Math.max(1, ...h.anual.map((a) => a.receita));
+  const mesesAnoCorrente = h.mensal.filter((m) => m.mes.startsWith(`${r.ytdAno}-`));
   const totalCanais = h.canais.reduce((s, c) => s + c.receita, 0) || 1;
   const totalFaixas = h.faixas.reduce((s, f) => s + f.receita, 0) || 1;
   const pedidosFaixas = h.faixas.reduce((s, f) => s + f.pedidos, 0) || 1;
   const totalVend = h.vendedores.reduce((s, v) => s + v.receita, 0) || 1;
   const mesYtd = r.ytdMes ? MESES_LONGOS[r.ytdMes - 1] : "";
+  // Mês em andamento (Samuel, 10/12/26): se o último mês com pedido é o mês de hoje, ele
+  // ainda está incompleto — fica claro na página e fora das comparações de "ano fechado".
+  const hojeSp = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }).slice(0, 7);
+  const mesEmAndamento = r.fim && r.fim === hojeSp ? r.fim : null;
+  const nomeMesEmAndamento = mesEmAndamento ? MESES_LONGOS[Number(mesEmAndamento.slice(5)) - 1] : "";
+  const ultimoDiaPedido = detalhe && r.ytdAno === anoSel ? detalhe.resumo.ultimoDia : null;
   const periodoTexto = `${r.inicio?.slice(5)}/${r.inicio?.slice(0, 4)} a ${r.fim?.slice(5)}/${r.fim?.slice(0, 4)}`;
 
   return (
@@ -924,12 +931,19 @@ export function RelatorioHistorico({
           Pedidos fechados da planilha comercial, de {periodoTexto}. &quot;Vendas&quot; aqui é o valor dos
           pedidos fechados no mês (coluna RECEITA da planilha), não o dinheiro que entrou no caixa.
         </p>
+        {mesEmAndamento && (
+          <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <strong>{nomeMesEmAndamento} de {mesEmAndamento.slice(0, 4)} ainda está em andamento</strong>
+            {ultimoDiaPedido ? ` (pedidos até ${diaBr(ultimoDiaPedido)})` : ""}: mostra só o que já fechou até agora,
+            por isso aparece menor que os meses completos.
+          </p>
+        )}
 
         <IndiceRelatorio anoAtual={r.ytdAno} />
 
         {/* Ano corrente até o último mês com pedido, contra os mesmos meses do ano anterior. */}
         <section>
-          <Titulo numero={1} id="ano-atual" sub={`Janeiro a ${mesYtd} de ${r.ytdAno}, comparado com o mesmo período de ${(r.ytdAno ?? 0) - 1}.`}>
+          <Titulo numero={1} id="ano-atual" sub={`Janeiro a ${mesYtd} de ${r.ytdAno}${mesEmAndamento ? " (último mês ainda em andamento)" : ""}, comparado com o mesmo período de ${(r.ytdAno ?? 0) - 1}${mesEmAndamento ? ", que está inteiro — por isso a comparação ainda não é justa" : ""}.`}>
             {r.ytdAno} até agora
           </Titulo>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -999,14 +1013,18 @@ export function RelatorioHistorico({
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {h.anual.map((a) => {
-                  const parcial = a.meses < 12;
+                  const andamento = !!mesEmAndamento && a.ano === r.ytdAno;
+                  const parcial = a.meses < 12 || andamento;
+                  const receitaMesAndamento = andamento ? (mesesAnoCorrente.find((m) => m.mes === mesEmAndamento)?.receita ?? 0) : 0;
+                  const mesesCompletos = andamento ? a.meses - 1 : a.meses;
+                  const mediaMes = mesesCompletos > 0 ? (a.receita - receitaMesAndamento) / mesesCompletos : a.receita / a.meses;
                   return (
                     <tr key={a.ano}>
                       <td className="py-2 pr-3 font-semibold text-neutral-800">
                         {a.ano}
                         {parcial && (
                           <span className="ml-1 text-xs font-normal text-neutral-500">
-                            ({a.meses} meses)
+                            {andamento ? `(${nomeMesEmAndamento.toLowerCase()} em andamento)` : `(${a.meses} meses)`}
                           </span>
                         )}
                       </td>
@@ -1020,7 +1038,10 @@ export function RelatorioHistorico({
                           </span>
                         </div>
                       </td>
-                      <td className="py-2 pr-3 text-right tabular-nums">{brlCurto(a.receita / a.meses)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">
+                        {brlCurto(mediaMes)}
+                        {andamento && <span className="block text-[11px] font-normal text-neutral-400">só meses fechados</span>}
+                      </td>
                       <td className="py-2 pr-3 text-right">
                         {parcial ? (
                           <span className="text-xs text-neutral-400">ano incompleto</span>
@@ -1075,9 +1096,17 @@ export function RelatorioHistorico({
               <tbody className="divide-y divide-neutral-100">
                 {mesesAno.map((m) => {
                   const i = Number(m.mes.slice(5)) - 1;
+                  const andamento = m.mes === mesEmAndamento;
                   return (
                     <tr key={m.mes}>
-                      <td className="py-2 pr-3 font-semibold text-neutral-800">{MESES[i]}</td>
+                      <td className="py-2 pr-3 font-semibold text-neutral-800">
+                        {MESES[i]}
+                        {andamento && (
+                          <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+                            em andamento
+                          </span>
+                        )}
+                      </td>
                       <td className="py-2 pr-3">
                         <div className="space-y-1">
                           <div className="flex items-center gap-3">
@@ -1101,10 +1130,18 @@ export function RelatorioHistorico({
                         </div>
                       </td>
                       <td className="py-2 pr-3 text-right">
-                        <Variacao valor={variacao(m.receita, m.receitaAnoAnterior)} />
+                        {andamento ? (
+                          <span className="text-xs text-neutral-400">mês incompleto</span>
+                        ) : (
+                          <Variacao valor={variacao(m.receita, m.receitaAnoAnterior)} />
+                        )}
                       </td>
                       <td className="py-2 pr-3 text-right">
-                        <Variacao valor={variacao(m.receita, m.receitaMesAnterior)} />
+                        {andamento ? (
+                          <span className="text-xs text-neutral-400">mês incompleto</span>
+                        ) : (
+                          <Variacao valor={variacao(m.receita, m.receitaMesAnterior)} />
+                        )}
                       </td>
                       <td className="py-2 pr-3 text-right tabular-nums">{num(m.pedidos)}</td>
                       <td className="py-2 pr-3 text-right tabular-nums">{brl(m.ticket)}</td>
