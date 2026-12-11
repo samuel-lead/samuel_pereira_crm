@@ -734,7 +734,7 @@ function Acao({
 }: {
   numero: number;
   titulo: string;
-  porque: React.ReactNode;
+  porque?: React.ReactNode;
   passos: React.ReactNode[];
   children?: React.ReactNode;
 }) {
@@ -746,10 +746,12 @@ function Acao({
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-bold text-neutral-900">{titulo}</h3>
-          <p className="mt-1 text-sm text-neutral-600">
-            <span className="font-semibold text-neutral-800">Por quê: </span>
-            {porque}
-          </p>
+          {porque && (
+            <p className="mt-1 text-sm text-neutral-600">
+              <span className="font-semibold text-neutral-800">Por quê: </span>
+              {porque}
+            </p>
+          )}
           <div className="mt-2 text-sm text-neutral-700">
             <span className="font-semibold text-neutral-800">O que fazer:</span>
             <ul className="mt-1 list-disc space-y-1 pl-5">
@@ -765,6 +767,19 @@ function Acao({
   );
 }
 
+function SubLista({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <div className="mt-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{titulo}</p>
+      {children}
+    </div>
+  );
+}
+
+// Reorganizado a pedido do Samuel (10/12/26): as 5 ações antigas (2ª compra, atrasados,
+// reativar, redes/revendas, maiores clientes) viraram UM tópico só — "definir ou contratar
+// alguém pra cuidar disso" — e entraram 4 tópicos novos (feedback dos leads do Elton,
+// ferramenta de pré-vendas, atendimento do tráfego, representantes).
 function OQueFazerAgora({ a, l, receitaTotal }: { a: Acoes; l: LtvDetalhe; receitaTotal: number }) {
   const r = l.resumo;
   const umaVez = l.frequencia.find((f) => f.faixa === 1);
@@ -777,109 +792,104 @@ function OQueFazerAgora({ a, l, receitaTotal }: { a: Acoes; l: LtvDetalhe; recei
       <Titulo
         numero={7}
         id="o-que-fazer"
-        sub={`Sugestões tiradas do histórico até ${mesAno(a.fim)}. As listas mostram com quem falar primeiro. São prioridades, não garantia de venda.`}
+        sub={`Prioridades tiradas do histórico até ${mesAno(a.fim)}. As listas mostram com quem falar primeiro. São prioridades, não garantia de venda.`}
       >
         O que fazer agora
       </Titulo>
       <div className="space-y-4">
         <Acao
           numero={1}
-          titulo="Garantir a 2ª compra de quem comprou pela primeira vez"
+          titulo="Definir alguém (ou contratar) para cuidar dos clientes que já compram"
           porque={
             <>
               {pct(pctUmaVez)} dos clientes compram uma vez só e nunca voltam. Quem volta vale{" "}
-              {vezes ? `${num(vezes, 1)}x mais` : "bem mais"} ({brl(r.ltvRecorrente)} contra {brl(r.ltvUmaVez)}), e
-              metade dos que voltam faz a 2ª compra em até {meses(r.ateSegundaMediana)}. Hoje são{" "}
-              <strong>{num(a.segunda.total)} clientes</strong> que compraram pela 1ª vez nos últimos 6 meses — estão
-              na janela.
+              {vezes ? `${num(vezes, 1)}x mais` : "bem mais"} ({brl(r.ltvRecorrente)} contra {brl(r.ltvUmaVez)}). Essa
+              pessoa fica responsável por estes cinco pontos:
             </>
           }
           passos={[
-            "Ligar uns 30 dias depois da entrega: perguntar se ficou tudo certo, pedir foto da loja montada.",
-            "Entre 60 e 90 dias: oferecer o complemento (mais módulos, ganchos, acessórios, outra seção da loja).",
-            "Colocar isso como rotina fixa de pós-venda no CRM, com data marcada pra cada cliente novo.",
+            <>
+              <strong>Garantir a 2ª compra de quem comprou pela primeira vez.</strong> Hoje são{" "}
+              {num(a.segunda.total)} clientes que compraram pela 1ª vez nos últimos 6 meses. Ligar uns 30 dias depois
+              da entrega e, entre 60 e 90 dias, oferecer o complemento. Deixar isso como rotina fixa de pós-venda no CRM.
+            </>,
+            <>
+              <strong>Ligar pra quem passou do tempo normal de comprar.</strong> {num(a.atrasados.total)} clientes já
+              passaram 1,5x do intervalo de sempre sem pedido (já compraram {brlCurto(a.atrasados.receita)}). Perguntar
+              de expansão, reforma ou loja nova e anotar o motivo de quem foi pra concorrente.
+            </>,
+            <>
+              <strong>Reativar quem já comprou mais de uma vez e parou.</strong> {num(a.reativar.total)} clientes estão
+              sem pedido há mais de 1 ano (já compraram {brlCurto(a.reativar.receita)}). Começar pelos 30 maiores, com
+              ligação do vendedor, e registrar por que pararam.
+            </>,
+            canaisCaindo.length > 0 ? (
+              <>
+                <strong>Focar nas redes e revendas que estão comprando menos.</strong> Nos últimos 12 meses, contra os
+                12 anteriores:{" "}
+                {canaisCaindo.map((c, i) => (
+                  <span key={c.conta}>
+                    {i > 0 && (i === canaisCaindo.length - 1 ? " e " : ", ")}
+                    {c.conta} {brlCurto(c.receita12m)} contra {brlCurto(c.receita12mAnterior)} (
+                    <Variacao valor={variacao(c.receita12m, c.receita12mAnterior)} />)
+                  </span>
+                ))}
+                . Juntas, já foram {pct(a.canais.reduce((sum, c) => sum + c.receita, 0) / (receitaTotal || 1))} de tudo
+                que a empresa vendeu. Conversar com quem decide em cada uma e sair com um plano de pedidos.
+              </>
+            ) : (
+              <>
+                <strong>Acompanhar as redes e revendas.</strong> Nenhuma está comprando menos que nos 12 meses
+                anteriores. Manter a conversa com quem decide em cada uma.
+              </>
+            ),
+            <>
+              <strong>Cuidar de perto dos maiores clientes.</strong> Os 10% maiores clientes diretos fazem{" "}
+              {pct(a.concentracao.pctTop10Diretos)} das vendas, e só a {a.concentracao.maiorConta} já foi{" "}
+              {pct(a.concentracao.pctMaiorConta)} de tudo. Cada um dos 40 maiores com um vendedor responsável e contato
+              pelo menos uma vez por mês.
+            </>,
           ]}
         >
-          <ListaClientes itens={a.segunda.lista} total={a.segunda.total} />
+          <SubLista titulo="Quem comprou pela 1ª vez nos últimos 6 meses">
+            <ListaClientes itens={a.segunda.lista} total={a.segunda.total} />
+          </SubLista>
+          <SubLista titulo="Passaram do tempo normal de comprar">
+            <ListaClientes itens={a.atrasados.lista} total={a.atrasados.total} comIntervalo />
+          </SubLista>
+          <SubLista titulo="Compraram mais de uma vez e pararam há mais de 1 ano">
+            <ListaClientes itens={a.reativar.lista} total={a.reativar.total} comIntervalo />
+          </SubLista>
         </Acao>
 
         <Acao
           numero={2}
-          titulo="Ligar pra quem passou do tempo normal de comprar"
-          porque={
-            <>
-              <strong>{num(a.atrasados.total)} clientes</strong> que compram com frequência já passaram 1,5x do
-              intervalo de sempre e ainda não fizeram pedido. Ainda não estão perdidos, mas estão esfriando — juntos
-              já compraram {brlCurto(a.atrasados.receita)}.
-            </>
-          }
+          titulo="Feedback contínuo dos leads enviados para o Elton"
           passos={[
-            "Contato ainda esta semana, começando pelos maiores da lista.",
-            "Perguntar de expansão, reforma ou loja nova — é aí que sai pedido de gôndola.",
-            "Se tiver ido pra concorrente, anotar o motivo (preço, prazo, atendimento).",
+            "Acompanhar todo lead enviado para a etapa de vendas: como está a cadência dele e o que está acontecendo com ele.",
+            "Saber em que etapa o lead está e qual orçamento foi feito.",
+            "Conferir se o CRM está sendo atualizado a cada passo.",
           ]}
-        >
-          <ListaClientes itens={a.atrasados.lista} total={a.atrasados.total} comIntervalo />
-        </Acao>
+        />
 
         <Acao
           numero={3}
-          titulo="Reativar quem já comprou mais de uma vez e parou"
-          porque={
-            <>
-              <strong>{num(a.reativar.total)} clientes</strong> compraram 2 ou mais vezes e estão sem pedido há mais
-              de 1 ano. Juntos já compraram {brlCurto(a.reativar.receita)}. Cliente que já conhece a Inove é mais
-              fácil de trazer de volta do que um cliente novo.
-            </>
-          }
-          passos={[
-            "Começar pelos 30 maiores da lista abaixo — ligação do vendedor, não só mensagem.",
-            "Para o resto, campanha no WhatsApp com novidade ou condição pra quem voltar a comprar.",
-            "Registrar por que parou (fechou a loja, mudou de dono, foi pra concorrente). Quem não tem mais jeito sai da lista.",
-          ]}
-        >
-          <ListaClientes itens={a.reativar.lista} total={a.reativar.total} comIntervalo />
-        </Acao>
-
-        {canaisCaindo.length > 0 && (
-          <Acao
-            numero={4}
-            titulo="Conversar com as redes e revendas que estão comprando menos"
-            porque={
-              <>
-                Nos últimos 12 meses, comparando com os 12 anteriores:{" "}
-                {canaisCaindo.map((c, i) => (
-                  <span key={c.conta}>
-                    {i > 0 && (i === canaisCaindo.length - 1 ? " e " : ", ")}
-                    <strong>{c.conta}</strong> {brlCurto(c.receita12m)} contra {brlCurto(c.receita12mAnterior)} (
-                    <Variacao valor={variacao(c.receita12m, c.receita12mAnterior)} />)
-                  </span>
-                ))}
-                . Juntas, já foram {pct(a.canais.reduce((s, c) => s + c.receita, 0) / (receitaTotal || 1))} de tudo que a empresa vendeu.
-              </>
-            }
-            passos={[
-              "Marcar uma conversa com quem decide em cada uma pra entender a queda (lojas novas paradas, estoque, preço, concorrente).",
-              "Sair da conversa com um plano: próximas lojas, reformas previstas e um calendário de pedidos.",
-              "Acompanhar mês a mês aqui na página, na tabela de vendas por canal.",
-            ]}
-          />
-        )}
+          titulo="Analisar a contratação de uma ferramenta para a equipe de pré-vendas"
+          passos={["Objetivo: conseguir agendar e enviar mais leads para o Elton."]}
+        />
 
         <Acao
-          numero={canaisCaindo.length > 0 ? 5 : 4}
-          titulo="Cuidar de perto dos maiores clientes"
-          porque={
-            <>
-              Os 10% maiores clientes diretos fazem {pct(a.concentracao.pctTop10Diretos)} das vendas, e só a{" "}
-              {a.concentracao.maiorConta} já foi {pct(a.concentracao.pctMaiorConta)} de tudo. Perder um desses pesa
-              muito.
-            </>
-          }
+          numero={4}
+          titulo="Ver se alguém pode cuidar de todo o atendimento de vendas do tráfego"
+          passos={["Verificar a possibilidade de uma pessoa tomar conta de todo o atendimento de vendas que vem do tráfego."]}
+        />
+
+        <Acao
+          numero={5}
+          titulo="Trabalhar com os representantes"
           passos={[
-            "Cada um dos 40 maiores (tabela \"Maiores clientes\", mais acima) com um vendedor responsável.",
-            "Contato pelo menos uma vez por mês, mesmo sem pedido em vista.",
-            "Ficar de olho na coluna \"Parado há\": passou do tempo de sempre, liga.",
+            "Cada representante com um grupo, para a empresa conseguir falar com todos de uma vez.",
+            "Cada representante com um sistema para cadastrar os leads de forma rápida dentro do CRM.",
           ]}
         />
       </div>
