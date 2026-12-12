@@ -3,7 +3,7 @@ import { createClient, usuarioAutenticado } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/page-header";
 import { AbasClientes } from "@/components/abas-clientes";
 import { LinkLead } from "@/components/link-lead";
-import { BotaoWhatsapp } from "@/components/botao-whatsapp";
+import { BotaoWhatsapp, BotaoWhatsapp2 } from "@/components/botao-whatsapp";
 import { AvatarLead } from "@/components/avatar-lead";
 import { IndicacaoPegaToggle } from "@/components/indicacao-pega-toggle";
 import { RegistrarContatoPosVenda } from "@/components/registrar-contato-pos-venda";
@@ -17,6 +17,8 @@ type ClientePosVenda = {
   id: string;
   nome: string;
   telefone_e164: string | null;
+  telefone2_e164: string | null;
+  telefone2_nome: string | null;
   foto_url: string | null;
   vendido_em: string | null;
   responsavel_id: string | null;
@@ -99,7 +101,7 @@ export default async function PosVendaPage({
     let consulta = supabase
       .from("leads")
       .select(
-        "id, nome, telefone_e164, foto_url, vendido_em, responsavel_id, pos_venda_proximo_em, pos_venda_ultimo_contato_em, pos_venda_motivo, indicacao_pega_em"
+        "id, nome, telefone_e164, telefone2_e164, telefone2_nome, foto_url, vendido_em, responsavel_id, pos_venda_proximo_em, pos_venda_ultimo_contato_em, pos_venda_motivo, indicacao_pega_em"
       )
       .eq("status", "vendido")
       .is("arquivado_em", null);
@@ -290,6 +292,7 @@ export default async function PosVendaPage({
                           <span className="flex items-center gap-1.5 whitespace-nowrap">
                             {c.telefone_e164}
                             <BotaoWhatsapp telefone={c.telefone_e164} />
+                            {c.telefone2_e164 && <BotaoWhatsapp2 telefone={c.telefone2_e164} nome={c.telefone2_nome} />}
                           </span>
                         ) : (
                           "—"

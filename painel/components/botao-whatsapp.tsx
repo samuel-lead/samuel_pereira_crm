@@ -22,3 +22,22 @@ export function BotaoWhatsapp({ telefone }: { telefone: string }) {
     </a>
   );
 }
+
+// Botão do WhatsApp 2 do lead imobiliário (Samuel, 12/12/26): mesmo visual, mais escuro, com
+// o nome de quem é (ou "2") — só aparece quando o lead tem o segundo número.
+export function BotaoWhatsapp2({ telefone, nome }: { telefone: string; nome?: string | null }) {
+  return (
+    <a
+      href={linkWhatsApp(telefone)}
+      onClick={(e) => {
+        e.preventDefault();
+        abrirWhatsApp(telefone);
+      }}
+      title={`WhatsApp 2${nome ? ` — ${nome}` : ""}`}
+      className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-green-700 px-2.5 text-white transition hover:bg-green-800"
+    >
+      <IconeWhatsapp className="h-4 w-4" />
+      <span className="max-w-[64px] truncate text-xs font-medium">{nome || "2"}</span>
+    </a>
+  );
+}

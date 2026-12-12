@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { AbasClientes } from "@/components/abas-clientes";
 import { IndicacaoPegaToggle } from "@/components/indicacao-pega-toggle";
 import { LinkLead } from "@/components/link-lead";
-import { BotaoWhatsapp } from "@/components/botao-whatsapp";
+import { BotaoWhatsapp, BotaoWhatsapp2 } from "@/components/botao-whatsapp";
 import { AvatarLead } from "@/components/avatar-lead";
 import { IconeMoeda, IconeLapis } from "@/components/icons";
 import { FiltroPeriodo } from "@/components/filtro-periodo";
@@ -20,6 +20,8 @@ type LeadVendido = {
   id: string;
   nome: string;
   telefone_e164: string | null;
+  telefone2_e164?: string | null;
+  telefone2_nome?: string | null;
   foto_url: string | null;
   origem: string | null;
   produto: string | null;
@@ -72,7 +74,7 @@ export default async function VendasPage({
     let consulta = supabase
       .from("leads")
       .select(
-        "id, nome, telefone_e164, foto_url, origem, produto, valor_venda, receita_venda, declarado_em, vendido_em, responsavel_id, usuario_id, indicacao_pega_em"
+        "id, nome, telefone_e164, telefone2_e164, telefone2_nome, foto_url, origem, produto, valor_venda, receita_venda, declarado_em, vendido_em, responsavel_id, usuario_id, indicacao_pega_em"
       )
       .eq("status", "vendido")
       .is("arquivado_em", null);
@@ -439,6 +441,9 @@ export default async function VendasPage({
                         <span className="flex items-center gap-1.5 whitespace-nowrap">
                           {lead.telefone_e164}
                           <BotaoWhatsapp telefone={lead.telefone_e164} />
+                          {lead.telefone2_e164 && (
+                            <BotaoWhatsapp2 telefone={lead.telefone2_e164} nome={lead.telefone2_nome} />
+                          )}
                         </span>
                       ) : (
                         "—"
