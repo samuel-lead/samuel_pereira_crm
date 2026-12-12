@@ -7,13 +7,23 @@ import { registrarContatoPosVenda } from "@/lib/leads/actions";
 
 // Botão "Registrar contato" da aba Pós-venda: abre um quadrinho pra escrever o
 // que foi conversado e (opcional) marcar o dia do próximo contato.
-export function RegistrarContatoPosVenda({ leadId, nome }: { leadId: string; nome: string }) {
+export function RegistrarContatoPosVenda({
+  leadId,
+  nome,
+  varios = false,
+}: {
+  leadId: string;
+  nome: string;
+  // Imobiliário: cada registro é um contato NOVO agendado — o painel fica aberto pra registrar outro.
+  varios?: boolean;
+}) {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
   const [texto, setTexto] = useState("");
   const [proximo, setProximo] = useState("");
   const [motivo, setMotivo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
+  const [registrados, setRegistrados] = useState(0);
   const [pendente, iniciar] = useTransition();
   // Painel desenhado por cima de tudo (fora da tabela, que corta o que passa da borda) e posicionado
   // pela medida da tela: abre embaixo do botão se couber, senão em cima (Samuel, 03/12/26 — nunca cortado).
@@ -76,7 +86,8 @@ export function RegistrarContatoPosVenda({ leadId, nome }: { leadId: string; nom
         setErro(r.erro);
         return;
       }
-      setAberto(false);
+      if (!varios) setAberto(false);
+      else setRegistrados((n) => n + 1);
       setTexto("");
       setProximo("");
       setMotivo("");
@@ -89,10 +100,13 @@ export function RegistrarContatoPosVenda({ leadId, nome }: { leadId: string; nom
       <button
         ref={botaoRef}
         type="button"
-        onClick={() => setAberto((v) => !v)}
+        onClick={() => {
+          setAberto((v) => !v);
+          setRegistrados(0);
+        }}
         className="rounded-md bg-green-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-green-700"
       >
-        Registrar contato
+        {varios ? "Agendar contato" : "Registrar contato"}
       </button>
       {aberto &&
         createPortal(
@@ -109,6 +123,11 @@ export function RegistrarContatoPosVenda({ leadId, nome }: { leadId: string; nom
           className="z-50 w-80 max-w-[calc(100vw-1rem)] space-y-3 rounded-xl border border-neutral-200 bg-white p-4 text-left shadow-xl"
         >
           <p className="text-sm font-semibold text-neutral-800">Contato de pós-venda — {nome}</p>
+          {varios && registrados > 0 && (
+            <p className="rounded-md bg-green-50 px-3 py-2 text-xs font-medium text-green-700">
+              ✓ {registrados === 1 ? "Contato agendado" : `${registrados} contatos agendados`}. Pode registrar outro, ou fechar.
+            </p>
+          )}
           <div className="space-y-1">
             <label className="text-xs font-medium text-neutral-600" htmlFor={`pv-motivo-${leadId}`}>
               Motivo do próximo contato *
@@ -164,7 +183,7 @@ export function RegistrarContatoPosVenda({ leadId, nome }: { leadId: string; nom
               onClick={() => setAberto(false)}
               className="rounded-md px-3 py-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-700"
             >
-              Cancelar
+              {varios && registrados > 0 ? "Fechar" : "Cancelar"}
             </button>
             <button
               type="button"

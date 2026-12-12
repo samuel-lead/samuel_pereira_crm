@@ -3243,15 +3243,86 @@ export async function registrarContatoPosVenda(
   });
   if (erroNota) return { erro: erroNota.message };
 
-  const { error } = await supabase
-    .from("leads")
-    .update({ pos_venda_ultimo_contato_em: agora, pos_venda_proximo_em: proximo, pos_venda_motivo: motivo })
-    .eq("id", leadId)
-    .eq("org_id", usuario.org_id);
-  if (error) return { erro: traduzirErro(error.message) };
+  if (usuario.publico_org === "imobiliario") {
+    // Imobiliário (Samuel, 12/12/26): cada contato registrado é um NOVO agendamento — não
+    // substitui os outros. O banco mantém leads.pos_venda_proximo_em = o mais próximo.
+    const { error: erroContato } = await supabase.from("pos_venda_contatos").insert({
+      org_id: usuario.org_id,
+      lead_id: leadId,
+      usuario_id: usuario.id,
+      dia: proximo,
+      motivo,
+    });
+    if (erroContato) return { erro: traduzirErro(erroContato.message) };
+    const { error: erroUltimo } = await supabase
+      .from("leads")
+      .update({ pos_venda_ultimo_contato_em: agora })
+      .eq("id", leadId)
+      .eq("org_id", usuario.org_id);
+    if (erroUltimo) return { erro: traduzirErro(erroUltimo.message) };
+  } else {
+    const { error } = await supabase
+      .from("leads")
+      .update({ pos_venda_ultimo_contato_em: agora, pos_venda_proximo_em: proximo, pos_venda_motivo: motivo })
+      .eq("id", leadId)
+      .eq("org_id", usuario.org_id);
+    if (error) return { erro: traduzirErro(error.message) };
+  }
 
   revalidatePath("/leads/vendas/pos-venda");
   revalidatePath(`/leads/${leadId}`);
+  return { erro: null };
+}
+
+// Imobiliário (Samuel, 12/12/26): marca UM contato agendado de pós-venda como feito ou o
+// cancela. Nada é apagado — o contato fica guardado com a data de quando foi feito/cancelado.
+export async function resolverContatoPosVenda(
+  contatoId: string,
+  acao: "feito" | "cancelado"
+): Promise<{ erro: string | null }> {
+  const { supabase, usuario } = await contextoUsuario();
+  if (acao !== "feito" && acao !== "cancelado") return { erro: "Ação inválida." };
+
+  const { data: contato } = await supabase
+    .from("pos_venda_contatos")
+    .select("id, lead_id, motivo, feito_em, cancelado_em")
+    .eq("id", contatoId)
+    .eq("org_id", usuario.org_id)
+    .maybeSingle();
+  if (!contato) return { erro: "Contato não encontrado." };
+  if (contato.feito_em || contato.cancelado_em) return { erro: null };
+
+  const erroPermissao = await garantirPodeEditar(supabase, usuario, contato.lead_id);
+  if (erroPermissao) return { erro: erroPermissao };
+
+  const agora = new Date().toISOString();
+  const { error } = await supabase
+    .from("pos_venda_contatos")
+    .update(acao === "feito" ? { feito_em: agora } : { cancelado_em: agora })
+    .eq("id", contatoId)
+    .eq("org_id", usuario.org_id);
+  if (error) return { erro: traduzirErro(error.message) };
+
+  if (acao === "feito") {
+    await supabase
+      .from("leads")
+      .update({ pos_venda_ultimo_contato_em: agora })
+      .eq("id", contato.lead_id)
+      .eq("org_id", usuario.org_id);
+    await supabase.from("interacoes").insert({
+      org_id: usuario.org_id,
+      usuario_id: usuario.id,
+      lead_id: contato.lead_id,
+      tipo: "nota",
+      canal: "manual",
+      conteudo: `Pós-venda: contato feito — ${contato.motivo}`,
+      ocorreu_em: agora,
+      origem: "declarado",
+    });
+  }
+
+  revalidatePath("/leads/vendas/pos-venda");
+  revalidatePath(`/leads/${contato.lead_id}`);
   return { erro: null };
 }
 

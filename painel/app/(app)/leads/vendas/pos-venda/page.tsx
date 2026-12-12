@@ -7,6 +7,7 @@ import { BotaoWhatsapp } from "@/components/botao-whatsapp";
 import { AvatarLead } from "@/components/avatar-lead";
 import { IndicacaoPegaToggle } from "@/components/indicacao-pega-toggle";
 import { RegistrarContatoPosVenda } from "@/components/registrar-contato-pos-venda";
+import { ContatosPosVendaLista, type ContatoPosVenda } from "@/components/contatos-pos-venda-lista";
 import { FiltroPeriodo } from "@/components/filtro-periodo";
 import { resolverPeriodo } from "@/lib/periodo";
 import { aplicarBuscaLead } from "@/lib/busca-leads";
@@ -106,10 +107,31 @@ export default async function PosVendaPage({
     return consulta.order("vendido_em", { ascending: true }).order("id").range(de, ate);
   };
 
-  const [{ data: clientesData }, { data: usuariosData }] = await Promise.all([
+  // Imobiliário (Samuel, 12/12/26): o cliente pode ter VÁRIOS contatos agendados. Buscados
+  // junto com o resto (em paralelo) pra não pesar a tela.
+  const ehImobiliario = publicoOrg === "imobiliario";
+  const [{ data: clientesData }, { data: usuariosData }, { data: contatosData }] = await Promise.all([
     buscarTodas(montar),
     supabase.from("usuarios").select("id, nome").order("nome"),
+    ehImobiliario
+      ? buscarTodas<{ id: string; lead_id: string; dia: string; motivo: string }>((de, ate) =>
+          supabase
+            .from("pos_venda_contatos")
+            .select("id, lead_id, dia, motivo")
+            .is("feito_em", null)
+            .is("cancelado_em", null)
+            .order("dia")
+            .order("id")
+            .range(de, ate)
+        )
+      : Promise.resolve({ data: [] as { id: string; lead_id: string; dia: string; motivo: string }[] }),
   ]);
+  const contatosPorLead = new Map<string, ContatoPosVenda[]>();
+  for (const c of contatosData ?? []) {
+    const lista = contatosPorLead.get(c.lead_id) ?? [];
+    lista.push({ id: c.id, dia: c.dia, motivo: c.motivo });
+    contatosPorLead.set(c.lead_id, lista);
+  }
 
   const clientes = ((clientesData ?? []) as ClientePosVenda[]).filter(noPeriodo);
   const nomePorUsuario = new Map((usuariosData ?? []).map((u) => [u.id, u.nome]));
@@ -216,7 +238,7 @@ export default async function PosVendaPage({
 
         <p className="mb-3 text-xs text-neutral-500">
           Próximo contato = clientes com um dia marcado (hoje e atrasados aparecem em destaque). Sem novo contato =
-          clientes sem dia marcado.
+          clientes sem dia marcado.{ehImobiliario ? " Cada cliente pode ter vários contatos agendados — marque “Feito” quando fizer." : ""}
           {periodo
             ? " O período filtra pela data do próximo contato (em Próximo contato) e pela data da venda (em Sem novo contato)."
             : " Mostrando todos os clientes."}{" "}
@@ -231,8 +253,8 @@ export default async function PosVendaPage({
                 <th className="px-4 py-3 font-medium">Telefone</th>
                 <th className="px-4 py-3 font-medium">Vendido em</th>
                 <th className="px-4 py-3 font-medium">Último contato</th>
-                <th className="px-4 py-3 font-medium">Próximo contato</th>
-                <th className="px-4 py-3 font-medium">Motivo do contato</th>
+                <th className="px-4 py-3 font-medium">{ehImobiliario ? "Próximos contatos" : "Próximo contato"}</th>
+                {!ehImobiliario && <th className="px-4 py-3 font-medium">Motivo do contato</th>}
                 <th className="px-4 py-3 font-medium">Responsável</th>
                 {podeIndicacao && <th className="px-4 py-3 font-medium">Pegou indicação?</th>}
                 <th className="px-4 py-3 font-medium" />
@@ -241,7 +263,7 @@ export default async function PosVendaPage({
             <tbody>
               {lista.length === 0 ? (
                 <tr>
-                  <td colSpan={podeIndicacao ? 9 : 8} className="px-4 py-10 text-center text-sm text-neutral-400">
+                  <td colSpan={(podeIndicacao ? 9 : 8) - (ehImobiliario ? 1 : 0)} className="px-4 py-10 text-center text-sm text-neutral-400">
                     Nenhum cliente nessa visão
                   </td>
                 </tr>
@@ -275,8 +297,14 @@ export default async function PosVendaPage({
                       </td>
                       <td className="px-4 py-3 text-neutral-600">{formatarInstante(c.vendido_em)}</td>
                       <td className="px-4 py-3 text-neutral-600">{formatarInstante(c.pos_venda_ultimo_contato_em)}</td>
-                      <td className="px-4 py-3">
-                        {c.pos_venda_proximo_em ? (
+                      <td className={`px-4 py-3 ${ehImobiliario ? "min-w-[260px]" : ""}`}>
+                        {ehImobiliario ? (
+                          <ContatosPosVendaLista
+                            contatos={contatosPorLead.get(c.id) ?? []}
+                            hoje={hoje}
+                            podeEditar={podeRegistrar}
+                          />
+                        ) : c.pos_venda_proximo_em ? (
                           <span
                             className={`whitespace-nowrap font-medium ${
                               atrasado ? "text-red-600" : ehHoje ? "text-amber-600" : "text-neutral-700"
@@ -289,9 +317,11 @@ export default async function PosVendaPage({
                           <span className="text-neutral-400">Sem novo contato</span>
                         )}
                       </td>
-                      <td className="max-w-[260px] whitespace-pre-wrap break-words px-4 py-3 text-neutral-700" title={c.pos_venda_motivo ?? undefined}>
-                        {c.pos_venda_motivo ?? <span className="text-neutral-300">—</span>}
-                      </td>
+                      {!ehImobiliario && (
+                        <td className="max-w-[260px] whitespace-pre-wrap break-words px-4 py-3 text-neutral-700" title={c.pos_venda_motivo ?? undefined}>
+                          {c.pos_venda_motivo ?? <span className="text-neutral-300">—</span>}
+                        </td>
+                      )}
                       <td className="px-4 py-3 text-neutral-600">
                         {c.responsavel_id ? nomePorUsuario.get(c.responsavel_id) ?? "—" : "—"}
                       </td>
@@ -301,7 +331,7 @@ export default async function PosVendaPage({
                         </td>
                       )}
                       <td className="px-4 py-3 text-right">
-                        {podeRegistrar && <RegistrarContatoPosVenda leadId={c.id} nome={c.nome} />}
+                        {podeRegistrar && <RegistrarContatoPosVenda leadId={c.id} nome={c.nome} varios={ehImobiliario} />}
                       </td>
                     </tr>
                   );
