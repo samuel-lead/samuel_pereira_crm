@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { EstadoFormulario } from "@/lib/imoveis/actions";
 import { MenuSelect } from "@/components/menu-select";
+import { GaleriaFotosImovel } from "@/components/galeria-fotos-imovel";
 
 const campoClasse =
   "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500";
@@ -46,6 +47,9 @@ export function ImovelForm({
   const [estado, acaoFormulario, pendente] = useActionState(acao, estadoInicial);
   const [salvo, setSalvo] = useState(false);
   const enviandoRef = useRef(false);
+  // Cadastro novo: o id do imóvel nasce aqui, pra as fotos já subirem na pasta certa.
+  const [novoImovelId] = useState(() => crypto.randomUUID());
+  const [enviandoFotos, setEnviandoFotos] = useState(false);
 
   useEffect(() => {
     if (pendente) {
@@ -336,6 +340,10 @@ export function ImovelForm({
         </div>
       </fieldset>
 
+      {!imovel && (
+        <GaleriaFotosImovel imovelId={novoImovelId} persistir={false} onEnviando={setEnviandoFotos} />
+      )}
+
       {estado.erro && (
         <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{estado.erro}</p>
       )}
@@ -343,12 +351,12 @@ export function ImovelForm({
       <div className="flex gap-3">
         <button
           type="submit"
-          disabled={pendente}
+          disabled={pendente || enviandoFotos}
           className={`flex-1 rounded-md px-3 py-2.5 text-sm font-medium text-white shadow-sm transition disabled:opacity-60 ${
             salvo ? "bg-green-600 hover:bg-green-600" : "bg-blue-600 hover:bg-blue-700"
           }`}
         >
-          {pendente ? "Salvando..." : salvo ? "Salvo ✓" : textoBotao}
+          {pendente ? "Salvando..." : enviandoFotos ? "Enviando fotos..." : salvo ? "Salvo ✓" : textoBotao}
         </button>
         <Link
           href={cancelarHref}

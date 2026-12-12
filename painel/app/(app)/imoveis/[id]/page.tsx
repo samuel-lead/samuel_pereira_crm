@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/page-header";
 import { ImovelForm, type ImovelExistente } from "@/components/imovel-form";
 import { ArquivarImovelButton } from "@/components/arquivar-imovel-button";
-import { FotoImovelForm } from "@/components/foto-imovel-form";
+import { GaleriaFotosImovel } from "@/components/galeria-fotos-imovel";
 import { atualizarImovel } from "@/lib/imoveis/actions";
 
 export default async function ImovelPage({ params }: { params: Promise<{ id: string }> }) {
@@ -24,6 +24,14 @@ export default async function ImovelPage({ params }: { params: Promise<{ id: str
     notFound();
   }
 
+  const { data: fotos } = await supabase
+    .from("imovel_fotos")
+    .select("id, url, caminho")
+    .eq("imovel_id", id)
+    .is("removida_em", null)
+    .order("ordem")
+    .order("created_at");
+
   const acaoComId = atualizarImovel.bind(null, id);
 
   return (
@@ -32,7 +40,7 @@ export default async function ImovelPage({ params }: { params: Promise<{ id: str
 
       <main className="mx-auto max-w-lg space-y-4 bg-[#f4f5f7] px-6 py-10">
         <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-md">
-          <FotoImovelForm imovelId={id} fotoUrl={imovel.foto_url} />
+          <GaleriaFotosImovel imovelId={id} fotosIniciais={fotos ?? []} persistir />
         </div>
 
         <Link

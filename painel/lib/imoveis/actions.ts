@@ -57,6 +57,34 @@ function lerCampos(formData: FormData) {
   };
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAXIMO_FOTOS_IMOVEL = 10;
+
+export type FotoImovel = { url: string; caminho: string };
+
+// Só aceita foto que veio do nosso storage, dentro da pasta deste imóvel —
+// nada de endereço de fora entrando como "foto".
+function fotoValida(f: unknown, imovelId: string): f is FotoImovel {
+  if (!f || typeof f !== "object") return false;
+  const { url, caminho } = f as Record<string, unknown>;
+  return (
+    typeof url === "string" &&
+    typeof caminho === "string" &&
+    url.includes("/storage/v1/object/public/fotos-imoveis/") &&
+    caminho.startsWith(`galeria/${imovelId}/`)
+  );
+}
+
+function lerFotos(valor: FormDataEntryValue | null, imovelId: string): FotoImovel[] {
+  try {
+    const lista = JSON.parse(String(valor ?? "[]"));
+    if (!Array.isArray(lista)) return [];
+    return lista.filter((f) => fotoValida(f, imovelId)).slice(0, MAXIMO_FOTOS_IMOVEL);
+  } catch {
+    return [];
+  }
+}
+
 export async function criarImovel(
   _estadoAnterior: EstadoFormulario,
   formData: FormData
@@ -79,9 +107,15 @@ export async function criarImovel(
     campos.codigo = `IM${String((count ?? 0) + 1).padStart(3, "0")}`;
   }
 
+  // As fotos já foram enviadas pro storage pelo navegador (a tela gera o id do
+  // imóvel antes de salvar). Aqui só confere e registra.
+  const idDoFormulario = String(formData.get("imovel_id") ?? "");
+  const imovelId = UUID.test(idDoFormulario) ? idDoFormulario : undefined;
+  const fotos = imovelId ? lerFotos(formData.get("fotos_json"), imovelId) : [];
+
   const { data, error } = await supabase
     .from("imoveis")
-    .insert({ org_id: usuario.org_id, usuario_id: usuario.id, ...campos })
+    .insert({ ...(imovelId ? { id: imovelId } : {}), org_id: usuario.org_id, usuario_id: usuario.id, ...campos })
     .select("id")
     .single();
 
@@ -92,9 +126,20 @@ export async function criarImovel(
     return { erro: error?.message ?? "Não deu pra cadastrar o imóvel" };
   }
 
+  if (fotos.length > 0) {
+    const { error: erroFotos } = await supabase.from("imovel_fotos").insert(
+      fotos.map((f, i) => ({ org_id: usuario.org_id, imovel_id: data.id, url: f.url, caminho: f.caminho, ordem: i }))
+    );
+    if (erroFotos) {
+      // O imóvel já está salvo; só as fotos falharam. Abre o imóvel pra tentar de novo.
+      revalidatePath("/imoveis");
+      redirect(`/imoveis/${data.id}`);
+    }
+  }
+
   revalidatePath("/imoveis");
   // Fecha a tela de cadastro e volta pra lista (Samuel pediu: ao salvar, sair
-  // de "adicionar imóvel"). A foto se adiciona depois, abrindo o imóvel.
+  // de "adicionar imóvel").
   redirect("/imoveis");
 }
 
@@ -128,49 +173,76 @@ export async function atualizarImovel(
   return { erro: null };
 }
 
-export type EstadoFoto = { erro: string | null };
+export type FotoSalva = { id: string; url: string; caminho: string };
+export type ResultadoFotos = { erro: string | null; fotos?: FotoSalva[] };
 
-const TAMANHO_MAXIMO_FOTO = 4 * 1024 * 1024;
+function erroDeFoto(mensagem: string) {
+  return mensagem.includes("Máximo de 10 fotos")
+    ? "Cada imóvel pode ter no máximo 10 fotos."
+    : traduzirErro(mensagem);
+}
 
-export async function atualizarFotoImovel(
-  imovelId: string,
-  _estadoAnterior: EstadoFoto,
-  formData: FormData
-): Promise<EstadoFoto> {
+// Registra fotos que o navegador já enviou pro storage (modo "imóvel já existe").
+export async function adicionarFotosImovel(imovelId: string, fotos: FotoImovel[]): Promise<ResultadoFotos> {
+  const { supabase, usuario } = await contextoUsuario();
+  const validas = fotos.filter((f) => fotoValida(f, imovelId));
+  if (validas.length === 0) return { erro: "Nenhuma foto válida" };
+
+  const { data: ultima } = await supabase
+    .from("imovel_fotos")
+    .select("ordem")
+    .eq("imovel_id", imovelId)
+    .is("removida_em", null)
+    .order("ordem", { ascending: false })
+    .limit(1);
+  const base = (ultima?.[0]?.ordem ?? -1) + 1;
+
+  const { data, error } = await supabase
+    .from("imovel_fotos")
+    .insert(validas.map((f, i) => ({ org_id: usuario.org_id, imovel_id: imovelId, url: f.url, caminho: f.caminho, ordem: base + i })))
+    .select("id, url, caminho");
+
+  if (error) return { erro: erroDeFoto(error.message) };
+
+  revalidatePath("/imoveis");
+  revalidatePath(`/imoveis/${imovelId}`);
+  return { erro: null, fotos: data ?? [] };
+}
+
+// Não apaga: só marca como removida (o arquivo continua no storage).
+export async function removerFotoImovel(imovelId: string, fotoId: string): Promise<ResultadoFotos> {
   const { supabase } = await contextoUsuario();
-  const arquivo = formData.get("foto");
+  const { error } = await supabase
+    .from("imovel_fotos")
+    .update({ removida_em: new Date().toISOString() })
+    .eq("id", fotoId)
+    .eq("imovel_id", imovelId);
 
-  if (!(arquivo instanceof File) || arquivo.size === 0) {
-    return { erro: "Escolha uma imagem" };
-  }
+  if (error) return { erro: erroDeFoto(error.message) };
 
-  if (!arquivo.type.startsWith("image/")) {
-    return { erro: "O arquivo precisa ser uma imagem" };
-  }
+  revalidatePath("/imoveis");
+  revalidatePath(`/imoveis/${imovelId}`);
+  return { erro: null };
+}
 
-  if (arquivo.size > TAMANHO_MAXIMO_FOTO) {
-    return { erro: "Imagem muito grande (máximo 4MB)" };
-  }
+// Passa essa foto pra frente das outras (vira a capa mostrada na lista).
+export async function definirCapaImovel(imovelId: string, fotoId: string): Promise<ResultadoFotos> {
+  const { supabase } = await contextoUsuario();
+  const { data: primeira } = await supabase
+    .from("imovel_fotos")
+    .select("ordem")
+    .eq("imovel_id", imovelId)
+    .is("removida_em", null)
+    .order("ordem", { ascending: true })
+    .limit(1);
 
-  const { error: erroUpload } = await supabase.storage
-    .from("fotos-imoveis")
-    .upload(imovelId, arquivo, { upsert: true, contentType: arquivo.type });
+  const { error } = await supabase
+    .from("imovel_fotos")
+    .update({ ordem: (primeira?.[0]?.ordem ?? 0) - 1 })
+    .eq("id", fotoId)
+    .eq("imovel_id", imovelId);
 
-  if (erroUpload) {
-    return { erro: erroUpload.message };
-  }
-
-  const { data: urlData } = supabase.storage.from("fotos-imoveis").getPublicUrl(imovelId);
-  const fotoUrl = `${urlData.publicUrl}?v=${Date.now()}`;
-
-  const { error: erroUpdate } = await supabase
-    .from("imoveis")
-    .update({ foto_url: fotoUrl })
-    .eq("id", imovelId);
-
-  if (erroUpdate) {
-    return { erro: erroUpdate.message };
-  }
+  if (error) return { erro: erroDeFoto(error.message) };
 
   revalidatePath("/imoveis");
   revalidatePath(`/imoveis/${imovelId}`);
