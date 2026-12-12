@@ -120,6 +120,9 @@ export function Sidebar({
       // imobiliário até o corretor vê (cada um cria os formulários dele).
       // Bônus SDR não existe no imobiliário — vale pra admin também.
       if (item.href === "/bonus-sdr" && publicoOrg === "imobiliario") return false;
+      // Banker fora do menu de todo CRM imobiliário, por enquanto (Samuel, 12/12/26).
+      // Pra voltar: apagar essa linha (o item e a permissão "Banker" continuam cadastrados).
+      if (item.pagina === "cartas_contempladas") return false;
       // Páginas que a empresa escondeu (orgs.paginas_ocultas) — vale pra admin.
       if (paginasOcultas.includes(item.href)) return false;
       if (isAdmin) return true;
