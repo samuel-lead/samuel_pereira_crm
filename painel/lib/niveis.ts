@@ -197,7 +197,7 @@ export const ORDENS_DIAS_GONDOLAS = [11, 12];
 // "0,5" (entre 0 e 1) na posição do funil.
 export const ORDEM_QUALIFICACAO_GONDOLAS = 15;
 
-// Samuel (11/12/26): na Inove, "Contato feito" (13) fica logo depois de
+// Samuel (11/12/26): na Inove, "Em conversa" (13, antes "Contato feito") fica logo depois de
 // "Leads para o Elton" (3) — o Elton ligou ou mandou mensagem. Vale como "3,5".
 export const ORDEM_CONTATO_FEITO_GONDOLAS = 13;
 
@@ -259,7 +259,7 @@ export function colunasPreVendasDaOrg(publicoOrg: string) {
 export function colunasVendasDaOrg(publicoOrg: string) {
   // Inove Gôndolas (Samuel, 06/11/26): "Proposta enviada" (7) vem antes de
   // "Em negociação" (4).
-  // Samuel (11/12/26): "Contato feito" (13) fica ao lado de "Leads para o Elton" (3).
+  // Samuel (11/12/26): a coluna 13 ("Em conversa", antes "Contato feito") fica ao lado de "Leads para o Elton" (3).
   if (funilGondolas(publicoOrg)) return [3, ORDEM_CONTATO_FEITO_GONDOLAS, 7, 4];
   return funilConsorcio(publicoOrg) ? [4, 7] : NIVEIS_VENDAS;
 }
