@@ -31,6 +31,7 @@ import { IconeCalendario, IconeCarta, IconeReativar } from "@/components/icons";
 import { PropostaConsorcioForm } from "@/components/proposta-consorcio-form";
 import type { PropostaConsorcio } from "@/lib/proposta-consorcio";
 import { useLeadModalAtivo } from "@/components/contexto-lead-modal";
+import { SegundoWhatsappCampos } from "@/components/segundo-whatsapp-campos";
 
 // Funil de consórcio (Banker): o nível 3 é "Simulação enviada".
 const NIVEL_SIMULACAO_ENVIADA = "3";
@@ -65,6 +66,8 @@ type Lead = {
   id: string;
   nome: string;
   telefone_e164: string | null;
+  telefone2_e164?: string | null;
+  telefone2_nome?: string | null;
   email: string | null;
   documento?: string | null;
   instagram: string | null;
@@ -684,7 +687,7 @@ export function EditarLeadForm({
 
         <div className="space-y-1">
           <label className={labelClasse} htmlFor="telefone">
-            Telefone
+            {ehImobiliario(publicoOrg) ? "WhatsApp 1" : "Telefone"}
           </label>
           <input
             id="telefone"
@@ -693,6 +696,15 @@ export function EditarLeadForm({
             className={campoClasse}
           />
         </div>
+
+        {ehImobiliario(publicoOrg) && (
+          <SegundoWhatsappCampos
+            telefoneInicial={lead.telefone2_e164}
+            nomeInicial={lead.telefone2_nome}
+            classeRotulo={labelClasse}
+            classeCampo={campoClasse}
+          />
+        )}
 
         <div className="space-y-1">
           <label className={labelClasse} htmlFor="email">

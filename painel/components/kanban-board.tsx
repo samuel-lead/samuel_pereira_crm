@@ -50,6 +50,8 @@ type LeadResumo = {
   id: string;
   nome: string;
   telefone_e164: string | null;
+  telefone2_e164?: string | null;
+  telefone2_nome?: string | null;
   instagram?: string | null;
   foto_url?: string | null;
   origem: string | null;
@@ -1194,6 +1196,15 @@ export function KanbanBoard({
                               {formatarTelefone(lead.telefone_e164)}
                             </p>
                           )}
+                          {lead.telefone2_e164 && (
+                            <p className="flex items-center gap-1.5 truncate text-[13px] text-neutral-500">
+                              <IconeTelefone className="h-3 w-3 shrink-0" />
+                              {formatarTelefone(lead.telefone2_e164)}
+                              {lead.telefone2_nome && (
+                                <span className="truncate text-neutral-400">({lead.telefone2_nome})</span>
+                              )}
+                            </p>
+                          )}
                           {lead.origem && (
                             <p className="flex items-start gap-1.5 text-[13px] text-neutral-500">
                               <IconeTag className="mt-0.5 h-3 w-3 shrink-0" />
@@ -1320,6 +1331,19 @@ export function KanbanBoard({
                               >
                                 <IconeWhatsapp className="h-3.5 w-3.5" />
                                 <span className="text-xs font-medium">WhatsApp</span>
+                              </a>
+                            )}
+                            {lead.telefone2_e164 && (
+                              <a
+                                href={linkWhatsApp(lead.telefone2_e164)}
+                                onClick={(e) => aoClicarWhatsapp(e, lead.telefone2_e164!)}
+                                title={`WhatsApp 2${lead.telefone2_nome ? ` — ${lead.telefone2_nome}` : ""}`}
+                                className="flex items-center gap-1 rounded-full bg-green-600 px-2.5 py-1.5 text-white transition hover:bg-green-700"
+                              >
+                                <IconeWhatsapp className="h-3.5 w-3.5" />
+                                <span className="max-w-[72px] truncate text-xs font-medium">
+                                  {lead.telefone2_nome || "2"}
+                                </span>
                               </a>
                             )}
                             {lead.instagram && (

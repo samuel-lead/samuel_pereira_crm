@@ -555,6 +555,25 @@ async function sincronizarReuniao(
   return { erro: null };
 }
 
+// Lê o "WhatsApp 2" do formulário. Só vale pra empresa imobiliária; "enviado" diz se o campo
+// veio no formulário (campo ausente = não mexe no que já está salvo; vazio = apaga).
+function lerSegundoWhatsapp(
+  formData: FormData,
+  publicoOrg: string
+): { enviado: boolean; telefone: string | null; nome: string | null; erro?: string } {
+  if (publicoOrg !== "imobiliario" || !formData.has("telefone2")) {
+    return { enviado: false, telefone: null, nome: null };
+  }
+  const digitado = String(formData.get("telefone2") ?? "").trim();
+  const telefone = digitado ? normalizarTelefone(digitado) : null;
+  if (telefone && !telefoneValido(telefone)) {
+    return { enviado: true, telefone: null, nome: null, erro: "O WhatsApp 2 não parece um número válido (use DDD + número)." };
+  }
+  const nome = String(formData.get("telefone2_nome") ?? "").trim().slice(0, 60);
+  // Nome sem número não faz sentido: some junto.
+  return { enviado: true, telefone, nome: telefone ? nome || null : null };
+}
+
 export async function criarLead(
   _estadoAnterior: EstadoFormulario,
   formData: FormData
@@ -564,6 +583,9 @@ export async function criarLead(
   const nome = String(formData.get("nome") ?? "").trim();
   const telefoneDigitado = String(formData.get("telefone") ?? "").trim();
   const telefone = telefoneDigitado ? normalizarTelefone(telefoneDigitado) : null;
+  // WhatsApp 2 (imobiliário, Samuel 12/12/26): opcional, com o nome de quem é.
+  const segundo = lerSegundoWhatsapp(formData, usuario.publico_org);
+  if (segundo.erro) return { erro: segundo.erro };
   const instagram = String(formData.get("instagram") ?? "").trim() || null;
   const documentoNovo = String(formData.get("documento") ?? "").trim() || null;
   const origem = String(formData.get("origem") ?? "").trim() || null;
@@ -598,6 +620,7 @@ export async function criarLead(
       usuario_id: usuario.id,
       nome,
       telefone_e164: telefone,
+      ...(segundo.enviado ? { telefone2_e164: segundo.telefone, telefone2_nome: segundo.nome } : {}),
       instagram,
       documento: documentoNovo,
       origem,
@@ -1072,6 +1095,8 @@ export async function atualizarLead(
   const nome = String(formData.get("nome") ?? "").trim();
   const telefoneDigitado = String(formData.get("telefone") ?? "").trim();
   const telefone = telefoneDigitado ? normalizarTelefone(telefoneDigitado) : null;
+  const segundo = lerSegundoWhatsapp(formData, usuario.publico_org);
+  if (segundo.erro) return { erro: segundo.erro };
   const email = String(formData.get("email") ?? "").trim() || null;
   const documento = String(formData.get("documento") ?? "").trim() || null;
   const instagram = String(formData.get("instagram") ?? "").trim() || null;
@@ -1414,6 +1439,7 @@ export async function atualizarLead(
     .update({
       nome,
       telefone_e164: telefone,
+      ...(segundo.enviado ? { telefone2_e164: segundo.telefone, telefone2_nome: segundo.nome } : {}),
       email,
       documento,
       instagram,
@@ -3668,6 +3694,8 @@ export type DetalhesLead = {
     id: string;
     nome: string;
     telefone_e164: string | null;
+    telefone2_e164: string | null;
+    telefone2_nome: string | null;
     email: string | null;
     documento: string | null;
     instagram: string | null;
@@ -3829,7 +3857,7 @@ export async function buscarDetalhesDoLead(
     supabase
       .from("leads")
       .select(
-        "id, nome, telefone_e164, email, documento, instagram, foto_url, origem, quem_indicou, indicacao_pega_em, produto, nivel_ordem, criterio_problema, criterio_urgencia, criterio_capacidade, status, valor_venda, receita_venda, vendido_em, declarado_em, responsavel_id, usuario_id, oportunidade_futura, motivo_base, motivo_base_detalhe, motivo_repescagem_futura, proposta_valor, proposta_enviada_em, proposta_observacao, proximo_follow_em, dia_follow, arquivado_em, imovel_id, unidade_id, imovel_captacao, venda_comissao_tipo, venda_comissao_valor, proposta_consorcio, sdr_abordagem_id, funil, qualificacao_formulario, respostas_formulario, anuncio_info, atendimento_rapido, primeiro_contato_em"
+        "id, nome, telefone_e164, telefone2_e164, telefone2_nome, email, documento, instagram, foto_url, origem, quem_indicou, indicacao_pega_em, produto, nivel_ordem, criterio_problema, criterio_urgencia, criterio_capacidade, status, valor_venda, receita_venda, vendido_em, declarado_em, responsavel_id, usuario_id, oportunidade_futura, motivo_base, motivo_base_detalhe, motivo_repescagem_futura, proposta_valor, proposta_enviada_em, proposta_observacao, proximo_follow_em, dia_follow, arquivado_em, imovel_id, unidade_id, imovel_captacao, venda_comissao_tipo, venda_comissao_valor, proposta_consorcio, sdr_abordagem_id, funil, qualificacao_formulario, respostas_formulario, anuncio_info, atendimento_rapido, primeiro_contato_em"
       )
       .eq("id", leadId)
       .single(),

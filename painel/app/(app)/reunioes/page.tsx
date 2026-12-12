@@ -61,6 +61,8 @@ type LeadResumo = {
   id: string;
   nome: string;
   telefone_e164: string | null;
+  telefone2_e164?: string | null;
+  telefone2_nome?: string | null;
   instagram: string | null;
   origem: string | null;
   nivel_ordem: number;
@@ -120,7 +122,7 @@ export default async function VendasPage({
     let consulta = supabase
       .from("leads")
       .select(
-        "id, nome, telefone_e164, instagram, foto_url, origem, nivel_ordem, declarado_em, entrou_nivel_em, status, responsavel_id, sdr_abordagem_id, usuario_id, oportunidade_futura, reativado_da_base_em, reativado_origem, farming_origem, funil, valor_venda, proposta_valor, proximo_follow_em, qualificacao_formulario, atendimento_rapido, primeiro_contato_em, anuncio_info, isca_respostas(nivel_qualificacao), imovel:imoveis(titulo, foto_url)"
+        "id, nome, telefone_e164, telefone2_e164, telefone2_nome, instagram, foto_url, origem, nivel_ordem, declarado_em, entrou_nivel_em, status, responsavel_id, sdr_abordagem_id, usuario_id, oportunidade_futura, reativado_da_base_em, reativado_origem, farming_origem, funil, valor_venda, proposta_valor, proximo_follow_em, qualificacao_formulario, atendimento_rapido, primeiro_contato_em, anuncio_info, isca_respostas(nivel_qualificacao), imovel:imoveis(titulo, foto_url)"
       )
       .is("arquivado_em", null)
       .neq("status", "vendido")

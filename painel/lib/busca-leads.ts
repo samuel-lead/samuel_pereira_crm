@@ -32,6 +32,7 @@ export function aplicarBuscaLead<T extends { or: (filtros: string) => any }>(
   const digitos = termo.replace(/\D/g, "");
   if (digitos.length >= 3) {
     filtros.push(`telefone_e164.ilike.%${digitos}%`);
+    filtros.push(`telefone2_e164.ilike.%${digitos}%`);
     filtros.push(`documento_busca.ilike.%${digitos}%`);
   }
 

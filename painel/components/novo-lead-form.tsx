@@ -7,6 +7,7 @@ import { OrigemSelect } from "@/components/origem-select";
 import { ResponsavelSelect } from "@/components/responsavel-select";
 import { ImovelSelect } from "@/components/imovel-select";
 import { IconePessoaMais } from "@/components/icons";
+import { SegundoWhatsappCampos } from "@/components/segundo-whatsapp-campos";
 
 const estadoInicial: EstadoFormulario = { erro: null };
 
@@ -76,7 +77,7 @@ export function NovoLeadForm({
             className="text-sm font-medium text-neutral-700"
             htmlFor="telefone"
           >
-            Telefone
+            {imoveis ? "WhatsApp 1" : "Telefone"}
           </label>
           <input
             id="telefone"
@@ -85,6 +86,14 @@ export function NovoLeadForm({
             className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
           />
         </div>
+
+        {/* Só imobiliário: o lead pode ter um 2º WhatsApp (casal), com o nome de quem é. */}
+        {imoveis && (
+          <SegundoWhatsappCampos
+            classeRotulo="text-sm font-medium text-neutral-700"
+            classeCampo="w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 outline-none transition focus:border-green-500 focus:ring-1 focus:ring-green-500"
+          />
+        )}
 
         <div className="space-y-1">
           <label
