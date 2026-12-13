@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -10,6 +10,19 @@ export default function LoginPage() {
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
+  const [trocando, setTrocando] = useState(false);
+  const senhaRef = useRef<HTMLInputElement>(null);
+
+  // Link "Abrir CRM" (tela Empresas): vem com o e-mail do cliente já preenchido.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const emailDoLink = params.get("email");
+    if (emailDoLink) {
+      setEmail(emailDoLink);
+      senhaRef.current?.focus();
+    }
+    if (params.get("trocar") === "1") setTrocando(true);
+  }, []);
 
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
@@ -87,6 +100,7 @@ export default function LoginPage() {
           </label>
           <input
             id="senha"
+            ref={senhaRef}
             type="password"
             required
             autoComplete="current-password"
@@ -96,6 +110,13 @@ export default function LoginPage() {
             className="campo-login w-full rounded-lg border border-[#a3a3a3] bg-[#ffffff] px-3 py-3 text-base font-medium text-[#0a0a0a] outline-none transition placeholder:font-normal placeholder:text-[#737373] focus:border-blue-600 focus:ring-2 focus:ring-blue-500/40"
           />
         </div>
+
+        {trocando && (
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            Você pode já estar logado no seu CRM neste navegador. Ao entrar aqui, essa sessão é trocada pela deste cliente —
+            depois, para voltar ao seu, é só entrar de novo com o seu e-mail.
+          </p>
+        )}
 
         {erro && <p className="text-sm text-red-600">{erro}</p>}
 

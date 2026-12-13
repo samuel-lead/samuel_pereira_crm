@@ -144,7 +144,9 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (user && isLoginPage) {
+  // "Abrir CRM" da tela Empresas (dono): abre o login do cliente mesmo com o dono já logado.
+  // A sessão só é trocada quando ele de fato entra com outro e-mail.
+  if (user && isLoginPage && request.nextUrl.searchParams.get("trocar") !== "1") {
     const url = request.nextUrl.clone();
     url.pathname = "/leads";
     return NextResponse.redirect(url);

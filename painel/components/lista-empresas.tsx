@@ -355,6 +355,17 @@ export function ListaEmpresas({ empresas }: { empresas: EmpresaLinha[] }) {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
+                  {e.admin_email && (
+                    <a
+                      href={`/login?trocar=1&email=${encodeURIComponent(e.admin_email)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={`Abrir o login de ${e.nome} em uma nova aba`}
+                      className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                    >
+                      Abrir CRM ↗
+                    </a>
+                  )}
                   <CopiarLinkLoginButton />
                   <AlternarStatusOrgButton orgId={e.id} status={e.status} nome={e.nome} />
                   <Link href={`/empresas/${e.id}`} title="Abrir empresa" className="px-1 text-lg text-neutral-300 hover:text-neutral-600">
