@@ -130,7 +130,7 @@ export function ListaEmpresas({ empresas }: { empresas: EmpresaLinha[] }) {
         <Numero label="Imobiliário" value={resumo.imobiliario} />
         <Numero label="Serviço/Mentoria" value={resumo.servico} />
         <Numero label="Usuários" value={resumo.usuarios.toLocaleString("pt-BR")} />
-        <Numero label="Leads ativos" value={resumo.leads.toLocaleString("pt-BR")} />
+        <Numero label="Leads totais" value={resumo.leads.toLocaleString("pt-BR")} />
         <Numero
           label="Sem uso 7+ dias"
           value={<span className={resumo.parados > 0 ? "text-amber-600" : ""}>{resumo.parados}</span>}

@@ -175,7 +175,7 @@ export function DetalheEmpresaView({ org, usuarios }: { org: Org; usuarios: Usua
         {/* Números da empresa, em cartão único. */}
         <div className="flex flex-wrap divide-x divide-neutral-100 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-md">
           <Numero label="Pessoas" value={usuarios.length} />
-          <Numero label="Leads ativos" value={Number(org.total_leads ?? 0).toLocaleString("pt-BR")} />
+          <Numero label="Leads totais" value={Number(org.total_leads ?? 0).toLocaleString("pt-BR")} />
           <Numero
             label="Última atividade"
             value={
