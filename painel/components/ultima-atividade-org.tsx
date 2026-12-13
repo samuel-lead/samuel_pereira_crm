@@ -11,7 +11,7 @@ export function UltimaAtividadeOrg({ ultimaAtividadeEm }: { ultimaAtividadeEm: s
   const dias = diasDesde(ultimaAtividadeEm);
   const texto =
     dias === 0
-      ? "Ativo hoje"
+      ? "Última atividade: hoje"
       : dias === 1
         ? "Última atividade: ontem"
         : `Última atividade: há ${dias} dias`;

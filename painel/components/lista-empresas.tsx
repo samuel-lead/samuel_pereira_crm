@@ -277,12 +277,12 @@ export function ListaEmpresas({ empresas }: { empresas: EmpresaLinha[] }) {
               dias === null ? "bg-neutral-300" : dias <= 2 ? "bg-green-500" : dias < 7 ? "bg-amber-400" : "bg-red-500";
             const textoAtividade =
               dias === null
-                ? "Nenhuma atividade ainda"
+                ? "nenhuma ainda"
                 : dias === 0
-                  ? "Ativo hoje"
+                  ? "hoje"
                   : dias === 1
-                    ? "Ativo ontem"
-                    : `Ativo há ${dias} dias`;
+                    ? "ontem"
+                    : `há ${dias} dias`;
             const cobranca = calcularStatusCobranca(e.dia_vencimento, e.ultimo_pagamento_em);
             const corCobranca = !cobranca
               ? ""
@@ -347,7 +347,8 @@ export function ListaEmpresas({ empresas }: { empresas: EmpresaLinha[] }) {
                     </p>
                   </div>
                   <div className="flex-[1.6] px-3 py-1.5">
-                    <p className="flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-neutral-700">
+                    <p className="text-[10px] text-neutral-500">Última atividade</p>
+                    <p className="flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-neutral-900">
                       <span className={`h-2 w-2 shrink-0 rounded-full ${corAtividade}`} />
                       <span className={dias !== null && dias >= 7 ? "text-red-600" : ""}>{textoAtividade}</span>
                     </p>
