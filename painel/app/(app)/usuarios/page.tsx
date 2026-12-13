@@ -1,11 +1,7 @@
 import Link from "next/link";
 import { createClient, usuarioAutenticado } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/page-header";
-import { ExcluirUsuarioButton } from "@/components/excluir-usuario-button";
-import { AvatarUsuario } from "@/components/avatar-usuario";
-import { MinhaFuncaoSelect } from "@/components/minha-funcao-select";
-import { FuncaoUsuarioSelect } from "@/components/funcao-usuario-select";
-import { TornarAdminButton } from "@/components/tornar-admin-button";
+import { ListaUsuarios, type UsuarioLista } from "@/components/lista-usuarios";
 import { Sdr, ehImobiliario } from "@/lib/terminologia";
 
 type UsuarioLinha = {
@@ -69,6 +65,43 @@ export default async function UsuariosPage() {
     }
   }
 
+  const linhas: UsuarioLista[] = usuarios.map((u) => {
+    const ehVoce = u.id === user?.id;
+    const imob = ehImobiliario(publicoOrg);
+    const rotulo = imob
+      ? (rotuloImobiliario.get(u.id) ?? (u.papel === "admin" ? "Administrador" : "Corretor"))
+      : u.papel === "admin"
+        ? "Administrador"
+        : "Membro";
+    const modoFuncao: UsuarioLista["modoFuncao"] = imob
+      ? "nenhum"
+      : ehVoce && u.papel === "admin"
+        ? "minha"
+        : u.papel === "membro"
+          ? "seletor"
+          : u.funcao
+            ? "texto"
+            : "todas";
+    return {
+      id: u.id,
+      nome: u.nome,
+      email: u.email,
+      criadoEm: formatarData(u.criado_em),
+      papel: u.papel,
+      rotulo,
+      funcao: u.funcao,
+      funcaoTexto: u.funcao ? funcaoLabel(u.funcao, publicoOrg) : null,
+      paginasPermitidas: u.paginas_permitidas,
+      fotoUrl: u.foto_url,
+      dono: u.dono,
+      temWhatsapp: !!u.wpp_comercial_e164,
+      ehVoce,
+      modoFuncao,
+      podeAgir: (souAdmin || !ehVoce) && (!u.dono || souSuperAdmin),
+      podeEditar: souAdmin,
+    };
+  });
+
   return (
     <>
       <PageHeader
@@ -83,122 +116,17 @@ export default async function UsuariosPage() {
         }
       />
 
-      <main className="max-w-2xl px-6 py-6">
-        <p className="mb-4 text-sm text-neutral-500">
+      <main className="max-w-6xl px-6 py-6">
+        <p className="mb-4 max-w-2xl text-sm text-neutral-500">
           Todo mundo com acesso ao CRM. Quando alguém sair da empresa,
           exclua o acesso aqui — ele não consegue mais entrar.
         </p>
 
-        <div className="space-y-3">
-          {usuarios.map((usuario) => (
-            <div
-              key={usuario.id}
-              className="flex items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <AvatarUsuario nome={usuario.nome} fotoUrl={usuario.foto_url} />
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="truncate font-medium text-neutral-900">
-                      {usuario.nome}
-                    </span>
-                    {usuario.id === user?.id && (
-                      <span className="shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-medium text-blue-700">
-                        você
-                      </span>
-                    )}
-                    {usuario.dono && (
-                      <span
-                        title="Dono da empresa — só o dono da plataforma pode mexer nele"
-                        className="shrink-0 rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-medium text-violet-700"
-                      >
-                        Dono
-                      </span>
-                    )}
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                        usuario.papel === "admin"
-                          ? "bg-amber-100 text-amber-700"
-                          : "bg-sky-100 text-sky-700"
-                      }`}
-                    >
-                      {ehImobiliario(publicoOrg)
-                        ? (rotuloImobiliario.get(usuario.id) ?? (usuario.papel === "admin" ? "Administrador" : "Corretor"))
-                        : usuario.papel === "admin"
-                          ? "Administrador"
-                          : "Membro"}
-                    </span>
-                    {ehImobiliario(publicoOrg) ? null : usuario.id === user?.id &&
-                      usuario.papel === "admin" ? (
-                      <MinhaFuncaoSelect funcaoAtual={usuario.funcao} publicoOrg={publicoOrg} />
-                    ) : usuario.papel === "membro" ? (
-                      <FuncaoUsuarioSelect
-                        usuarioId={usuario.id}
-                        papelAtual={usuario.papel}
-                        paginasAtuais={usuario.paginas_permitidas}
-                        funcaoAtual={usuario.funcao}
-                        publicoOrg={publicoOrg}
-                      />
-                    ) : usuario.funcao ? (
-                      <span className="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-medium text-green-700">
-                        {funcaoLabel(usuario.funcao, publicoOrg)}
-                      </span>
-                    ) : (
-                      <span
-                        title="Admin acumula todas as funções — não precisa escolher uma"
-                        className="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-medium text-green-700"
-                      >
-                        Todas as funções
-                      </span>
-                    )}
-                  </div>
-                  <p className="truncate text-sm text-neutral-500">{usuario.email}</p>
-                  <p className="text-xs text-neutral-400">
-                    Desde {formatarData(usuario.criado_em)}
-                  </p>
-                  {!usuario.wpp_comercial_e164 && (
-                    <p className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-600">
-                      ⚠️ Sem WhatsApp cadastrado — não recebe lembretes
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {(souAdmin || usuario.id !== user?.id) && (!usuario.dono || souSuperAdmin) && (
-                <div className="flex shrink-0 flex-col items-end gap-2">
-                  {souAdmin && (
-                    <Link
-                      href={`/usuarios/${usuario.id}/editar`}
-                      className="rounded-md border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50"
-                    >
-                      Editar
-                    </Link>
-                  )}
-                  {usuario.id !== user?.id && (
-                    <>
-                      <Link
-                        href={`/usuarios/${usuario.id}/permissoes`}
-                        className="rounded-md border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50"
-                      >
-                        Permissões
-                      </Link>
-                      {usuario.papel === "membro" && (
-                        <TornarAdminButton usuarioId={usuario.id} nome={usuario.nome} />
-                      )}
-                      <ExcluirUsuarioButton
-                        usuarioId={usuario.id}
-                        nome={usuario.nome}
-                        outrosUsuarios={usuarios
-                          .filter((u) => u.id !== usuario.id)
-                          .map((u) => ({ id: u.id, nome: u.nome }))}
-                      />
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+        <ListaUsuarios
+          usuarios={linhas}
+          publicoOrg={publicoOrg}
+          imobiliario={ehImobiliario(publicoOrg)}
+        />
       </main>
     </>
   );

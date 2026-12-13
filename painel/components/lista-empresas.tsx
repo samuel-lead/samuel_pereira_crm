@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AlternarStatusOrgButton } from "@/components/alternar-status-org-button";
 import { CopiarLinkLoginButton } from "@/components/copiar-link-login-button";
 import { Numero } from "@/components/numero-resumo";
+import { Segmentos } from "@/components/segmentos-filtro";
 import { IconeBusca, IconeCasa, IconeEmpresa, IconeX } from "@/components/icons";
 import { calcularStatusCobranca } from "@/lib/cobranca";
 import { diasDesde } from "@/lib/datas";
@@ -48,39 +49,6 @@ function iniciais(nome: string) {
   if (partes.length === 0) return "?";
   if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
   return (partes[0][0] + partes[1][0]).toUpperCase();
-}
-
-// Segmento de filtro: botões lado a lado dentro de um único cartão (padrão premium do painel).
-function Segmentos<T extends string>({
-  rotulo,
-  valor,
-  opcoes,
-  onChange,
-}: {
-  rotulo: string;
-  valor: T;
-  opcoes: { valor: T; rotulo: string }[];
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div className="flex flex-col justify-center gap-1 px-3 py-2">
-      <span className="text-[10px] font-medium text-neutral-500">{rotulo}</span>
-      <div className="flex gap-0.5 rounded-lg bg-neutral-100 p-0.5">
-        {opcoes.map((o) => (
-          <button
-            key={o.valor}
-            type="button"
-            onClick={() => onChange(o.valor)}
-            className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition ${
-              valor === o.valor ? "bg-white text-neutral-900 shadow-sm" : "text-neutral-500 hover:text-neutral-800"
-            }`}
-          >
-            {o.rotulo}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 export function ListaEmpresas({ empresas }: { empresas: EmpresaLinha[] }) {
