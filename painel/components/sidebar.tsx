@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { LogoutButton } from "@/components/logout-button";
 import { AvatarUsuario } from "@/components/avatar-usuario";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { ORG_ID_SAMUEL, ORG_ID_VEEND_DANILO } from "@/lib/scripts-sdr";
+import { ORG_ID_VEEND_DANILO } from "@/lib/scripts-sdr";
 import { IconeFunil, IconeAtividade, IconeMetricas, IconeUsuarios, IconeConfig, IconeAlvo, IconeMoeda, IconeEstrela, IconeClientePagante, IconeLixeira, IconeCasa, IconeFoguete, IconeIma, IconeCalendario, IconeX } from "@/components/icons";
 
 type ItemMenu = {
@@ -47,8 +47,8 @@ const GRUPOS: { titulo: string; itens: ItemMenu[] }[] = [
       { href: "/leads", label: "Pré-vendas", Icone: IconeFunil, pagina: "funil" },
       { href: "/reunioes", label: "Vendas", Icone: IconeMoeda, pagina: "reunioes" },
       { href: "/leads/vendas", label: "Clientes", Icone: IconeClientePagante, pagina: "funil" },
-      // Farming (Samuel, 16/11/26): funil novo, só no CRM do Samuel por enquanto.
-      { href: "/farming", label: "Farming", Icone: IconeFunil, pagina: "funil", somenteOrgs: [ORG_ID_SAMUEL] },
+      // Farming (13/12/26): saiu do menu e voltou a ser coluna da Base de leads. Se precisar do funil
+      // de volta: item { href: "/farming", ..., somenteOrgs: [ORG_ID_SAMUEL] } + trocar o redirect de app/(app)/farming/page.tsx.
       { href: "/leads/base", label: "Base de leads", Icone: IconeAlvo, pagina: "funil" },
     ],
   },
