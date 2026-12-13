@@ -5,7 +5,6 @@ import Link from "next/link";
 import { AlternarStatusOrgButton } from "@/components/alternar-status-org-button";
 import { CopiarLinkLoginButton } from "@/components/copiar-link-login-button";
 import { IconeBusca, IconeCasa, IconeEmpresa, IconeX } from "@/components/icons";
-import { StatCell } from "@/components/stat-cell";
 import { calcularStatusCobranca } from "@/lib/cobranca";
 import { diasDesde } from "@/lib/datas";
 import { removerAcento } from "@/lib/texto";
@@ -48,6 +47,25 @@ function iniciais(nome: string) {
   if (partes.length === 0) return "?";
   if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
   return (partes[0][0] + partes[1][0]).toUpperCase();
+}
+
+// Número grande do resumo (mais destaque que o StatCell comum): rótulo pequeno + número em negrito.
+function Numero({
+  label,
+  value,
+  sub,
+}: {
+  label: string;
+  value: React.ReactNode;
+  sub?: string;
+}) {
+  return (
+    <div className="min-w-fit flex-1 px-4 py-2.5">
+      <p className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-neutral-500">{label}</p>
+      <p className="mt-0.5 text-2xl font-black leading-none tabular-nums text-neutral-900">{value}</p>
+      {sub && <p className="mt-1 whitespace-nowrap text-[10px] leading-none text-neutral-400">{sub}</p>}
+    </div>
+  );
 }
 
 // Segmento de filtro: botões lado a lado dentro de um único cartão (padrão premium do painel).
@@ -148,28 +166,30 @@ export function ListaEmpresas({ empresas }: { empresas: EmpresaLinha[] }) {
   }
 
   return (
-    <div className="space-y-4">
-      {/* Resumo: um cartão único com as estatísticas separadas por linhas finas. */}
-      <div className="flex flex-wrap divide-x divide-neutral-100 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
-        <StatCell label="Empresas" value={resumo.total} />
-        <StatCell label="Ativas" value={<span className="text-green-600">{resumo.ativas}</span>} />
-        <StatCell
+    <div>
+      {/* Resumo + busca + filtros ficam FIXOS no topo enquanto a lista rola (Samuel, 12/12/26). */}
+      <div className="z-20 -mx-6 space-y-3 bg-[#f4f5f7] px-6 pb-3 pt-2 md:sticky md:top-[var(--page-header-altura,64px)]">
+      {/* Resumo: um cartão único com as estatísticas separadas por linhas finas, em destaque. */}
+      <div className="flex flex-wrap divide-x divide-neutral-100 overflow-hidden rounded-xl border border-neutral-200 border-t-[3px] border-t-blue-600 bg-white shadow-md">
+        <Numero label="Empresas" value={resumo.total} />
+        <Numero label="Ativas" value={<span className="text-green-600">{resumo.ativas}</span>} />
+        <Numero
           label="Suspensas"
           value={<span className={resumo.suspensas > 0 ? "text-red-600" : ""}>{resumo.suspensas}</span>}
         />
-        <StatCell label="Imobiliário" value={resumo.imobiliario} />
-        <StatCell label="Serviço/Mentoria" value={resumo.servico} />
-        <StatCell label="Usuários" value={resumo.usuarios.toLocaleString("pt-BR")} />
-        <StatCell label="Leads ativos" value={resumo.leads.toLocaleString("pt-BR")} />
-        <StatCell
-          label="Sem uso há 14+ dias"
+        <Numero label="Imobiliário" value={resumo.imobiliario} />
+        <Numero label="Serviço/Mentoria" value={resumo.servico} />
+        <Numero label="Usuários" value={resumo.usuarios.toLocaleString("pt-BR")} />
+        <Numero label="Leads ativos" value={resumo.leads.toLocaleString("pt-BR")} />
+        <Numero
+          label="Sem uso 14+ dias"
           value={<span className={resumo.parados > 0 ? "text-amber-600" : ""}>{resumo.parados}</span>}
           sub="só empresas ativas"
         />
       </div>
 
       {/* Busca e filtros: outro cartão único. */}
-      <div className="flex flex-wrap items-stretch divide-x divide-neutral-100 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+      <div className="flex flex-wrap items-stretch divide-x divide-neutral-100 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-md">
         <div className="flex min-w-[240px] flex-1 flex-col justify-center gap-0.5 px-4 py-2">
           <label htmlFor="busca-empresa" className="text-[10px] font-medium text-neutral-500">
             Buscar cliente
@@ -252,6 +272,7 @@ export function ListaEmpresas({ empresas }: { empresas: EmpresaLinha[] }) {
           </button>
         )}
       </div>
+      </div>
 
       {visiveis.length === 0 ? (
         <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-4 py-12 text-center">
@@ -265,7 +286,7 @@ export function ListaEmpresas({ empresas }: { empresas: EmpresaLinha[] }) {
           )}
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-2.5 pt-1">
           {visiveis.map((e) => {
             const imob = e.publico === "imobiliario";
             const ativa = e.status === "ativo";
