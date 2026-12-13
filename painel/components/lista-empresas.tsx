@@ -118,7 +118,7 @@ export function ListaEmpresas({ empresas }: { empresas: EmpresaLinha[] }) {
       usuarios: empresas.reduce((s, e) => s + Number(e.total_usuarios ?? 0), 0),
       leads: empresas.reduce((s, e) => s + Number(e.total_leads ?? 0), 0),
       parados: empresas.filter(
-        (e) => e.status === "ativo" && (!e.ultima_atividade_em || diasDesde(e.ultima_atividade_em) >= 14)
+        (e) => e.status === "ativo" && (!e.ultima_atividade_em || diasDesde(e.ultima_atividade_em) >= 7)
       ).length,
     };
   }, [empresas]);
@@ -182,7 +182,7 @@ export function ListaEmpresas({ empresas }: { empresas: EmpresaLinha[] }) {
         <Numero label="Usuários" value={resumo.usuarios.toLocaleString("pt-BR")} />
         <Numero label="Leads ativos" value={resumo.leads.toLocaleString("pt-BR")} />
         <Numero
-          label="Sem uso 14+ dias"
+          label="Sem uso 7+ dias"
           value={<span className={resumo.parados > 0 ? "text-amber-600" : ""}>{resumo.parados}</span>}
           sub="só empresas ativas"
         />
@@ -292,7 +292,7 @@ export function ListaEmpresas({ empresas }: { empresas: EmpresaLinha[] }) {
             const ativa = e.status === "ativo";
             const dias = e.ultima_atividade_em ? diasDesde(e.ultima_atividade_em) : null;
             const corAtividade =
-              dias === null ? "bg-neutral-300" : dias <= 2 ? "bg-green-500" : dias < 14 ? "bg-amber-400" : "bg-red-500";
+              dias === null ? "bg-neutral-300" : dias <= 2 ? "bg-green-500" : dias < 7 ? "bg-amber-400" : "bg-red-500";
             const textoAtividade =
               dias === null
                 ? "Nenhuma atividade ainda"
@@ -367,7 +367,7 @@ export function ListaEmpresas({ empresas }: { empresas: EmpresaLinha[] }) {
                   <div className="flex-[1.6] px-3 py-1.5">
                     <p className="flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-neutral-700">
                       <span className={`h-2 w-2 shrink-0 rounded-full ${corAtividade}`} />
-                      <span className={dias !== null && dias >= 14 ? "text-red-600" : ""}>{textoAtividade}</span>
+                      <span className={dias !== null && dias >= 7 ? "text-red-600" : ""}>{textoAtividade}</span>
                     </p>
                     <p className={`mt-0.5 whitespace-nowrap text-xs ${cobranca ? corCobranca : "text-neutral-400"}`}>
                       {cobranca ? `Mensalidade: ${cobranca.rotulo}` : "Sem mensalidade"}
