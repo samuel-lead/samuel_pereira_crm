@@ -65,10 +65,10 @@ const GRUPOS: { titulo: string; itens: ItemMenu[] }[] = [
   {
     titulo: "Admin",
     itens: [
+      { href: "/configuracoes", label: "Configurações", Icone: IconeConfig, pagina: "admin" },
       { href: "/usuarios", label: "Usuários", Icone: IconeUsuarios, pagina: "admin" },
       { href: "/iscas", label: "Captura de leads", Icone: IconeIma, pagina: "admin" },
       { href: "/leads/excluidos", label: "Excluídos", Icone: IconeLixeira, pagina: "admin" },
-      { href: "/configuracoes", label: "Configurações", Icone: IconeConfig, pagina: "admin" },
     ],
   },
 ];
