@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AlternarStatusOrgButton } from "@/components/alternar-status-org-button";
 import { CopiarLinkLoginButton } from "@/components/copiar-link-login-button";
+import { Numero } from "@/components/numero-resumo";
 import { IconeBusca, IconeCasa, IconeEmpresa, IconeX } from "@/components/icons";
 import { calcularStatusCobranca } from "@/lib/cobranca";
 import { diasDesde } from "@/lib/datas";
@@ -47,25 +48,6 @@ function iniciais(nome: string) {
   if (partes.length === 0) return "?";
   if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
   return (partes[0][0] + partes[1][0]).toUpperCase();
-}
-
-// Número grande do resumo (mais destaque que o StatCell comum): rótulo pequeno + número em negrito.
-function Numero({
-  label,
-  value,
-  sub,
-}: {
-  label: string;
-  value: React.ReactNode;
-  sub?: string;
-}) {
-  return (
-    <div className="min-w-fit flex-1 px-4 py-2.5">
-      <p className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-neutral-500">{label}</p>
-      <p className="mt-0.5 text-2xl font-black leading-none tabular-nums text-neutral-900">{value}</p>
-      {sub && <p className="mt-1 whitespace-nowrap text-[10px] leading-none text-neutral-400">{sub}</p>}
-    </div>
-  );
 }
 
 // Segmento de filtro: botões lado a lado dentro de um único cartão (padrão premium do painel).

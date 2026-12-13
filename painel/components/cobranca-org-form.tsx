@@ -52,13 +52,13 @@ export function CobrancaOrgForm({
   }
 
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+    <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-neutral-800">Cobrança da mensalidade</h2>
+        <h2 className="text-base font-semibold text-neutral-900">Cobrança da mensalidade</h2>
         <StatusCobrancaBadge diaVencimento={diaVencimentoInicial} ultimoPagamentoEm={ultimoPagamentoEm} />
       </div>
 
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1 text-xs text-neutral-500">
           Dia do vencimento
           <input
@@ -68,7 +68,7 @@ export function CobrancaOrgForm({
             value={diaVencimento}
             onChange={(e) => setDiaVencimento(e.target.value)}
             placeholder="Ex.: 18"
-            className="w-24 rounded-md border border-neutral-300 px-2.5 py-1.5 text-sm text-neutral-900 outline-none focus:border-blue-400"
+            className="w-full rounded-md border border-neutral-300 px-2.5 py-1.5 text-sm text-neutral-900 outline-none focus:border-blue-400"
           />
         </label>
         <label className="flex flex-col gap-1 text-xs text-neutral-500">
@@ -80,22 +80,22 @@ export function CobrancaOrgForm({
             value={mensalidadeValor}
             onChange={(e) => setMensalidadeValor(e.target.value)}
             placeholder="Ex.: 297"
-            className="w-32 rounded-md border border-neutral-300 px-2.5 py-1.5 text-sm text-neutral-900 outline-none focus:border-blue-400"
+            className="w-full rounded-md border border-neutral-300 px-2.5 py-1.5 text-sm text-neutral-900 outline-none focus:border-blue-400"
           />
         </label>
         <button
           type="button"
           onClick={salvar}
           disabled={pendente}
-          className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50"
+          className="col-span-2 rounded-md border border-neutral-300 px-3 py-2 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50"
         >
-          Salvar
+          Salvar vencimento e valor
         </button>
         <button
           type="button"
           onClick={marcarPago}
           disabled={pendente}
-          className="rounded-md bg-green-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-green-700 disabled:opacity-50"
+          className="col-span-2 rounded-md bg-green-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700 disabled:opacity-50"
         >
           Marcar como pago hoje
         </button>
