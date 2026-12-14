@@ -7,6 +7,7 @@ import { MetasConfigForm } from "@/components/metas-config-form";
 import { BonusSdrConfigForm } from "@/components/bonus-sdr-config-form";
 import { PixelsConfigForm } from "@/components/pixels-config-form";
 import { EquipesConfig } from "@/components/equipes-config";
+import { PlantaoConfig } from "@/components/plantao-config";
 import { redirect } from "next/navigation";
 import { ehGerenteDeEquipe } from "@/lib/equipes/gerente";
 import type { BonusSdrConfig } from "@/lib/metricas";
@@ -58,7 +59,7 @@ export default async function ConfiguracoesPage() {
       souAdmin
         ? supabase
             .from("orgs")
-            .select("meta_pixel_id, google_tag_id")
+            .select("meta_pixel_id, google_tag_id, distribuicao_automatica_leads")
             .eq("id", usuario!.org_id)
             .single()
         : Promise.resolve({ data: null }),
@@ -76,7 +77,7 @@ export default async function ConfiguracoesPage() {
           .order("nome"),
         supabase
           .from("usuarios")
-          .select("id, nome, papel, equipe_id")
+          .select("id, nome, papel, equipe_id, recebe_distribuicao, super_admin")
           .eq("org_id", usuario!.org_id)
           .eq("papel", "membro")
           .order("nome"),
@@ -90,7 +91,20 @@ export default async function ConfiguracoesPage() {
   const org = orgData as {
     meta_pixel_id: string | null;
     google_tag_id: string | null;
+    distribuicao_automatica_leads: boolean | null;
   } | null;
+
+  // Plantão de leads (SAAB, 14/12/26): só empresa com o rodízio automático ligado. Entram na lista os
+  // corretores que o rodízio considera (nem admin, nem super admin, nem gerente de equipe).
+  const gerentesIds = new Set(
+    ((equipesData ?? []) as { gerente_id: string | null }[]).map((e) => e.gerente_id).filter(Boolean) as string[]
+  );
+  const corretoresPlantao = (
+    (usuariosEquipeData ?? []) as { id: string; nome: string; recebe_distribuicao: boolean; super_admin: boolean | null }[]
+  )
+    .filter((u) => !u.super_admin && !gerentesIds.has(u.id))
+    .map((u) => ({ id: u.id, nome: u.nome, recebe: u.recebe_distribuicao }));
+  const mostrarPlantao = mostrarEquipes && org?.distribuicao_automatica_leads === true && corretoresPlantao.length > 0;
 
   return (
     <>
@@ -117,6 +131,23 @@ export default async function ConfiguracoesPage() {
                 equipe_id: u.equipe_id,
               }))}
             />
+          </section>
+        )}
+
+        {/* Plantão de leads (SAAB, 14/12/26): o administrador escolhe quem recebe os leads novos do
+            tráfego/formulários — ex.: só quem está de plantão no fim de semana. */}
+        {mostrarPlantao && (
+          <section className="mb-8 rounded-2xl border-2 border-green-200 bg-green-50 p-6 shadow-md dark:!border-green-900 dark:!bg-green-950/30">
+            <h2 className="mb-1 flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-neutral-900 dark:!text-white">
+              <span className="h-6 w-1.5 shrink-0 rounded-full bg-green-600" />
+              Plantão de leads
+            </h2>
+            <p className="mb-5 text-sm text-neutral-600 dark:!text-white">
+              Escolha quem vai receber os leads novos do tráfego e dos formulários. Quem estiver desmarcado não recebe
+              nenhum lead novo até você marcar de novo. Os leads que o corretor já tem continuam com ele. Você
+              (administrador) e os gerentes de equipe não entram nessa lista.
+            </p>
+            <PlantaoConfig corretores={corretoresPlantao} />
           </section>
         )}
 
