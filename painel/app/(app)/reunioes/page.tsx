@@ -301,8 +301,17 @@ export default async function VendasPage({
   const atividadePorLead = new Map(
     leadsComAtividadeBase.map((lead) => [lead.id, lead.ultima_atividade_em])
   );
+  // Visita "marcada" que já passou da data (o lead sumiu ou avisou) — o
+  // botão "Reagendar visita" do No-show pergunta o que aconteceu (mesma conta
+  // do Pré-vendas, ver consultaReuniaoAnteriorPendente em pagina-de-leads.tsx).
+  const leadsComReuniaoPendente = new Set(
+    (reunioesMarcadasData ?? [])
+      .filter((r) => new Date(r.agendada_para).getTime() < Date.now())
+      .map((r) => r.lead_id)
+  );
   const leadsComAtividade = leads.map((lead) => ({
     ...lead,
+    temReuniaoAnteriorPendente: leadsComReuniaoPendente.has(lead.id),
     reuniao_agendada_para: reuniaoAgendadaPorLead.get(lead.id) ?? null,
     nivelQualificacao: lead.isca_respostas?.[0]?.nivel_qualificacao ?? lead.qualificacao_formulario ?? null,
     jaTeveReuniao: leadsComReuniaoRegistrada.has(lead.id),
@@ -537,6 +546,7 @@ export default async function VendasPage({
             mostrarValor
             numerosVisiveis={numerosVisiveis}
             publicoOrg={publicoOrg}
+            permitirReagendarRapido={ehImobiliario(publicoOrg)}
             mostrarDiasNaFase={ehImobiliario(publicoOrg)}
           />
         )}

@@ -632,6 +632,7 @@ export function KanbanBoard({
   numerosVisiveis: numerosVisiveisExternos,
   publicoOrg = "mentoria",
   permitirMarcarReuniaoRapido = false,
+  permitirReagendarRapido = false,
   niveisReativacao = [],
   permitirProximoContatoRapido = false,
   todosNiveis,
@@ -649,6 +650,11 @@ export function KanbanBoard({
   // achou sem sentido ficar uma coluna sempre vazia só como alvo de
   // arrastar). Em Vendas a coluna continua normal, com lead de verdade.
   permitirMarcarReuniaoRapido?: boolean;
+  // Imobiliário (Samuel, 14/12/26): "No-show" e "Precisa reagendar" moraram em
+  // Pré-vendas e foram pra Vendas. Lá o botão "Marcar visita" não aparece em
+  // todo card (só faz sentido nesses dois), então esse aqui liga o botão
+  // "Reagendar visita" só pra quem está nessas duas colunas.
+  permitirReagendarRapido?: boolean;
   // Nome (e foto) de cada responsável, pra mostrar "Responsável: Fulano"
   // no card sem precisar buscar de novo — a lista já vem carregada pro
   // filtro.
@@ -1442,7 +1448,9 @@ export function KanbanBoard({
                             </button>
                           )
                         ) : (
-                          permitirMarcarReuniaoRapido &&
+                          (permitirMarcarReuniaoRapido ||
+                            (permitirReagendarRapido &&
+                              (lead.nivel_ordem === NIVEL_NO_SHOW || lead.nivel_ordem === NIVEL_REAGENDAMENTO))) &&
                           !lead.reuniao_agendada_para && (
                             <button
                               type="button"

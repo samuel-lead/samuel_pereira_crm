@@ -258,7 +258,13 @@ const COLUNAS_PRE_VENDAS_GONDOLAS = [0, 1, ...ORDENS_DIAS_GONDOLAS, ORDEM_QUALIF
 
 // Imobiliário ganhou "Documentação/Análise" logo depois de "Em qualificação" e
 // "Aprovado" logo depois dela.
-const COLUNAS_PRE_VENDAS_IMOBILIARIO = [0, 1, 2, ORDEM_DOCUMENTACAO, ORDEM_APROVADO, 3, 5, 6];
+const COLUNAS_PRE_VENDAS_IMOBILIARIO = [0, 1, 2, ORDEM_DOCUMENTACAO, ORDEM_APROVADO, 3];
+
+// Imobiliário (Samuel, 14/12/26): "No-show" (5) e "Precisa reagendar" (6) saem
+// do Pré-vendas e vão pro Vendas — quem está lá já teve visita marcada, e
+// Vendas é "da visita marcada pra frente". Pra reagendar, o card ganha o
+// botão "Reagendar visita" (ver permitirReagendarRapido em kanban-board.tsx).
+const COLUNAS_VENDAS_IMOBILIARIO = [4, 5, 6, 7, 8];
 
 // Funil de consórcio não tem reunião: sem as colunas de No-show e "Precisa
 // reagendar" no Pré-vendas, e sem "Oportunidades" (ordem 8) no Vendas — o
@@ -274,6 +280,7 @@ export function colunasPreVendasDaOrg(publicoOrg: string) {
 // Níveis do Vendas que viram coluna própria (a ordem 8 só vira coluna fora
 // do funil de consórcio; "Repescagem futura" é montada à parte).
 export function colunasVendasDaOrg(publicoOrg: string) {
+  if (ehImobiliario(publicoOrg)) return COLUNAS_VENDAS_IMOBILIARIO;
   // Inove Gôndolas (Samuel, 06/11/26): "Proposta enviada" (7) vem antes de
   // "Em negociação" (4).
   // Samuel (11/12/26): a coluna 13 ("Em conversa", antes "Contato feito") fica ao lado de "Leads para o Elton" (3).
@@ -284,10 +291,12 @@ export function colunasVendasDaOrg(publicoOrg: string) {
 // Quais níveis cada quadro BUSCA no banco (as consultas de Pré-vendas e de
 // Vendas). Na Inove Gôndolas o nível 3 é de Vendas, não de Pré-vendas.
 export function niveisPreVendasDaOrg(publicoOrg: string) {
+  if (ehImobiliario(publicoOrg)) return COLUNAS_PRE_VENDAS_IMOBILIARIO;
   return funilGondolas(publicoOrg) ? COLUNAS_PRE_VENDAS_GONDOLAS : NIVEIS_PRE_VENDAS;
 }
 
 export function niveisVendasDaOrg(publicoOrg: string) {
+  if (ehImobiliario(publicoOrg)) return COLUNAS_VENDAS_IMOBILIARIO;
   return funilGondolas(publicoOrg) ? [3, ORDEM_CONTATO_FEITO_GONDOLAS, 4, 7] : NIVEIS_VENDAS;
 }
 
