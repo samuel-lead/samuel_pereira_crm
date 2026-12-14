@@ -163,6 +163,16 @@ export const CORES_NIVEL: Record<
     pilula: "bg-blue-600 text-white",
     solido: "bg-gradient-to-br from-blue-500 to-blue-600",
   },
+  // "Aprovado" (só imobiliário, Samuel 14/12/26): verde, a cor de "deu certo".
+  16: {
+    faixa: "bg-emerald-500",
+    texto: "text-emerald-700",
+    badge: "bg-emerald-200 text-emerald-700",
+    header: "bg-emerald-50",
+    borda: "border-emerald-200",
+    pilula: "bg-emerald-600 text-white",
+    solido: "bg-gradient-to-br from-emerald-500 to-emerald-600",
+  },
   // Coluna sintética "Oportunidades futuras" (ver ORDEM_OPORTUNIDADE_FUTURA
   // mais abaixo) — não é um nível de verdade, por isso a chave não segue
   // a sequência normal de ordem.
@@ -185,6 +195,11 @@ export const CORES_NIVEL: Record<
 // "quem veio antes de quem" e na ordenação das listas.
 export const ORDEM_DOCUMENTACAO = 10;
 
+// "Aprovado" (só imobiliário, Samuel 14/12/26): vem logo depois de
+// "Documentação/Análise" e antes de "Topou visita". Número 16 porque 11 a 15
+// já são do funil da Inove Gôndolas; a posição no funil vale "2,6".
+export const ORDEM_APROVADO = 16;
+
 // Inove Gôndolas (Samuel, 06/11/26): "Sem conversa iniciada" (1) virou
 // "Dia 1" e ganhou 4 colunas depois dela — Dia 2 a Dia 5. Mesmo motivo de
 // cima: os números no banco são 11 a 14 (não dá pra renumerar o resto), mas a
@@ -203,6 +218,7 @@ export const ORDEM_CONTATO_FEITO_GONDOLAS = 13;
 
 export function posicaoNoFunil(ordem: number) {
   if (ordem === ORDEM_DOCUMENTACAO) return 2.5;
+  if (ordem === ORDEM_APROVADO) return 2.6;
   if (ordem === ORDEM_CONTATO_FEITO_GONDOLAS) return 3.5;
   // Samuel (26/11/26): na Inove, "Em qualificação" fica depois do Dia 3 (Dia 4 e 5 acabaram).
   if (ordem === ORDEM_QUALIFICACAO_GONDOLAS) return 1.5;
@@ -223,7 +239,7 @@ export function corDoNivel(ordem: number) {
 // que o lead vira "Reunião marcada" ele sai do Pré-vendas e só aparece em
 // Vendas dali em diante — por isso "Reunião marcada" NÃO entra aqui: essa
 // lista é o que filtra quais leads aparecem no quadro.
-export const NIVEIS_PRE_VENDAS = [0, 1, 2, ORDEM_DOCUMENTACAO, 3, 5, 6];
+export const NIVEIS_PRE_VENDAS = [0, 1, 2, ORDEM_DOCUMENTACAO, ORDEM_APROVADO, 3, 5, 6];
 export const NIVEIS_VENDAS = [4, 7, 8];
 
 // Diferente de NIVEIS_PRE_VENDAS: essa é a lista de COLUNAS mostradas no
@@ -240,8 +256,9 @@ export const COLUNAS_PRE_VENDAS = [0, 1, 2, 3, 5, 6];
 // Samuel (26/11/26): Novos Leads, Dia 1, Dia 2, Dia 3 e, por último, Em qualificação.
 const COLUNAS_PRE_VENDAS_GONDOLAS = [0, 1, ...ORDENS_DIAS_GONDOLAS, ORDEM_QUALIFICACAO_GONDOLAS];
 
-// Imobiliário ganhou "Documentação/Análise" logo depois de "Em qualificação".
-const COLUNAS_PRE_VENDAS_IMOBILIARIO = [0, 1, 2, ORDEM_DOCUMENTACAO, 3, 5, 6];
+// Imobiliário ganhou "Documentação/Análise" logo depois de "Em qualificação" e
+// "Aprovado" logo depois dela.
+const COLUNAS_PRE_VENDAS_IMOBILIARIO = [0, 1, 2, ORDEM_DOCUMENTACAO, ORDEM_APROVADO, 3, 5, 6];
 
 // Funil de consórcio não tem reunião: sem as colunas de No-show e "Precisa
 // reagendar" no Pré-vendas, e sem "Oportunidades" (ordem 8) no Vendas — o
@@ -419,7 +436,7 @@ export function nivelDeveApareceNoMenu(
   // já ter tido reunião ou não — Samuel foi enfático que isso é sempre,
   // não só depois da reunião.
   if (
-    (ordemDestino <= 3 || ordemDestino === ORDEM_DOCUMENTACAO) &&
+    (ordemDestino <= 3 || ordemDestino === ORDEM_DOCUMENTACAO || ordemDestino === ORDEM_APROVADO) &&
     posicaoNoFunil(ordemDestino) < posicaoNoFunil(nivelAtual)
   ) {
     return false;

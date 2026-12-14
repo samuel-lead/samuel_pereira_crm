@@ -1,5 +1,5 @@
 // Cadastra uma empresa cliente nova: cria a org, o funil padrão (os 10
-// níveis de sempre, 0 a 9; o imobiliário ganha mais um, o 10), as metas/taxas padrão, e o primeiro usuário
+// níveis de sempre, 0 a 9; o imobiliário ganha mais dois, o 10 e o 16), as metas/taxas padrão, e o primeiro usuário
 // admin dela. Só o dono da plataforma (super_admin) pode chamar isso —
 // cada empresa fica isolada na própria org_id, como todo o resto do sistema.
 
@@ -63,6 +63,18 @@ function niveisPadrao(publico: string) {
             prazo_dias: null,
             destino_ao_estourar: null,
             etiqueta_wpp: "Documentação/Análise",
+            numerado: false,
+            destacado: false,
+          },
+          // Samuel, 14/12/26: "Aprovado" logo depois de "Documentação/Análise"
+          // (número 16 — ver lib/niveis.ts).
+          {
+            ordem: 16,
+            nome: "Aprovado (Clientes com documentação e crédito aprovado)",
+            definicao: "Clientes com documentação e crédito aprovado; liberados pra seguir pra visita",
+            prazo_dias: null,
+            destino_ao_estourar: null,
+            etiqueta_wpp: "Aprovado",
             numerado: false,
             destacado: false,
           },
