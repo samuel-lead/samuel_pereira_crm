@@ -404,6 +404,13 @@ export function numerarNiveis(niveis: NivelResumo[]) {
   // etapas dentro da qualificação (avanço do N2), então aparecem como N2.1 e
   // N2.2 — sem mexer na numeração das outras etapas (o contador acima não
   // anda por causa delas).
+  const ehFunilImobiliario = niveis.some((n) => n.ordem === ORDEM_DOCUMENTACAO);
+  // Também no imobiliário: "Precisa reagendar" (6) é um desdobramento do
+  // No-show (5), então vira N4.1 (o número do No-show + 0,1).
+  const numeroNoShow = numeros.get(5);
+  if (ehFunilImobiliario && numeroNoShow !== undefined && niveis.some((n) => n.ordem === 6)) {
+    numeros.set(6, Number((numeroNoShow + 0.1).toFixed(1)));
+  }
   const numeroQualificacao = numeros.get(2);
   if (numeroQualificacao !== undefined) {
     if (niveis.some((n) => n.ordem === ORDEM_DOCUMENTACAO)) {
