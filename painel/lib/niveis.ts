@@ -400,6 +400,19 @@ export function numerarNiveis(niveis: NivelResumo[]) {
       numeros.set(nivel.ordem, contador);
     }
   }
+  // Imobiliário (Samuel, 14/12/26): "Documentação/Análise" e "Aprovados" são
+  // etapas dentro da qualificação (avanço do N2), então aparecem como N2.1 e
+  // N2.2 — sem mexer na numeração das outras etapas (o contador acima não
+  // anda por causa delas).
+  const numeroQualificacao = numeros.get(2);
+  if (numeroQualificacao !== undefined) {
+    if (niveis.some((n) => n.ordem === ORDEM_DOCUMENTACAO)) {
+      numeros.set(ORDEM_DOCUMENTACAO, Number((numeroQualificacao + 0.1).toFixed(1)));
+    }
+    if (niveis.some((n) => n.ordem === ORDEM_APROVADO)) {
+      numeros.set(ORDEM_APROVADO, Number((numeroQualificacao + 0.2).toFixed(1)));
+    }
+  }
   return numeros;
 }
 
