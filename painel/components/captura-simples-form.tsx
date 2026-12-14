@@ -115,6 +115,8 @@ export function CapturaSimplesForm({
   const [statusWhats, setStatusWhats] = useState<
     "idle" | "checando" | "existe" | "nao_existe" | "indefinido"
   >("idle");
+  // Número sem WhatsApp (14/12/26): o primeiro clique só avisa; a pessoa confirma clicando de novo.
+  const [confirmouSemWhats, setConfirmouSemWhats] = useState(false);
 
   const ehGrupo = grupo !== null;
   const dddPadrao = whatsappContatoE164?.startsWith("55") ? whatsappContatoE164.slice(2, 4) : null;
@@ -128,6 +130,7 @@ export function CapturaSimplesForm({
   // confirmado. Se o Z-API não responder (status "indefinido"), não prende a
   // pessoa — libera mesmo assim, pra não perder lead por falha nossa.
   useEffect(() => {
+    setConfirmouSemWhats(false);
     if (!formatoOk) {
       setStatusWhats("idle");
       return;
@@ -181,6 +184,14 @@ export function CapturaSimplesForm({
   function enviar(e: React.FormEvent) {
     e.preventDefault();
     setErro(null);
+
+    // Número que o WhatsApp não reconhece: não envia de primeira. O verificador às vezes erra, então
+    // quem confirma que o número está certo passa na segunda vez (Samuel, 14/12/26).
+    if (statusWhats === "nao_existe" && !confirmouSemWhats && (!etapaAtual || etapaAtual.tipo === "whats")) {
+      setConfirmouSemWhats(true);
+      setErro("Esse número não aparece no WhatsApp. Confere se digitou certinho — se estiver certo mesmo, é só clicar de novo.");
+      return;
+    }
 
     // Nas etapas do meio, "Continuar" (ou Enter) só avança pra próxima tela.
     if (!ultimaEtapa) {
