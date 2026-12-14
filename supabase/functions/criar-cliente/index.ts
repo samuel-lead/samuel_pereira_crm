@@ -66,15 +66,15 @@ function niveisPadrao(publico: string) {
             numerado: false,
             destacado: false,
           },
-          // Samuel, 14/12/26: "Aprovado" logo depois de "Documentação/Análise"
+          // Samuel, 14/12/26: "Aprovados" logo depois de "Documentação/Análise"
           // (número 16 — ver lib/niveis.ts).
           {
             ordem: 16,
-            nome: "Aprovado (Clientes com documentação e crédito aprovado)",
+            nome: "Aprovados (Clientes com documentação e crédito aprovado)",
             definicao: "Clientes com documentação e crédito aprovado; liberados pra seguir pra visita",
             prazo_dias: null,
             destino_ao_estourar: null,
-            etiqueta_wpp: "Aprovado",
+            etiqueta_wpp: "Aprovados",
             numerado: false,
             destacado: false,
           },
