@@ -1,4 +1,4 @@
-import { semFarming, funilConsorcio, funilGondolas, semReuniaoNoFunil, ehImobiliario } from "@/lib/terminologia";
+import { semFarming, funilConsorcio, funilGondolas, semReuniaoNoFunil, ehImobiliario, funilDiasAbordagem, noShowEmVendas } from "@/lib/terminologia";
 
 export const CORES_NIVEL: Record<
   number,
@@ -216,12 +216,19 @@ export const ORDEM_QUALIFICACAO_GONDOLAS = 15;
 // "Leads para o Elton" (3) — o Elton ligou ou mandou mensagem. Vale como "3,5".
 export const ORDEM_CONTATO_FEITO_GONDOLAS = 13;
 
+// CRM do Samuel (15/12/26): "Sem conversa iniciada" (1) = Dia 1, e Dia 2 a
+// Dia 5 são os níveis 17 a 20 (11 a 16 já têm dono). Valem como 1,1 a 1,4 no
+// funil — entre "Sem conversa iniciada" e "Em qualificação".
+export const ORDENS_DIAS_ABORDAGEM = [17, 18, 19, 20];
+
 export function posicaoNoFunil(ordem: number) {
   if (ordem === ORDEM_DOCUMENTACAO) return 2.5;
   if (ordem === ORDEM_APROVADO) return 2.6;
   if (ordem === ORDEM_CONTATO_FEITO_GONDOLAS) return 3.5;
   // Samuel (26/11/26): na Inove, "Em qualificação" fica depois do Dia 3 (Dia 4 e 5 acabaram).
   if (ordem === ORDEM_QUALIFICACAO_GONDOLAS) return 1.5;
+  const indiceDiaAbordagem = ORDENS_DIAS_ABORDAGEM.indexOf(ordem);
+  if (indiceDiaAbordagem >= 0) return 1 + (indiceDiaAbordagem + 1) / 10;
   const indiceDia = ORDENS_DIAS_GONDOLAS.indexOf(ordem);
   return indiceDia >= 0 ? 1 + (indiceDia + 1) / 10 : ordem;
 }
@@ -269,12 +276,27 @@ const COLUNAS_VENDAS_IMOBILIARIO = [4, 5, 6, 7, 8];
 // Funil de consórcio não tem reunião: sem as colunas de No-show e "Precisa
 // reagendar" no Pré-vendas, e sem "Oportunidades" (ordem 8) no Vendas — o
 // lead em "Repescagem futura" continua existindo (é a coluna sintética).
+// Mentoria/serviço: aplica as variações por empresa (Dia 1 a Dia 5 e
+// No-show/Reagendar em Vendas) em cima da lista padrão.
+function ajustarPreVendasPorEmpresa(lista: number[], publicoOrg: string) {
+  let resultado = lista;
+  if (funilDiasAbordagem(publicoOrg)) {
+    const sem = resultado.filter((o) => !ORDENS_DIAS_ABORDAGEM.includes(o));
+    const posicaoDoUm = sem.indexOf(1);
+    resultado = [...sem.slice(0, posicaoDoUm + 1), ...ORDENS_DIAS_ABORDAGEM, ...sem.slice(posicaoDoUm + 1)];
+  }
+  if (noShowEmVendas(publicoOrg)) resultado = resultado.filter((o) => o !== 5 && o !== 6);
+  return resultado;
+}
+
 export function colunasPreVendasDaOrg(publicoOrg: string) {
   // Inove Gôndolas: Pré-vendas termina em "Em qualificação"; o nível 3
   // ("Leads para o Elton") já é a primeira coluna de Vendas.
   if (funilGondolas(publicoOrg)) return COLUNAS_PRE_VENDAS_GONDOLAS;
   if (funilConsorcio(publicoOrg)) return [0, 1, 2, 3];
-  return ehImobiliario(publicoOrg) ? COLUNAS_PRE_VENDAS_IMOBILIARIO : COLUNAS_PRE_VENDAS;
+  return ehImobiliario(publicoOrg)
+    ? COLUNAS_PRE_VENDAS_IMOBILIARIO
+    : ajustarPreVendasPorEmpresa(COLUNAS_PRE_VENDAS, publicoOrg);
 }
 
 // Níveis do Vendas que viram coluna própria (a ordem 8 só vira coluna fora
@@ -285,19 +307,23 @@ export function colunasVendasDaOrg(publicoOrg: string) {
   // "Em negociação" (4).
   // Samuel (11/12/26): a coluna 13 ("Em conversa", antes "Contato feito") fica ao lado de "Leads para o Elton" (3).
   if (funilGondolas(publicoOrg)) return [3, ORDEM_CONTATO_FEITO_GONDOLAS, 7, 4];
-  return funilConsorcio(publicoOrg) ? [4, 7] : NIVEIS_VENDAS;
+  if (funilConsorcio(publicoOrg)) return [4, 7];
+  // CRM do Samuel (15/12/26): No-show e Precisa reagendar logo depois de "Reuniões marcadas".
+  return noShowEmVendas(publicoOrg) ? COLUNAS_VENDAS_IMOBILIARIO : NIVEIS_VENDAS;
 }
 
 // Quais níveis cada quadro BUSCA no banco (as consultas de Pré-vendas e de
 // Vendas). Na Inove Gôndolas o nível 3 é de Vendas, não de Pré-vendas.
 export function niveisPreVendasDaOrg(publicoOrg: string) {
   if (ehImobiliario(publicoOrg)) return COLUNAS_PRE_VENDAS_IMOBILIARIO;
-  return funilGondolas(publicoOrg) ? COLUNAS_PRE_VENDAS_GONDOLAS : NIVEIS_PRE_VENDAS;
+  if (funilGondolas(publicoOrg)) return COLUNAS_PRE_VENDAS_GONDOLAS;
+  return ajustarPreVendasPorEmpresa(NIVEIS_PRE_VENDAS, publicoOrg);
 }
 
 export function niveisVendasDaOrg(publicoOrg: string) {
   if (ehImobiliario(publicoOrg)) return COLUNAS_VENDAS_IMOBILIARIO;
-  return funilGondolas(publicoOrg) ? [3, ORDEM_CONTATO_FEITO_GONDOLAS, 4, 7] : NIVEIS_VENDAS;
+  if (funilGondolas(publicoOrg)) return [3, ORDEM_CONTATO_FEITO_GONDOLAS, 4, 7];
+  return noShowEmVendas(publicoOrg) ? COLUNAS_VENDAS_IMOBILIARIO : NIVEIS_VENDAS;
 }
 
 // Níveis pra onde dá pra reativar um lead da Base. Na Inove Gôndolas o 3 é
@@ -465,7 +491,10 @@ export function nivelDeveApareceNoMenu(
   // já ter tido reunião ou não — Samuel foi enfático que isso é sempre,
   // não só depois da reunião.
   if (
-    (ordemDestino <= 3 || ordemDestino === ORDEM_DOCUMENTACAO || ordemDestino === ORDEM_APROVADO) &&
+    (ordemDestino <= 3 ||
+      ordemDestino === ORDEM_DOCUMENTACAO ||
+      ordemDestino === ORDEM_APROVADO ||
+      ORDENS_DIAS_ABORDAGEM.includes(ordemDestino)) &&
     posicaoNoFunil(ordemDestino) < posicaoNoFunil(nivelAtual)
   ) {
     return false;

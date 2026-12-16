@@ -27,7 +27,7 @@ import {
   NotaRespostasFormulario,
   lerNotaDeRespostas,
 } from "@/components/respostas-formulario-card";
-import { Reuniao, Sdr, Receita, ehImobiliario, funilGondolas, semCloser, usaComissaoDoVendedor } from "@/lib/terminologia";
+import { Reuniao, Sdr, Receita, ehImobiliario, funilGondolas, funilDiasAbordagem, semCloser, usaComissaoDoVendedor } from "@/lib/terminologia";
 import type { DetalhesLead } from "@/lib/leads/actions";
 
 const NIVEL_REUNIAO_MARCADA = 4;
@@ -449,8 +449,12 @@ export function LeadModalConteudo({
             SDR segue fazendo follow com o lead nessas duas abas. */}
         {/* Inove Gôndolas (Samuel, 06/11/26): o quadro já tem as colunas Dia 1 a
             Dia 5, então esse seletor dentro do card não existe lá. */}
+        {/* CRM do Samuel (15/12/26): o quadro já tem as colunas Dia 1 a Dia 5
+            (funilDiasAbordagem), então o seletor "Dia do Follow" também não
+            existe dentro do card dele. */}
         {podeEditar &&
           !funilGondolas(publicoOrg) &&
+          !funilDiasAbordagem(publicoOrg) &&
           (posicaoNoFunil(lead.nivel_ordem) < NIVEL_REUNIAO_MARCADA ||
             lead.nivel_ordem === NIVEL_NO_SHOW ||
             lead.nivel_ordem === NIVEL_REAGENDAMENTO) && (

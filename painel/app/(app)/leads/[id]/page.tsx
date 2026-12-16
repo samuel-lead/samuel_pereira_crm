@@ -32,7 +32,7 @@ import {
   lerNotaDeRespostas,
   type RespostasFormulario,
 } from "@/components/respostas-formulario-card";
-import { Reuniao, Sdr, Receita, ehImobiliario, funilGondolas, usaComissaoDoVendedor } from "@/lib/terminologia";
+import { Reuniao, Sdr, Receita, ehImobiliario, funilGondolas, funilDiasAbordagem, usaComissaoDoVendedor } from "@/lib/terminologia";
 
 const NIVEL_REUNIAO_MARCADA = 4;
 const NIVEL_NO_SHOW = 5;
@@ -615,7 +615,7 @@ export default async function EditarLeadPage({
             </div>
           )}
 
-          {podeEditar && !funilGondolas(publicoOrg) && (
+          {podeEditar && !funilGondolas(publicoOrg) && !funilDiasAbordagem(publicoOrg) && (
             <DiaFollowSelector leadId={leadTipado.id} diaFollow={leadTipado.dia_follow} />
           )}
 

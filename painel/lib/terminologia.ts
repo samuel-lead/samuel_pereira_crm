@@ -16,6 +16,8 @@ export function montarPublicoOrg(
     dashboard_em_barras?: boolean | null;
     mercado_gondolas?: boolean | null;
     metas_so_taxas?: boolean | null;
+    funil_dias_abordagem?: boolean | null;
+    no_show_em_vendas?: boolean | null;
   } | null
 ): string {
   let resultado = publico;
@@ -27,7 +29,22 @@ export function montarPublicoOrg(
   if (org?.dashboard_em_barras) resultado += ":fb";
   if (org?.mercado_gondolas) resultado += ":gond";
   if (org?.metas_so_taxas) resultado += ":mt";
+  if (org?.funil_dias_abordagem) resultado += ":dias";
+  if (org?.no_show_em_vendas) resultado += ":nsv";
   return resultado;
+}
+
+// CRM do Samuel (15/12/26): "Sem conversa iniciada" tem uma coluna por dia
+// (Dia 1 a Dia 5) no Pré-vendas. Liga com orgs.funil_dias_abordagem (":dias").
+export function funilDiasAbordagem(publicoOrg: string) {
+  return temVariante(publicoOrg, "dias");
+}
+
+// CRM do Samuel (15/12/26): "No-show" e "Precisa reagendar" ficam no quadro
+// de Vendas, logo depois de "Reuniões marcadas". Liga com
+// orgs.no_show_em_vendas (":nsv"). O imobiliário já faz isso por padrão.
+export function noShowEmVendas(publicoOrg: string) {
+  return ehImobiliario(publicoOrg) || temVariante(publicoOrg, "nsv");
 }
 
 export function ehImobiliario(publicoOrg: string) {

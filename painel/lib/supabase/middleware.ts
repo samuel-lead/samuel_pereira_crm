@@ -190,7 +190,7 @@ export async function updateSession(request: NextRequest) {
     } else {
       const { data: usuarioDoBanco } = await supabase
         .from("usuarios")
-        .select("org_id, nome, papel, funcao, paginas_permitidas, foto_url, super_admin, orgs(status, publico, nome_oportunidades_futuras, chama_sdr_de_vendedor, sem_closer, sem_farming, chama_receita_de_comissao, dashboard_em_barras, mercado_gondolas, metas_so_taxas)")
+        .select("org_id, nome, papel, funcao, paginas_permitidas, foto_url, super_admin, orgs(status, publico, nome_oportunidades_futuras, chama_sdr_de_vendedor, sem_closer, sem_farming, chama_receita_de_comissao, dashboard_em_barras, mercado_gondolas, metas_so_taxas, funil_dias_abordagem, no_show_em_vendas)")
         .eq("id", user.id)
         .single();
 
@@ -206,6 +206,8 @@ export async function updateSession(request: NextRequest) {
         dashboard_em_barras?: boolean;
         mercado_gondolas?: boolean;
         metas_so_taxas?: boolean;
+        funil_dias_abordagem?: boolean;
+        no_show_em_vendas?: boolean;
       };
       const orgInfo = usuarioDoBanco?.orgs as OrgInfo | OrgInfo[] | null;
       const org = Array.isArray(orgInfo) ? orgInfo[0] : orgInfo;
@@ -225,6 +227,8 @@ export async function updateSession(request: NextRequest) {
         if (org?.dashboard_em_barras) publicoOrg += ":fb";
         if (org?.mercado_gondolas) publicoOrg += ":gond";
         if (org?.metas_so_taxas) publicoOrg += ":mt";
+        if (org?.funil_dias_abordagem) publicoOrg += ":dias";
+        if (org?.no_show_em_vendas) publicoOrg += ":nsv";
       }
 
       if (usuarioDoBanco) {

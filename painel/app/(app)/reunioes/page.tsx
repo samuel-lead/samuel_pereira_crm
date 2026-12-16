@@ -17,7 +17,7 @@ import { anexarUltimaAtividade } from "@/lib/leads/atividade";
 import { aplicarBuscaLead } from "@/lib/busca-leads";
 import { buscarTodas } from "@/lib/supabase/paginar";
 import { diasUteisDesde, inicioDoDia, UM_DIA_MS } from "@/lib/datas";
-import { RepescagemFutura, ehImobiliario, funilGondolas } from "@/lib/terminologia";
+import { RepescagemFutura, ehImobiliario, funilGondolas, noShowEmVendas } from "@/lib/terminologia";
 import {
   buscarMetaReceitaMes,
   buscarMinhaMetaVgv,
@@ -546,7 +546,7 @@ export default async function VendasPage({
             mostrarValor
             numerosVisiveis={numerosVisiveis}
             publicoOrg={publicoOrg}
-            permitirReagendarRapido={ehImobiliario(publicoOrg)}
+            permitirReagendarRapido={noShowEmVendas(publicoOrg)}
             mostrarDiasNaFase={ehImobiliario(publicoOrg)}
           />
         )}
