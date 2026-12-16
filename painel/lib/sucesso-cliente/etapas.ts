@@ -99,37 +99,24 @@ export function mesAtual(vendidoEm: string | null, prazoFinal: string | null): s
   return `Mês ${atual} de ${total}`;
 }
 
-// ---- Abas duplicadas (Samuel, 15/12/26) ----
-// Só o Onboarding é exclusivo. Depois dele o cliente fica SEMPRE em Acompanhamento e também pode
-// aparecer, como cópia, em Renovação e/ou Embaixador. No banco: sucesso_etapa é 'onboarding' ou
-// 'acompanhamento'; as cópias são sucesso_em_renovacao e sucesso_embaixador.
+// ---- Posição do cliente (Samuel, 15/12/26) ----
+// Cada cliente fica em UMA aba (etapa). Cópias em outras abas só quando o Samuel marca à mão
+// (tambem_em). A ida automática pra Renovação (1 mês do prazo) é um movimento, não uma cópia.
 export type PosicaoSucesso = {
-  etapa: "onboarding" | "acompanhamento";
-  em_renovacao: boolean;
-  embaixador: boolean;
+  etapa: EtapaSucesso;
+  tambem_em: EtapaSucesso[];
 };
 
-// Em quais abas o cliente aparece.
+// Em quais abas o cliente aparece (a principal primeiro, sem repetir).
 export function abasDoCliente(p: PosicaoSucesso): EtapaSucesso[] {
-  if (p.etapa === "onboarding") return ["onboarding"];
-  const abas: EtapaSucesso[] = ["acompanhamento"];
-  if (p.em_renovacao) abas.push("renovacao");
-  if (p.embaixador) abas.push("fidelizacao");
-  return abas;
+  return Array.from(new Set([p.etapa, ...p.tambem_em]));
 }
 
-// O que acontece ao soltar um cliente numa aba (`destino`), vindo de outra (`origem`).
-// - Onboarding: volta a ser só Onboarding (tira as cópias).
-// - Acompanhamento: saindo do Onboarding, vira Acompanhamento; saindo de uma cópia (Renovação ou
-//   Embaixador), só tira a cópia (o cliente continua em Acompanhamento).
-// - Renovação / Embaixador: acrescenta a cópia (e tira do Onboarding, se estava lá).
-export function aplicarMovimento(p: PosicaoSucesso, destino: EtapaSucesso, origem: EtapaSucesso): PosicaoSucesso {
-  if (destino === "onboarding") return { etapa: "onboarding", em_renovacao: false, embaixador: false };
-  if (destino === "acompanhamento") {
-    if (origem === "renovacao") return { ...p, etapa: "acompanhamento", em_renovacao: false };
-    if (origem === "fidelizacao") return { ...p, etapa: "acompanhamento", embaixador: false };
-    return { ...p, etapa: "acompanhamento" };
-  }
-  if (destino === "renovacao") return { ...p, etapa: "acompanhamento", em_renovacao: true };
-  return { ...p, etapa: "acompanhamento", embaixador: true };
+// Soltar o cliente numa aba muda a aba principal (e some a cópia que ele tinha lá, se tinha).
+export function aplicarMovimento(p: PosicaoSucesso, destino: EtapaSucesso): PosicaoSucesso {
+  return { etapa: destino, tambem_em: p.tambem_em.filter((a) => a !== destino) };
+}
+
+export function tirarCopia(p: PosicaoSucesso, aba: EtapaSucesso): PosicaoSucesso {
+  return { ...p, tambem_em: p.tambem_em.filter((a) => a !== aba) };
 }

@@ -14,9 +14,10 @@ import {
   tempoDeCasa,
   abasDoCliente,
   aplicarMovimento,
+  tirarCopia,
   type EtapaSucesso,
 } from "@/lib/sucesso-cliente/etapas";
-import { moverClienteSucesso, salvarDadosSucesso } from "@/lib/sucesso-cliente/actions";
+import { moverClienteSucesso, salvarDadosSucesso, tirarCopiaSucesso } from "@/lib/sucesso-cliente/actions";
 
 // Sucesso do Cliente (Samuel, 15/12/26). Campos adaptados da planilha CS - SUCESSO DO CLIENTE:
 // automáticos (cliente, data de entrada, produto, tempo de casa, mês atual, dias restantes,
@@ -31,11 +32,9 @@ export type ClienteSucesso = {
   valor_venda: number | null;
   vendido_em: string | null;
   responsavel: string | null;
-  // Só o Onboarding é exclusivo; depois dele fica sempre em Acompanhamento e pode ter cópias em
-  // Renovação (em_renovacao) e Embaixador (embaixador).
-  etapa: "onboarding" | "acompanhamento";
-  em_renovacao: boolean;
-  embaixador: boolean;
+  // Cada cliente fica em UMA aba (etapa). Cópias em outras abas só quando o Samuel marca à mão.
+  etapa: EtapaSucesso;
+  tambem_em: EtapaSucesso[];
   prazo_final: string | null;
   encontros_feitos: number;
   encontros_total: number | null;
@@ -81,22 +80,33 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
   const [abertoId, setAbertoId] = useState<string | null>(null);
   const [, iniciarTransicao] = useTransition();
 
-  function mover(leadId: string, destino: EtapaSucesso, origem: EtapaSucesso) {
+  function mover(leadId: string, destino: EtapaSucesso) {
     const atual = clientes.find((c) => c.id === leadId);
-    if (!atual || destino === origem) return;
-    const anterior = { etapa: atual.etapa, em_renovacao: atual.em_renovacao, embaixador: atual.embaixador };
-    const novo = aplicarMovimento(anterior, destino, origem);
-    if (novo.etapa === anterior.etapa && novo.em_renovacao === anterior.em_renovacao && novo.embaixador === anterior.embaixador) {
-      return;
-    }
+    if (!atual || atual.etapa === destino) return;
+    const anterior = { etapa: atual.etapa, tambem_em: atual.tambem_em };
     setErro(null);
     // Muda na tela na hora; se o servidor recusar, volta pro lugar de antes.
-    setClientes((lista) => lista.map((c) => (c.id === leadId ? { ...c, ...novo } : c)));
+    setClientes((lista) => lista.map((c) => (c.id === leadId ? { ...c, ...aplicarMovimento(c, destino) } : c)));
     iniciarTransicao(async () => {
-      const resultado = await moverClienteSucesso(leadId, destino, origem);
+      const resultado = await moverClienteSucesso(leadId, destino);
       if (resultado) {
         setErro(resultado);
         setClientes((lista) => lista.map((c) => (c.id === leadId ? { ...c, ...anterior } : c)));
+      }
+    });
+  }
+
+  function tirarDaAba(leadId: string, aba: EtapaSucesso) {
+    const atual = clientes.find((c) => c.id === leadId);
+    if (!atual) return;
+    const anterior = atual.tambem_em;
+    setErro(null);
+    setClientes((lista) => lista.map((c) => (c.id === leadId ? { ...c, ...tirarCopia(c, aba) } : c)));
+    iniciarTransicao(async () => {
+      const resultado = await tirarCopiaSucesso(leadId, aba);
+      if (resultado) {
+        setErro(resultado);
+        setClientes((lista) => lista.map((c) => (c.id === leadId ? { ...c, tambem_em: anterior } : c)));
       }
     });
   }
@@ -123,15 +133,8 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
               onDrop={(e) => {
                 e.preventDefault();
                 setColunaAlvo(null);
-                try {
-                  const { id, origem } = JSON.parse(e.dataTransfer.getData("text/plain")) as {
-                    id: string;
-                    origem: EtapaSucesso;
-                  };
-                  if (id && origem) mover(id, etapa.valor, origem);
-                } catch {
-                  // soltou algo que não é um cliente: ignora
-                }
+                const leadId = e.dataTransfer.getData("text/plain");
+                if (leadId) mover(leadId, etapa.valor);
               }}
               className={`flex h-full w-80 shrink-0 flex-col rounded-xl border bg-neutral-50 shadow-sm transition ${
                 recebendo ? "border-2 border-blue-400 ring-2 ring-blue-200" : "border-neutral-300"
@@ -167,7 +170,8 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
                       cliente={cliente}
                       aba={etapa.valor}
                       aoAbrir={() => setAbertoId(cliente.id)}
-                      aoMover={(destino) => mover(cliente.id, destino, etapa.valor)}
+                      aoMover={(destino) => mover(cliente.id, destino)}
+                      aoTirarCopia={() => tirarDaAba(cliente.id, etapa.valor)}
                     />
                   ))
                 )}
@@ -194,12 +198,16 @@ function CardCliente({
   aba,
   aoAbrir,
   aoMover,
+  aoTirarCopia,
 }: {
   cliente: ClienteSucesso;
   aba: EtapaSucesso;
   aoAbrir: () => void;
   aoMover: (etapa: EtapaSucesso) => void;
+  aoTirarCopia: () => void;
 }) {
+  // Cópia manual: o cliente mora em outra aba (cliente.etapa) e foi marcado pra aparecer aqui também.
+  const ehCopia = aba !== cliente.etapa;
   const status = STATUS_SUCESSO.find((s) => s.valor === cliente.status);
   const engajamento = ENGAJAMENTO_SUCESSO.find((s) => s.valor === cliente.engajamento);
   const renovacao = RENOVACAO_SUCESSO.find((s) => s.valor === cliente.renovacao);
@@ -208,8 +216,8 @@ function CardCliente({
 
   return (
     <div
-      draggable
-      onDragStart={(e) => e.dataTransfer.setData("text/plain", JSON.stringify({ id: cliente.id, origem: aba }))}
+      draggable={!ehCopia}
+      onDragStart={(e) => e.dataTransfer.setData("text/plain", cliente.id)}
       onClick={aoAbrir}
       className="cursor-pointer rounded-xl border border-neutral-200 bg-white p-3.5 shadow-sm transition hover:shadow-md active:cursor-grabbing"
     >
@@ -260,22 +268,27 @@ function CardCliente({
         )}
       </div>
 
-      {/* Cópia (Renovação / Embaixador): o cliente continua em Acompanhamento; aqui só tira a cópia. */}
-      {(aba === "renovacao" || aba === "fidelizacao") && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            aoMover("acompanhamento");
-          }}
-          className="mt-2 text-[11px] font-medium text-neutral-400 hover:text-neutral-600"
-        >
-          Tirar desta aba
-        </button>
+      {/* Cópia manual: o cliente mora em outra aba; aqui só tira a cópia. */}
+      {ehCopia && (
+        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-neutral-400">
+          <span className="truncate">
+            Está em {ETAPAS_SUCESSO.find((e) => e.valor === cliente.etapa)?.nome}
+          </span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              aoTirarCopia();
+            }}
+            className="shrink-0 font-medium hover:text-neutral-600"
+          >
+            Tirar desta aba
+          </button>
+        </div>
       )}
 
       {/* Pra quem não consegue arrastar (celular): mandar o cliente pra outra aba pela lista. */}
-      {(aba === "onboarding" || aba === "acompanhamento") && (
+      {!ehCopia && (
         <select
           value={aba}
           onClick={(e) => e.stopPropagation()}
@@ -284,7 +297,7 @@ function CardCliente({
         >
           {ETAPAS_SUCESSO.map((e) => (
             <option key={e.valor} value={e.valor}>
-              {e.valor === "renovacao" || e.valor === "fidelizacao" ? `Copiar para ${e.nome}` : e.nome}
+              {e.nome}
             </option>
           ))}
         </select>
@@ -341,8 +354,7 @@ function JanelaCliente({
   const [indicacao, setIndicacao] = useState(cliente.indicacao);
   const [renovacao, setRenovacao] = useState(cliente.renovacao);
   const [observacao, setObservacao] = useState(cliente.observacao ?? "");
-  const [emRenovacao, setEmRenovacao] = useState(cliente.em_renovacao);
-  const [embaixador, setEmbaixador] = useState(cliente.embaixador);
+  const [tambemEm, setTambemEm] = useState<EtapaSucesso[]>(cliente.tambem_em);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciarTransicao] = useTransition();
 
@@ -362,9 +374,7 @@ function JanelaCliente({
         indicacao,
         renovacao,
         observacao: observacao.trim() || null,
-        // Quem ainda está em Onboarding não tem cópias.
-        em_renovacao: cliente.etapa === "acompanhamento" && emRenovacao,
-        embaixador: cliente.etapa === "acompanhamento" && embaixador,
+        tambem_em: tambemEm.filter((a) => a !== cliente.etapa),
       };
       const resultado = await salvarDadosSucesso(cliente.id, dados);
       if (resultado) {
@@ -491,22 +501,29 @@ function JanelaCliente({
             </label>
           </div>
 
-          {cliente.etapa === "acompanhamento" && (
-            <div>
-              <label className={rotulo}>Também aparece em</label>
-              <div className="flex gap-5">
-                <label className="flex items-center gap-2 text-sm text-neutral-700">
-                  <input type="checkbox" checked={emRenovacao} onChange={(e) => setEmRenovacao(e.target.checked)} className="h-4 w-4" />
-                  Renovação
+          <div>
+            <label className={rotulo}>Também mostrar em outras abas (opcional)</label>
+            <div className="flex flex-wrap gap-x-5 gap-y-1.5">
+              {ETAPAS_SUCESSO.filter((e) => e.valor !== cliente.etapa).map((e) => (
+                <label key={e.valor} className="flex items-center gap-2 text-sm text-neutral-700">
+                  <input
+                    type="checkbox"
+                    checked={tambemEm.includes(e.valor)}
+                    onChange={(ev) =>
+                      setTambemEm((lista) =>
+                        ev.target.checked ? [...lista, e.valor] : lista.filter((a) => a !== e.valor)
+                      )
+                    }
+                    className="h-4 w-4"
+                  />
+                  {e.nome}
                 </label>
-                <label className="flex items-center gap-2 text-sm text-neutral-700">
-                  <input type="checkbox" checked={embaixador} onChange={(e) => setEmbaixador(e.target.checked)} className="h-4 w-4" />
-                  Embaixador
-                </label>
-              </div>
-              <p className="mt-1 text-[11px] text-neutral-400">O cliente continua em Acompanhamento.</p>
+              ))}
             </div>
-          )}
+            <p className="mt-1 text-[11px] text-neutral-400">
+              O cliente continua na aba dele e aparece aqui também, só quando você marcar.
+            </p>
+          </div>
 
           <div>
             <label className={rotulo}>Observação</label>

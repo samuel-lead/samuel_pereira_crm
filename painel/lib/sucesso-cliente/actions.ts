@@ -3,21 +3,20 @@
 import { revalidatePath } from "next/cache";
 import { createClient, usuarioAutenticado } from "@/lib/supabase/server";
 import { ORG_ID_SAMUEL } from "@/lib/scripts-sdr";
-import { etapaValida, statusValido, engajamentoValido, renovacaoValida, aplicarMovimento } from "@/lib/sucesso-cliente/etapas";
+import { etapaValida, statusValido, engajamentoValido, renovacaoValida } from "@/lib/sucesso-cliente/etapas";
 
-// Move um cliente entre as abas do Sucesso do Cliente. Só o Onboarding é exclusivo; Renovação e
-// Embaixador são cópias do Acompanhamento (ver aplicarMovimento). Devolve uma mensagem de erro em
-// texto, ou null se deu certo.
-export async function moverClienteSucesso(leadId: string, destino: string, origem: string): Promise<string | null> {
+// Muda a aba principal de um cliente (arrastar). Devolve uma mensagem de erro em texto, ou null
+// se deu certo.
+export async function moverClienteSucesso(leadId: string, destino: string): Promise<string | null> {
   const { usuario } = await usuarioAutenticado();
   if (!usuario || usuario.org_id !== ORG_ID_SAMUEL) return "Sem permissão.";
   if (usuario.papel !== "admin" && !usuario.super_admin) return "Só admin mexe no Sucesso do Cliente.";
-  if (!etapaValida(destino) || !etapaValida(origem)) return "Etapa inválida.";
+  if (!etapaValida(destino)) return "Etapa inválida.";
 
   const supabase = await createClient();
   const { data: atual, error: erroLeitura } = await supabase
     .from("leads")
-    .select("sucesso_etapa, sucesso_em_renovacao, sucesso_embaixador")
+    .select("sucesso_tambem_em")
     .eq("id", leadId)
     .eq("org_id", ORG_ID_SAMUEL)
     .eq("status", "vendido")
@@ -25,29 +24,43 @@ export async function moverClienteSucesso(leadId: string, destino: string, orige
   if (erroLeitura) return "Não consegui mover o cliente. Tenta de novo.";
   if (!atual) return "Cliente não encontrado.";
 
-  const novo = aplicarMovimento(
-    {
-      etapa: atual.sucesso_etapa === "acompanhamento" ? "acompanhamento" : "onboarding",
-      em_renovacao: atual.sucesso_em_renovacao ?? false,
-      embaixador: atual.sucesso_embaixador ?? false,
-    },
-    destino,
-    origem
-  );
-
+  const copias = ((atual.sucesso_tambem_em as string[] | null) ?? []).filter((a) => a !== destino);
   const { error } = await supabase
     .from("leads")
-    .update({
-      sucesso_etapa: novo.etapa,
-      sucesso_em_renovacao: novo.em_renovacao,
-      sucesso_embaixador: novo.embaixador,
-      sucesso_etapa_em: new Date().toISOString(),
-    })
+    .update({ sucesso_etapa: destino, sucesso_tambem_em: copias, sucesso_etapa_em: new Date().toISOString() })
     .eq("id", leadId)
     .eq("org_id", ORG_ID_SAMUEL)
     .eq("status", "vendido");
 
   if (error) return "Não consegui mover o cliente. Tenta de novo.";
+  revalidatePath("/sucesso-do-cliente");
+  return null;
+}
+
+// Tira a cópia do cliente de uma aba (o cliente continua na aba principal dele).
+export async function tirarCopiaSucesso(leadId: string, aba: string): Promise<string | null> {
+  const { usuario } = await usuarioAutenticado();
+  if (!usuario || usuario.org_id !== ORG_ID_SAMUEL) return "Sem permissão.";
+  if (usuario.papel !== "admin" && !usuario.super_admin) return "Só admin mexe no Sucesso do Cliente.";
+  if (!etapaValida(aba)) return "Etapa inválida.";
+
+  const supabase = await createClient();
+  const { data: atual } = await supabase
+    .from("leads")
+    .select("sucesso_tambem_em")
+    .eq("id", leadId)
+    .eq("org_id", ORG_ID_SAMUEL)
+    .eq("status", "vendido")
+    .maybeSingle();
+  if (!atual) return "Cliente não encontrado.";
+
+  const copias = ((atual.sucesso_tambem_em as string[] | null) ?? []).filter((a) => a !== aba);
+  const { error } = await supabase
+    .from("leads")
+    .update({ sucesso_tambem_em: copias })
+    .eq("id", leadId)
+    .eq("org_id", ORG_ID_SAMUEL);
+  if (error) return "Não consegui tirar da aba. Tenta de novo.";
   revalidatePath("/sucesso-do-cliente");
   return null;
 }
@@ -63,9 +76,8 @@ export type DadosSucesso = {
   indicacao: boolean;
   renovacao: string | null;
   observacao: string | null;
-  // Só valem pra quem já saiu do Onboarding (cópias nas abas Renovação e Embaixador).
-  em_renovacao: boolean;
-  embaixador: boolean;
+  // Cópias em outras abas (só quando o Samuel marca à mão).
+  tambem_em: string[];
 };
 
 // Salva os campos do card do cliente (planilha de Sucesso do Cliente). null = deu certo.
@@ -82,6 +94,7 @@ export async function salvarDadosSucesso(leadId: string, d: DadosSucesso): Promi
   if (d.status && !statusValido(d.status)) return "Status inválido.";
   if (d.engajamento && !engajamentoValido(d.engajamento)) return "Engajamento inválido.";
   if (d.renovacao && !renovacaoValida(d.renovacao)) return "Renovação inválida.";
+  if (!d.tambem_em.every((a) => etapaValida(a))) return "Aba inválida.";
 
   let link = d.link_pasta?.trim() || null;
   if (link) {
@@ -104,8 +117,7 @@ export async function salvarDadosSucesso(leadId: string, d: DadosSucesso): Promi
       sucesso_indicacao: d.indicacao,
       sucesso_renovacao: d.renovacao || null,
       sucesso_observacao: observacao,
-      sucesso_em_renovacao: d.em_renovacao,
-      sucesso_embaixador: d.embaixador,
+      sucesso_tambem_em: Array.from(new Set(d.tambem_em)),
     })
     .eq("id", leadId)
     .eq("org_id", ORG_ID_SAMUEL)

@@ -3,6 +3,7 @@ import { createClient, usuarioAutenticado } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/page-header";
 import { buscarTodas } from "@/lib/supabase/paginar";
 import { ORG_ID_SAMUEL } from "@/lib/scripts-sdr";
+import { etapaValida, type EtapaSucesso } from "@/lib/sucesso-cliente/etapas";
 import { QuadroSucessoCliente, type ClienteSucesso } from "@/components/quadro-sucesso-cliente";
 
 // Sucesso do Cliente (Samuel, 15/12/26): quadro com as etapas Onboarding, Acompanhamento,
@@ -19,7 +20,7 @@ export default async function SucessoDoClientePage() {
       supabase
         .from("leads")
         .select(
-          "id, nome, foto_url, telefone_e164, produto, valor_venda, vendido_em, responsavel_id, sucesso_etapa, sucesso_prazo_final, sucesso_encontros_feitos, sucesso_encontros_total, sucesso_status, sucesso_engajamento, sucesso_link_pasta, sucesso_depoimento, sucesso_indicacao, sucesso_renovacao, sucesso_observacao, sucesso_em_renovacao, sucesso_embaixador"
+          "id, nome, foto_url, telefone_e164, produto, valor_venda, vendido_em, responsavel_id, sucesso_etapa, sucesso_prazo_final, sucesso_encontros_feitos, sucesso_encontros_total, sucesso_status, sucesso_engajamento, sucesso_link_pasta, sucesso_depoimento, sucesso_indicacao, sucesso_renovacao, sucesso_observacao, sucesso_tambem_em"
         )
         .eq("status", "vendido")
         .is("arquivado_em", null)
@@ -40,9 +41,8 @@ export default async function SucessoDoClientePage() {
     valor_venda: l.valor_venda,
     vendido_em: l.vendido_em,
     responsavel: l.responsavel_id ? (nomePorUsuario.get(l.responsavel_id) ?? null) : null,
-    etapa: l.sucesso_etapa === "acompanhamento" ? "acompanhamento" : "onboarding",
-    em_renovacao: l.sucesso_em_renovacao ?? false,
-    embaixador: l.sucesso_embaixador ?? false,
+    etapa: etapaValida(l.sucesso_etapa ?? "") ? (l.sucesso_etapa as EtapaSucesso) : "onboarding",
+    tambem_em: ((l.sucesso_tambem_em as string[] | null) ?? []).filter(etapaValida) as EtapaSucesso[],
     prazo_final: l.sucesso_prazo_final,
     encontros_feitos: l.sucesso_encontros_feitos ?? 0,
     encontros_total: l.sucesso_encontros_total,
