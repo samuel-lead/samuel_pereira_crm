@@ -47,9 +47,6 @@ const GRUPOS: { titulo: string; itens: ItemMenu[] }[] = [
       { href: "/leads", label: "Pré-vendas", Icone: IconeFunil, pagina: "funil" },
       { href: "/reunioes", label: "Vendas", Icone: IconeMoeda, pagina: "reunioes" },
       { href: "/leads/vendas", label: "Clientes", Icone: IconeClientePagante, pagina: "funil" },
-      // Sucesso do Cliente (Samuel, 15/12/26): Onboarding, Acompanhamento, Renovação e Fidelização.
-      // Por enquanto só no CRM do Samuel, só admin.
-      { href: "/sucesso-do-cliente", label: "Sucesso do Cliente", Icone: IconeEstrela, pagina: "admin", somenteMentoria: true, somenteOrgs: [ORG_ID_SAMUEL] },
       // Farming (13/12/26): saiu do menu e voltou a ser coluna da Base de leads. Se precisar do funil
       // de volta: item { href: "/farming", ..., somenteOrgs: [ORG_ID_SAMUEL] } + trocar o redirect de app/(app)/farming/page.tsx.
       { href: "/leads/base", label: "Base de leads", Icone: IconeAlvo, pagina: "funil" },
@@ -60,6 +57,9 @@ const GRUPOS: { titulo: string; itens: ItemMenu[] }[] = [
     itens: [
       { href: "/rotina", label: "Minha rotina", Icone: IconeCalendario, pagina: "admin", somenteMentoria: true },
       { href: "/atividades", label: "Atividades", Icone: IconeAtividade, pagina: "atividades" },
+      // Sucesso do Cliente (Samuel, 15/12/26; grupo Gestão): Onboarding, Acompanhamento, Renovação e Fidelização.
+      // Por enquanto só no CRM do Samuel, só admin.
+      { href: "/sucesso-do-cliente", label: "Sucesso do Cliente", Icone: IconeEstrela, pagina: "admin", somenteMentoria: true, somenteOrgs: [ORG_ID_SAMUEL] },
       { href: "/imoveis", label: "Imóveis", Icone: IconeCasa, pagina: "imoveis", somenteImobiliario: true },
       { href: "https://bankerbr.com.br/inicio", label: "Banker", Icone: IconeFoguete, pagina: "cartas_contempladas", somenteImobiliario: true },
       { href: "/bonus-sdr", label: "Bônus SDR", Icone: IconeEstrela, pagina: "admin" },
