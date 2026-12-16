@@ -4,9 +4,22 @@ import { useState, useTransition } from "react";
 import { AvatarLead } from "@/components/avatar-lead";
 import { LinkLead } from "@/components/link-lead";
 import { BotaoWhatsapp } from "@/components/botao-whatsapp";
-import { ETAPAS_SUCESSO, type EtapaSucesso } from "@/lib/sucesso-cliente/etapas";
-import { moverClienteSucesso } from "@/lib/sucesso-cliente/actions";
+import {
+  ETAPAS_SUCESSO,
+  STATUS_SUCESSO,
+  ENGAJAMENTO_SUCESSO,
+  RENOVACAO_SUCESSO,
+  diasRestantes,
+  mesAtual,
+  tempoDeCasa,
+  type EtapaSucesso,
+} from "@/lib/sucesso-cliente/etapas";
+import { moverClienteSucesso, salvarDadosSucesso } from "@/lib/sucesso-cliente/actions";
 
+// Sucesso do Cliente (Samuel, 15/12/26). Campos adaptados da planilha CS - SUCESSO DO CLIENTE:
+// automáticos (cliente, data de entrada, produto, tempo de casa, mês atual, dias restantes,
+// onboarding = coluna do quadro) e preenchíveis (prazo final, encontros, status geral, link da
+// pasta, engajamento, depoimento, indicação, renovação, observação).
 export type ClienteSucesso = {
   id: string;
   nome: string;
@@ -17,6 +30,16 @@ export type ClienteSucesso = {
   vendido_em: string | null;
   responsavel: string | null;
   etapa: string;
+  prazo_final: string | null;
+  encontros_feitos: number;
+  encontros_total: number | null;
+  status: string | null;
+  engajamento: string | null;
+  link_pasta: string | null;
+  depoimento: boolean;
+  indicacao: boolean;
+  renovacao: string | null;
+  observacao: string | null;
 };
 
 function formatarMoeda(valor: number) {
@@ -24,14 +47,32 @@ function formatarMoeda(valor: number) {
 }
 
 function formatarData(iso: string | null) {
-  if (!iso) return null;
+  if (!iso) return "—";
   return new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+}
+
+function formatarDataISO(dataISO: string) {
+  const [a, m, d] = dataISO.slice(0, 10).split("-");
+  return `${d}/${m}/${a}`;
+}
+
+function textoDias(dias: number) {
+  if (dias < 0) return `venceu há ${Math.abs(dias)} ${Math.abs(dias) === 1 ? "dia" : "dias"}`;
+  if (dias === 0) return "vence hoje";
+  return `faltam ${dias} ${dias === 1 ? "dia" : "dias"}`;
+}
+
+function corDias(dias: number) {
+  if (dias < 0) return "text-red-600";
+  if (dias <= 30) return "text-amber-600";
+  return "text-neutral-500";
 }
 
 export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes: ClienteSucesso[] }) {
   const [clientes, setClientes] = useState(clientesIniciais);
   const [colunaAlvo, setColunaAlvo] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [abertoId, setAbertoId] = useState<string | null>(null);
   const [, iniciarTransicao] = useTransition();
 
   function mover(leadId: string, etapa: EtapaSucesso) {
@@ -49,6 +90,8 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
       }
     });
   }
+
+  const aberto = clientes.find((c) => c.id === abertoId) ?? null;
 
   return (
     <>
@@ -102,48 +145,12 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
                   </p>
                 ) : (
                   doNivel.map((cliente) => (
-                    <div
+                    <CardCliente
                       key={cliente.id}
-                      draggable
-                      onDragStart={(e) => e.dataTransfer.setData("text/plain", cliente.id)}
-                      className="cursor-grab rounded-xl border border-neutral-200 bg-white p-3.5 shadow-sm transition hover:shadow-md active:cursor-grabbing"
-                    >
-                      <div className="flex items-start gap-3">
-                        <AvatarLead nome={cliente.nome} fotoUrl={cliente.foto_url} tamanho="h-10 w-10 text-xs" />
-                        <div className="min-w-0 flex-1">
-                          <LinkLead
-                            leadId={cliente.id}
-                            className="block truncate text-sm font-semibold text-neutral-900 hover:underline"
-                          >
-                            {cliente.nome}
-                          </LinkLead>
-                          {cliente.produto && (
-                            <p className="truncate text-xs text-neutral-500">{cliente.produto}</p>
-                          )}
-                          <p className="mt-0.5 text-xs text-neutral-400">
-                            {cliente.valor_venda != null ? formatarMoeda(cliente.valor_venda) : ""}
-                            {cliente.valor_venda != null && cliente.vendido_em ? " · " : ""}
-                            {cliente.vendido_em ? `Cliente desde ${formatarData(cliente.vendido_em)}` : ""}
-                          </p>
-                          {cliente.responsavel && (
-                            <p className="truncate text-[11px] text-neutral-400">{cliente.responsavel}</p>
-                          )}
-                        </div>
-                        {cliente.telefone_e164 && <BotaoWhatsapp telefone={cliente.telefone_e164} />}
-                      </div>
-                      {/* Pra quem não consegue arrastar (celular): escolher a etapa na lista. */}
-                      <select
-                        value={cliente.etapa}
-                        onChange={(e) => mover(cliente.id, e.target.value as EtapaSucesso)}
-                        className="mt-2.5 w-full rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-xs text-neutral-700 md:hidden"
-                      >
-                        {ETAPAS_SUCESSO.map((e) => (
-                          <option key={e.valor} value={e.valor}>
-                            {e.nome}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                      cliente={cliente}
+                      aoAbrir={() => setAbertoId(cliente.id)}
+                      aoMover={(e) => mover(cliente.id, e)}
+                    />
                   ))
                 )}
               </div>
@@ -151,6 +158,330 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
           );
         })}
       </div>
+
+      {aberto && (
+        <JanelaCliente
+          key={aberto.id}
+          cliente={aberto}
+          aoFechar={() => setAbertoId(null)}
+          aoSalvar={(novo) => setClientes((lista) => lista.map((c) => (c.id === novo.id ? novo : c)))}
+        />
+      )}
     </>
+  );
+}
+
+function CardCliente({
+  cliente,
+  aoAbrir,
+  aoMover,
+}: {
+  cliente: ClienteSucesso;
+  aoAbrir: () => void;
+  aoMover: (etapa: EtapaSucesso) => void;
+}) {
+  const status = STATUS_SUCESSO.find((s) => s.valor === cliente.status);
+  const engajamento = ENGAJAMENTO_SUCESSO.find((s) => s.valor === cliente.engajamento);
+  const renovacao = RENOVACAO_SUCESSO.find((s) => s.valor === cliente.renovacao);
+  const dias = diasRestantes(cliente.prazo_final);
+  const mes = mesAtual(cliente.vendido_em, cliente.prazo_final);
+
+  return (
+    <div
+      draggable
+      onDragStart={(e) => e.dataTransfer.setData("text/plain", cliente.id)}
+      onClick={aoAbrir}
+      className="cursor-pointer rounded-xl border border-neutral-200 bg-white p-3.5 shadow-sm transition hover:shadow-md active:cursor-grabbing"
+    >
+      <div className="flex items-start gap-3">
+        <AvatarLead nome={cliente.nome} fotoUrl={cliente.foto_url} tamanho="h-10 w-10 text-xs" />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            {status && <span title={`Status: ${status.nome}`} className={`h-2.5 w-2.5 shrink-0 rounded-full ${status.ponto}`} />}
+            <p className="truncate text-sm font-semibold text-neutral-900">{cliente.nome}</p>
+          </div>
+          {cliente.produto && <p className="truncate text-xs text-neutral-500">{cliente.produto}</p>}
+          <p className="mt-0.5 text-xs text-neutral-400">
+            {[mes, tempoDeCasa(cliente.vendido_em)].filter(Boolean).join(" · ")}
+          </p>
+          {dias !== null && (
+            <p className={`text-xs font-medium ${corDias(dias)}`}>
+              Prazo {formatarDataISO(cliente.prazo_final!)} · {textoDias(dias)}
+            </p>
+          )}
+        </div>
+        {cliente.telefone_e164 && (
+          <span onClick={(e) => e.stopPropagation()}>
+            <BotaoWhatsapp telefone={cliente.telefone_e164} />
+          </span>
+        )}
+      </div>
+
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+        <span className="rounded-full bg-neutral-100 px-2 py-0.5 font-medium text-neutral-600">
+          Encontros {cliente.encontros_feitos}
+          {cliente.encontros_total != null ? `/${cliente.encontros_total}` : ""}
+        </span>
+        {engajamento && (
+          <span className={`rounded-full px-2 py-0.5 font-medium ${engajamento.chip}`}>
+            Engajamento {engajamento.nome.toLowerCase()}
+          </span>
+        )}
+        {renovacao && cliente.renovacao !== "nao_iniciada" && (
+          <span className="rounded-full bg-blue-100 px-2 py-0.5 font-medium text-blue-700">
+            Renovação: {renovacao.nome.toLowerCase()}
+          </span>
+        )}
+        {cliente.depoimento && (
+          <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-700">Depoimento ✓</span>
+        )}
+        {cliente.indicacao && (
+          <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-700">Indicou ✓</span>
+        )}
+      </div>
+
+      {/* Pra quem não consegue arrastar (celular): escolher a etapa na lista. */}
+      <select
+        value={cliente.etapa}
+        onClick={(e) => e.stopPropagation()}
+        onChange={(e) => aoMover(e.target.value as EtapaSucesso)}
+        className="mt-2.5 w-full rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-xs text-neutral-700 md:hidden"
+      >
+        {ETAPAS_SUCESSO.map((e) => (
+          <option key={e.valor} value={e.valor}>
+            {e.nome}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function Opcoes<T extends string>({
+  opcoes,
+  valor,
+  aoEscolher,
+}: {
+  opcoes: readonly { valor: T; nome: string }[];
+  valor: T | null;
+  aoEscolher: (v: T | null) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {opcoes.map((o) => (
+        <button
+          key={o.valor}
+          type="button"
+          onClick={() => aoEscolher(valor === o.valor ? null : o.valor)}
+          className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+            valor === o.valor
+              ? "border-neutral-900 bg-neutral-900 text-white"
+              : "border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50"
+          }`}
+        >
+          {o.nome}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function JanelaCliente({
+  cliente,
+  aoFechar,
+  aoSalvar,
+}: {
+  cliente: ClienteSucesso;
+  aoFechar: () => void;
+  aoSalvar: (c: ClienteSucesso) => void;
+}) {
+  const [prazo, setPrazo] = useState(cliente.prazo_final ?? "");
+  const [feitos, setFeitos] = useState(String(cliente.encontros_feitos));
+  const [total, setTotal] = useState(cliente.encontros_total != null ? String(cliente.encontros_total) : "");
+  const [status, setStatus] = useState(cliente.status);
+  const [engajamento, setEngajamento] = useState(cliente.engajamento);
+  const [link, setLink] = useState(cliente.link_pasta ?? "");
+  const [depoimento, setDepoimento] = useState(cliente.depoimento);
+  const [indicacao, setIndicacao] = useState(cliente.indicacao);
+  const [renovacao, setRenovacao] = useState(cliente.renovacao);
+  const [observacao, setObservacao] = useState(cliente.observacao ?? "");
+  const [erro, setErro] = useState<string | null>(null);
+  const [salvando, iniciarTransicao] = useTransition();
+
+  function salvar() {
+    setErro(null);
+    const feitosNum = Number(feitos || 0);
+    const totalNum = total.trim() === "" ? null : Number(total);
+    iniciarTransicao(async () => {
+      const dados = {
+        prazo_final: prazo || null,
+        encontros_feitos: feitosNum,
+        encontros_total: totalNum,
+        status,
+        engajamento,
+        link_pasta: link.trim() || null,
+        depoimento,
+        indicacao,
+        renovacao,
+        observacao: observacao.trim() || null,
+      };
+      const resultado = await salvarDadosSucesso(cliente.id, dados);
+      if (resultado) {
+        setErro(resultado);
+        return;
+      }
+      aoSalvar({
+        ...cliente,
+        ...dados,
+        link_pasta: dados.link_pasta
+          ? /^https?:\/\//i.test(dados.link_pasta)
+            ? dados.link_pasta
+            : `https://${dados.link_pasta}`
+          : null,
+      });
+      aoFechar();
+    });
+  }
+
+  const campo = "w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-800";
+  const rotulo = "mb-1.5 block text-xs font-semibold text-neutral-700";
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onClick={aoFechar}
+    >
+      <div
+        className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-start gap-3">
+          <AvatarLead nome={cliente.nome} fotoUrl={cliente.foto_url} tamanho="h-11 w-11 text-sm" />
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-base font-semibold text-neutral-900">{cliente.nome}</h3>
+            <p className="text-xs text-neutral-500">
+              {[cliente.produto, cliente.valor_venda != null ? formatarMoeda(cliente.valor_venda) : null]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <p className="text-xs text-neutral-400">
+              Entrou em {formatarData(cliente.vendido_em)}
+              {tempoDeCasa(cliente.vendido_em) ? ` · ${tempoDeCasa(cliente.vendido_em)}` : ""}
+            </p>
+          </div>
+          <LinkLead leadId={cliente.id} className="shrink-0 text-xs font-medium text-blue-600 hover:underline">
+            Abrir lead
+          </LinkLead>
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <label className={rotulo}>Status geral</label>
+            <Opcoes opcoes={STATUS_SUCESSO} valor={status as never} aoEscolher={(v) => setStatus(v)} />
+          </div>
+
+          <div>
+            <label className={rotulo}>Engajamento</label>
+            <Opcoes opcoes={ENGAJAMENTO_SUCESSO} valor={engajamento as never} aoEscolher={(v) => setEngajamento(v)} />
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div className="col-span-3 sm:col-span-1">
+              <label className={rotulo}>Prazo final</label>
+              <input
+                type="date"
+                value={prazo}
+                onChange={(e) => setPrazo(e.target.value)}
+                onClick={(e) => e.currentTarget.showPicker?.()}
+                className={campo}
+              />
+            </div>
+            <div>
+              <label className={rotulo}>Encontros feitos</label>
+              <input type="number" min={0} value={feitos} onChange={(e) => setFeitos(e.target.value)} className={campo} />
+            </div>
+            <div>
+              <label className={rotulo}>Total combinado</label>
+              <input
+                type="number"
+                min={0}
+                value={total}
+                onChange={(e) => setTotal(e.target.value)}
+                placeholder="—"
+                className={campo}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className={rotulo}>Link da pasta</label>
+            <input
+              type="text"
+              value={link}
+              onChange={(e) => setLink(e.target.value)}
+              placeholder="Cole o link da pasta do cliente"
+              className={campo}
+            />
+            {cliente.link_pasta && (
+              <a
+                href={cliente.link_pasta}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-block text-xs font-medium text-blue-600 hover:underline"
+              >
+                Abrir pasta
+              </a>
+            )}
+          </div>
+
+          <div>
+            <label className={rotulo}>Renovação</label>
+            <Opcoes opcoes={RENOVACAO_SUCESSO} valor={renovacao as never} aoEscolher={(v) => setRenovacao(v)} />
+          </div>
+
+          <div className="flex gap-5">
+            <label className="flex items-center gap-2 text-sm text-neutral-700">
+              <input type="checkbox" checked={depoimento} onChange={(e) => setDepoimento(e.target.checked)} className="h-4 w-4" />
+              Já deu depoimento
+            </label>
+            <label className="flex items-center gap-2 text-sm text-neutral-700">
+              <input type="checkbox" checked={indicacao} onChange={(e) => setIndicacao(e.target.checked)} className="h-4 w-4" />
+              Já indicou alguém
+            </label>
+          </div>
+
+          <div>
+            <label className={rotulo}>Observação</label>
+            <textarea
+              value={observacao}
+              onChange={(e) => setObservacao(e.target.value)}
+              rows={3}
+              className={campo}
+              placeholder="Anotações sobre o cliente"
+            />
+          </div>
+        </div>
+
+        {erro && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erro}</p>}
+
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={aoFechar}
+            className="rounded-lg border border-neutral-200 px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-50"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={salvar}
+            disabled={salvando}
+            className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-60"
+          >
+            {salvando ? "Salvando..." : "Salvar"}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

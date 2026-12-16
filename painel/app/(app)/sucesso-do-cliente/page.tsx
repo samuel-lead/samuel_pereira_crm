@@ -18,7 +18,9 @@ export default async function SucessoDoClientePage() {
     buscarTodas((de, ate) =>
       supabase
         .from("leads")
-        .select("id, nome, foto_url, telefone_e164, produto, valor_venda, vendido_em, responsavel_id, sucesso_etapa")
+        .select(
+          "id, nome, foto_url, telefone_e164, produto, valor_venda, vendido_em, responsavel_id, sucesso_etapa, sucesso_prazo_final, sucesso_encontros_feitos, sucesso_encontros_total, sucesso_status, sucesso_engajamento, sucesso_link_pasta, sucesso_depoimento, sucesso_indicacao, sucesso_renovacao, sucesso_observacao"
+        )
         .eq("status", "vendido")
         .is("arquivado_em", null)
         .order("vendido_em", { ascending: false })
@@ -39,6 +41,16 @@ export default async function SucessoDoClientePage() {
     vendido_em: l.vendido_em,
     responsavel: l.responsavel_id ? (nomePorUsuario.get(l.responsavel_id) ?? null) : null,
     etapa: l.sucesso_etapa ?? "onboarding",
+    prazo_final: l.sucesso_prazo_final,
+    encontros_feitos: l.sucesso_encontros_feitos ?? 0,
+    encontros_total: l.sucesso_encontros_total,
+    status: l.sucesso_status,
+    engajamento: l.sucesso_engajamento,
+    link_pasta: l.sucesso_link_pasta,
+    depoimento: l.sucesso_depoimento ?? false,
+    indicacao: l.sucesso_indicacao ?? false,
+    renovacao: l.sucesso_renovacao,
+    observacao: l.sucesso_observacao,
   }));
 
   return (
