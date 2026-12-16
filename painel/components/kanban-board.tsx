@@ -980,8 +980,14 @@ export function KanbanBoard({
                         cortar com "..." (Samuel pegou isso ao vivo no CRM
                         do Danilo — queria igual ao dele, sem cortar nem
                         quebrar linha). */}
-                    <h2 className="whitespace-nowrap text-sm font-semibold tracking-tight text-neutral-900">
-                      {numeroVisivel ? `N${numeroVisivel} - ` : ""}
+                    {/* Samuel (15/12/26): só o "N1", "N2"... fica em negrito; o nome da etapa vai normal. */}
+                    <h2
+                      className={`whitespace-nowrap text-sm tracking-tight text-neutral-900 ${
+                        numeroVisivel ? "font-normal" : "font-semibold"
+                      }`}
+                    >
+                      {numeroVisivel ? <strong className="font-bold">{`N${numeroVisivel}`}</strong> : null}
+                      {numeroVisivel ? " - " : ""}
                       {titulo}
                     </h2>
                     <span
