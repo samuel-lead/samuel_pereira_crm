@@ -79,6 +79,10 @@ export type DadosSucesso = {
   observacao: string | null;
   // Cópias em outras abas (só quando o Samuel marca à mão).
   tambem_em: string[];
+  proximo_passo: string | null;
+  proximo_contato: string | null; // "AAAA-MM-DD"
+  // Obrigatório quando a renovação é "não renovou".
+  motivo_perda: string | null;
 };
 
 // Salva os campos do card do cliente (planilha de Sucesso do Cliente). null = deu certo.
@@ -96,6 +100,8 @@ export async function salvarDadosSucesso(leadId: string, d: DadosSucesso): Promi
   if (d.engajamento && !engajamentoValido(d.engajamento)) return "Engajamento inválido.";
   if (d.renovacao && !renovacaoValida(d.renovacao)) return "Renovação inválida.";
   if (!d.tambem_em.every((a) => etapaValida(a))) return "Aba inválida.";
+  if (d.proximo_contato && !/^\d{4}-\d{2}-\d{2}$/.test(d.proximo_contato)) return "Data do próximo contato inválida.";
+  if (d.renovacao === "nao_renovou" && !d.motivo_perda?.trim()) return "Escolha o motivo de o cliente não ter renovado.";
 
   let link = d.link_pasta?.trim() || null;
   if (link) {
@@ -119,6 +125,9 @@ export async function salvarDadosSucesso(leadId: string, d: DadosSucesso): Promi
       sucesso_renovacao: d.renovacao || null,
       sucesso_observacao: observacao,
       sucesso_tambem_em: Array.from(new Set(d.tambem_em)),
+      sucesso_proximo_passo: d.proximo_passo?.trim() ? d.proximo_passo.trim().slice(0, 200) : null,
+      sucesso_proximo_contato: d.proximo_contato || null,
+      sucesso_motivo_perda: d.renovacao === "nao_renovou" && d.motivo_perda?.trim() ? d.motivo_perda.trim().slice(0, 600) : null,
     })
     .eq("id", leadId)
     .eq("org_id", ORG_ID_SAMUEL)

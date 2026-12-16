@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
-import { NovasVendasCliente } from "@/components/novas-vendas-cliente";
-import { ContextoLeadModalAtivo } from "@/components/contexto-lead-modal";
-import type { VendaExtra } from "@/lib/leads/actions";
+import { useMemo, useState, useTransition } from "react";
 import { IconeBusca } from "@/components/icons";
 import { AvatarLead } from "@/components/avatar-lead";
-import { LinkLead } from "@/components/link-lead";
 import { BotaoWhatsapp } from "@/components/botao-whatsapp";
+import { StatCell } from "@/components/stat-cell";
+import { JanelaClienteSucesso } from "@/components/janela-cliente-sucesso";
+import type { SaudeSugerida } from "@/lib/sucesso-cliente/saude";
+import { hojeISO, diasEntre } from "@/lib/sucesso-cliente/jornada";
 import {
   ETAPAS_SUCESSO,
   STATUS_SUCESSO,
@@ -21,7 +21,7 @@ import {
   tirarCopia,
   type EtapaSucesso,
 } from "@/lib/sucesso-cliente/etapas";
-import { carregarComprasCliente, marcarSucesso, moverClienteSucesso, salvarDadosSucesso, tirarCopiaSucesso } from "@/lib/sucesso-cliente/actions";
+import { marcarSucesso, moverClienteSucesso, tirarCopiaSucesso } from "@/lib/sucesso-cliente/actions";
 
 // Sucesso do Cliente (Samuel, 15/12/26). Campos adaptados da planilha CS - SUCESSO DO CLIENTE:
 // automáticos (cliente, data de entrada, produto, tempo de casa, mês atual, dias restantes,
@@ -43,8 +43,21 @@ export type ClienteSucesso = {
   etapa: EtapaSucesso;
   tambem_em: EtapaSucesso[];
   prazo_final: string | null;
+  // Jornada do cliente: encontros contados pela jornada quando ela existe.
+  tem_jornada: boolean;
   encontros_feitos: number;
   encontros_total: number | null;
+  encontros_atrasados: number;
+  proximo_encontro: { data: string; titulo: string } | null;
+  dias_sem_contato: number | null;
+  // Última nota (0 a 10) que o cliente deu na página da jornada.
+  nota: number | null;
+  // Saúde sugerida pelo sistema (o status do Samuel continua sendo o que ele marcou).
+  saude: SaudeSugerida;
+  proximo_passo: string | null;
+  proximo_contato: string | null;
+  motivo_perda: string | null;
+  renovacoes: number;
   status: string | null;
   engajamento: string | null;
   link_pasta: string | null;
@@ -56,11 +69,6 @@ export type ClienteSucesso = {
 
 function formatarMoeda(valor: number) {
   return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function formatarData(iso: string | null) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 }
 
 function formatarDataISO(dataISO: string) {
@@ -107,6 +115,20 @@ function combinaComBusca(c: ClienteSucesso, busca: string) {
   return digitos.length >= 3 && soDigitos(c.telefone_e164 ?? "").includes(digitos);
 }
 
+// Filtro "Precisa de atenção": os sinais que o Samuel precisa agir hoje.
+function precisaDeAtencao(c: ClienteSucesso, tipo: string) {
+  const hoje = hojeISO();
+  if (tipo === "sem_contato") return (c.dias_sem_contato ?? 0) >= 5;
+  if (tipo === "atrasado") return c.encontros_atrasados > 0;
+  if (tipo === "contato_hoje") return !!c.proximo_contato && c.proximo_contato <= hoje;
+  if (tipo === "vence_90") {
+    const dias = c.prazo_final ? diasEntre(hoje, c.prazo_final) : null;
+    return dias !== null && dias >= 0 && dias <= 90 && c.renovacao !== "renovou" && c.renovacao !== "nao_renovou";
+  }
+  if (tipo === "sistema") return c.saude.nivel !== "ok";
+  return true;
+}
+
 const estiloCampo =
   "w-full cursor-pointer bg-transparent text-sm font-semibold text-neutral-900 outline-none";
 
@@ -118,6 +140,8 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
   const [filtroEngajamento, setFiltroEngajamento] = useState("todos");
   const [filtroDepoimento, setFiltroDepoimento] = useState("todos");
   const [filtroIndicacao, setFiltroIndicacao] = useState("todos");
+  const [filtroRenovacao, setFiltroRenovacao] = useState("todos");
+  const [filtroAtencao, setFiltroAtencao] = useState("todos");
   const [colunaAlvo, setColunaAlvo] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [abertoId, setAbertoId] = useState<string | null>(null);
@@ -178,15 +202,19 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
           return false;
         if (filtroDepoimento !== "todos" && c.depoimento !== (filtroDepoimento === "sim")) return false;
         if (filtroIndicacao !== "todos" && c.indicacao !== (filtroIndicacao === "sim")) return false;
+        if (filtroRenovacao !== "todos" && (c.renovacao ?? "nao_iniciada") !== filtroRenovacao) return false;
+        if (filtroAtencao !== "todos" && !precisaDeAtencao(c, filtroAtencao)) return false;
         return true;
       }),
-    [clientes, busca, filtroStatus, filtroEngajamento, filtroDepoimento, filtroIndicacao]
+    [clientes, busca, filtroStatus, filtroEngajamento, filtroDepoimento, filtroIndicacao, filtroRenovacao, filtroAtencao]
   );
   const visiveis = filtroEtapa === "todas" ? filtradosSemEtapa : filtradosSemEtapa.filter((c) => abasDoCliente(c).includes(filtroEtapa));
   const etapasMostradas = filtroEtapa === "todas" ? ETAPAS_SUCESSO : ETAPAS_SUCESSO.filter((e) => e.valor === filtroEtapa);
-  const filtrando = busca.trim() !== "" || filtroEtapa !== "todas" || filtroStatus !== "todos" || filtroEngajamento !== "todos" || filtroDepoimento !== "todos" || filtroIndicacao !== "todos";
+  const filtrando = busca.trim() !== "" || filtroEtapa !== "todas" || filtroStatus !== "todos" || filtroEngajamento !== "todos" || filtroDepoimento !== "todos" || filtroIndicacao !== "todos" || filtroRenovacao !== "todos" || filtroAtencao !== "todos";
 
   function limparFiltros() {
+    setFiltroRenovacao("todos");
+    setFiltroAtencao("todos");
     setBusca("");
     setFiltroEtapa("todas");
     setFiltroStatus("todos");
@@ -200,6 +228,8 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
       {erro && (
         <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{erro}</p>
       )}
+      <PainelCarteira clientes={clientes} />
+
       {/* Filtro (cartão único): busca + abas por etapa + status + engajamento */}
       <div className="mb-4 shrink-0 rounded-xl border border-neutral-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center gap-3 border-b border-neutral-100 px-4 py-2.5">
@@ -253,47 +283,65 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
           </div>
         </div>
 
-        <div className="grid grid-cols-2 divide-neutral-100 lg:grid-cols-4 lg:divide-x">
-          <label className="px-4 py-2">
-            <span className="block text-[10px] leading-tight text-neutral-500">Status geral</span>
-            <select value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value)} className={estiloCampo}>
-              <option value="todos">Todos</option>
-              {STATUS_SUCESSO.map((s) => (
-                <option key={s.valor} value={s.valor}>
-                  {s.nome}
-                </option>
-              ))}
-              <option value="sem">Sem status</option>
-            </select>
-          </label>
-          <label className="px-4 py-2">
-            <span className="block text-[10px] leading-tight text-neutral-500">Engajamento</span>
-            <select value={filtroEngajamento} onChange={(e) => setFiltroEngajamento(e.target.value)} className={estiloCampo}>
-              <option value="todos">Todos</option>
-              {ENGAJAMENTO_SUCESSO.map((s) => (
-                <option key={s.valor} value={s.valor}>
-                  {s.nome}
-                </option>
-              ))}
-              <option value="sem">Sem engajamento</option>
-            </select>
-          </label>
-          <label className="px-4 py-2">
-            <span className="block text-[10px] leading-tight text-neutral-500">Depoimento</span>
-            <select value={filtroDepoimento} onChange={(e) => setFiltroDepoimento(e.target.value)} className={estiloCampo}>
-              <option value="todos">Todos</option>
-              <option value="sim">Já peguei</option>
-              <option value="nao">Ainda não peguei</option>
-            </select>
-          </label>
-          <label className="px-4 py-2">
-            <span className="block text-[10px] leading-tight text-neutral-500">Indicação</span>
-            <select value={filtroIndicacao} onChange={(e) => setFiltroIndicacao(e.target.value)} className={estiloCampo}>
-              <option value="todos">Todos</option>
-              <option value="sim">Já indicou</option>
-              <option value="nao">Ainda não indicou</option>
-            </select>
-          </label>
+        <div className="grid grid-cols-2 gap-px bg-neutral-100 sm:grid-cols-3 xl:grid-cols-6">
+          {(
+            [
+              {
+                rotulo: "Status geral",
+                valor: filtroStatus,
+                muda: setFiltroStatus,
+                opcoes: [["todos", "Todos"], ...STATUS_SUCESSO.map((s) => [s.valor, s.nome]), ["sem", "Sem status"]],
+              },
+              {
+                rotulo: "Engajamento",
+                valor: filtroEngajamento,
+                muda: setFiltroEngajamento,
+                opcoes: [["todos", "Todos"], ...ENGAJAMENTO_SUCESSO.map((s) => [s.valor, s.nome]), ["sem", "Sem engajamento"]],
+              },
+              {
+                rotulo: "Renovação",
+                valor: filtroRenovacao,
+                muda: setFiltroRenovacao,
+                opcoes: [["todos", "Todas"], ...RENOVACAO_SUCESSO.map((s) => [s.valor, s.nome])],
+              },
+              {
+                rotulo: "Precisa de atenção",
+                valor: filtroAtencao,
+                muda: setFiltroAtencao,
+                opcoes: [
+                  ["todos", "Todos"],
+                  ["sem_contato", "Sem contato há 5+ dias"],
+                  ["atrasado", "Com encontro atrasado"],
+                  ["contato_hoje", "Falar hoje ou atrasado"],
+                  ["vence_90", "Vence em 90 dias"],
+                  ["sistema", "Sistema sugere atenção ou risco"],
+                ],
+              },
+              {
+                rotulo: "Depoimento",
+                valor: filtroDepoimento,
+                muda: setFiltroDepoimento,
+                opcoes: [["todos", "Todos"], ["sim", "Já peguei"], ["nao", "Ainda não peguei"]],
+              },
+              {
+                rotulo: "Indicação",
+                valor: filtroIndicacao,
+                muda: setFiltroIndicacao,
+                opcoes: [["todos", "Todos"], ["sim", "Já indicou"], ["nao", "Ainda não indicou"]],
+              },
+            ] as const
+          ).map((f) => (
+            <label key={f.rotulo} className="bg-white px-4 py-2">
+              <span className="block text-[10px] leading-tight text-neutral-500">{f.rotulo}</span>
+              <select value={f.valor} onChange={(e) => f.muda(e.target.value)} className={estiloCampo}>
+                {f.opcoes.map(([valor, nome]) => (
+                  <option key={valor} value={valor}>
+                    {nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
         </div>
       </div>
 
@@ -362,12 +410,17 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
       </div>
 
       {aberto && (
-        <JanelaCliente
+        <JanelaClienteSucesso
           key={aberto.id}
           cliente={aberto}
           aoFechar={() => setAbertoId(null)}
           aoSalvar={(novo) => setClientes((lista) => lista.map((c) => (c.id === novo.id ? novo : c)))}
           aoMudarCompras={(n) => setClientes((lista) => lista.map((c) => (c.id === aberto.id ? { ...c, compras: n } : c)))}
+          aoMudarEncontros={(feitos, total) =>
+            setClientes((lista) =>
+              lista.map((c) => (c.id === aberto.id ? { ...c, encontros_feitos: feitos, encontros_total: total, tem_jornada: true } : c))
+            )
+          }
         />
       )}
     </>
@@ -420,6 +473,20 @@ function CardCliente({
               Prazo {formatarDataISO(cliente.prazo_final!)} · {textoDias(dias)}
             </p>
           )}
+          {cliente.proximo_encontro && (
+            <p className="mt-0.5 break-words text-xs text-neutral-500">
+              Próximo encontro {formatarDataISO(cliente.proximo_encontro.data).slice(0, 5)} · {cliente.proximo_encontro.titulo}
+            </p>
+          )}
+          {cliente.proximo_contato && (
+            <p className={`mt-0.5 break-words text-xs font-medium ${cliente.proximo_contato <= hojeISO() ? "text-amber-600" : "text-neutral-500"}`}>
+              Falar {cliente.proximo_contato <= hojeISO() ? "agora" : `em ${formatarDataISO(cliente.proximo_contato).slice(0, 5)}`}
+              {cliente.proximo_passo ? ` · ${cliente.proximo_passo}` : ""}
+            </p>
+          )}
+          {cliente.dias_sem_contato !== null && cliente.dias_sem_contato >= 5 && (
+            <p className="mt-0.5 text-xs font-medium text-amber-600">Sem contato há {cliente.dias_sem_contato} dias</p>
+          )}
         </div>
         {cliente.telefone_e164 && (
           <span onClick={(e) => e.stopPropagation()}>
@@ -445,12 +512,47 @@ function CardCliente({
             Engajamento {engajamento.nome.toLowerCase()}
           </span>
         )}
-        {renovacao && cliente.renovacao !== "nao_iniciada" && (
+        {cliente.encontros_atrasados > 0 && (
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-700">
+            {cliente.encontros_atrasados} {cliente.encontros_atrasados === 1 ? "encontro atrasado" : "encontros atrasados"}
+          </span>
+        )}
+        {renovacao && cliente.renovacao !== "nao_iniciada" && cliente.renovacao !== "nao_renovou" && (
           <span className="rounded-full bg-blue-100 px-2 py-0.5 font-medium text-blue-700">
             Renovação: {renovacao.nome.toLowerCase()}
           </span>
         )}
+        {cliente.renovacoes > 0 && (
+          <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-700">
+            Já renovou {textoCompras(cliente.renovacoes)}
+          </span>
+        )}
+        {cliente.nota !== null && (
+          <span
+            className={`rounded-full px-2 py-0.5 font-medium ${
+              cliente.nota >= 9 ? "bg-emerald-100 text-emerald-700" : cliente.nota >= 7 ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700"
+            }`}
+          >
+            Nota {cliente.nota}
+          </span>
+        )}
+        {cliente.saude.nivel !== "ok" && cliente.status !== cliente.saude.nivel && (
+          <span
+            title={cliente.saude.motivos.join(", ")}
+            className={`rounded-full px-2 py-0.5 font-medium ${
+              cliente.saude.nivel === "risco" ? "bg-red-50 text-red-600 ring-1 ring-red-200" : "bg-amber-50 text-amber-600 ring-1 ring-amber-200"
+            }`}
+          >
+            Sistema sugere: {cliente.saude.nivel === "risco" ? "risco" : "atenção"}
+          </span>
+        )}
       </div>
+
+      {cliente.renovacao === "nao_renovou" && (
+        <p className="mt-2 break-words rounded-lg bg-red-50 px-2.5 py-1.5 text-[11px] font-medium text-red-700">
+          Não renovou{cliente.motivo_perda ? ` · ${cliente.motivo_perda}` : ""}
+        </p>
+      )}
 
       {/* Depoimento e indicação: sempre visíveis; um clique marca ou desmarca. */}
       <div className="mt-2.5 grid grid-cols-2 divide-x divide-neutral-100 overflow-hidden rounded-lg border border-neutral-200 text-[11px]">
@@ -518,294 +620,55 @@ function CardCliente({
   );
 }
 
-function Opcoes<T extends string>({
-  opcoes,
-  valor,
-  aoEscolher,
-}: {
-  opcoes: readonly { valor: T; nome: string }[];
-  valor: T | null;
-  aoEscolher: (v: T | null) => void;
-}) {
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {opcoes.map((o) => (
-        <button
-          key={o.valor}
-          type="button"
-          onClick={() => aoEscolher(valor === o.valor ? null : o.valor)}
-          className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-            valor === o.valor
-              ? "border-neutral-900 bg-neutral-900 text-white"
-              : "border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50"
-          }`}
-        >
-          {o.nome}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function JanelaCliente({
-  cliente,
-  aoFechar,
-  aoSalvar,
-  aoMudarCompras,
-}: {
-  cliente: ClienteSucesso;
-  aoFechar: () => void;
-  aoSalvar: (c: ClienteSucesso) => void;
-  aoMudarCompras: (n: number) => void;
-}) {
-  // Compras do cliente ("comprou novamente"): carrega as vendas extras e os produtos do CRM.
-  const [compras, setCompras] = useState<{ vendasExtras: VendaExtra[]; produtos: string[] } | null>(null);
-  const recarregarCompras = useCallback(async () => {
-    const r = await carregarComprasCliente(cliente.id);
-    if (!r.erro) {
-      setCompras({ vendasExtras: r.vendasExtras, produtos: r.produtos });
-      aoMudarCompras(1 + r.vendasExtras.length);
-    }
-  }, [cliente.id, aoMudarCompras]);
-  useEffect(() => {
-    void recarregarCompras();
-    // carrega uma vez ao abrir a janela
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cliente.id]);
-
-  const [prazo, setPrazo] = useState(cliente.prazo_final ?? "");
-  const [feitos, setFeitos] = useState(String(cliente.encontros_feitos));
-  const [total, setTotal] = useState(cliente.encontros_total != null ? String(cliente.encontros_total) : "");
-  const [status, setStatus] = useState(cliente.status);
-  const [engajamento, setEngajamento] = useState(cliente.engajamento);
-  const [link, setLink] = useState(cliente.link_pasta ?? "");
-  const [depoimento, setDepoimento] = useState(cliente.depoimento);
-  const [indicacao, setIndicacao] = useState(cliente.indicacao);
-  const [renovacao, setRenovacao] = useState(cliente.renovacao);
-  const [observacao, setObservacao] = useState(cliente.observacao ?? "");
-  const [tambemEm, setTambemEm] = useState<EtapaSucesso[]>(cliente.tambem_em);
-  const [erro, setErro] = useState<string | null>(null);
-  const [salvando, iniciarTransicao] = useTransition();
-
-  function salvar() {
-    setErro(null);
-    const feitosNum = Number(feitos || 0);
-    const totalNum = total.trim() === "" ? null : Number(total);
-    iniciarTransicao(async () => {
-      const dados = {
-        prazo_final: prazo || null,
-        encontros_feitos: feitosNum,
-        encontros_total: totalNum,
-        status,
-        engajamento,
-        link_pasta: link.trim() || null,
-        depoimento,
-        indicacao,
-        renovacao,
-        observacao: observacao.trim() || null,
-        tambem_em: tambemEm.filter((a) => a !== cliente.etapa),
-      };
-      const resultado = await salvarDadosSucesso(cliente.id, dados);
-      if (resultado) {
-        setErro(resultado);
-        return;
-      }
-      aoSalvar({
-        ...cliente,
-        ...dados,
-        link_pasta: dados.link_pasta
-          ? /^https?:\/\//i.test(dados.link_pasta)
-            ? dados.link_pasta
-            : `https://${dados.link_pasta}`
-          : null,
-      });
-      aoFechar();
+// Painel da carteira (cartão único): quanto dinheiro está em jogo e onde agir.
+function PainelCarteira({ clientes }: { clientes: ClienteSucesso[] }) {
+  const m = useMemo(() => {
+    const hoje = hojeISO();
+    const vence = clientes.filter((c) => {
+      const dias = c.prazo_final ? diasEntre(hoje, c.prazo_final) : null;
+      return dias !== null && dias >= 0 && dias <= 90 && c.renovacao !== "renovou" && c.renovacao !== "nao_renovou";
     });
-  }
-
-  const campo = "w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-800";
-  const rotulo = "mb-1.5 block text-xs font-semibold text-neutral-700";
+    const risco = clientes.filter((c) => c.status === "risco");
+    const renovaram = clientes.filter((c) => c.renovacao === "renovou").length;
+    const perderam = clientes.filter((c) => c.renovacao === "nao_renovou").length;
+    const notas = clientes.map((c) => c.nota).filter((n): n is number => n !== null);
+    return {
+      vence: vence.length,
+      valorVence: vence.reduce((t, c) => t + (c.valor_venda ?? 0), 0),
+      risco: risco.length,
+      valorRisco: risco.reduce((t, c) => t + (c.valor_venda ?? 0), 0),
+      renovaram,
+      perderam,
+      taxa: renovaram + perderam > 0 ? Math.round((renovaram / (renovaram + perderam)) * 100) : null,
+      notaMedia: notas.length ? notas.reduce((t, n) => t + n, 0) / notas.length : null,
+      notas: notas.length,
+      atrasados: clientes.reduce((t, c) => t + c.encontros_atrasados, 0),
+      semContato: clientes.filter((c) => (c.dias_sem_contato ?? 0) >= 5).length,
+    };
+  }, [clientes]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      onClick={aoFechar}
-    >
-      <div
-        className="max-h-full w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-4 flex items-start gap-3">
-          <AvatarLead nome={cliente.nome} fotoUrl={cliente.foto_url} tamanho="h-11 w-11 text-sm" />
-          <div className="min-w-0 flex-1">
-            <h3 className="break-words text-base font-semibold text-neutral-900">{cliente.nome}</h3>
-            <p className="text-xs text-neutral-500">
-              {[cliente.produto, cliente.valor_venda != null ? formatarMoeda(cliente.valor_venda) : null, `Comprou ${textoCompras(cliente.compras)}`]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-            <p className="text-xs text-neutral-400">
-              Entrou em {formatarData(cliente.vendido_em)}
-              {tempoDeCasa(cliente.vendido_em) ? ` · ${tempoDeCasa(cliente.vendido_em)}` : ""}
-            </p>
-          </div>
-          <LinkLead leadId={cliente.id} className="shrink-0 text-xs font-medium text-blue-600 hover:underline">
-            Abrir lead
-          </LinkLead>
+    <div className="mb-3 grid shrink-0 grid-cols-2 gap-px overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100 shadow-sm sm:grid-cols-3 xl:grid-cols-6">
+      {[
+        { label: "Clientes ativos", value: clientes.length, sub: `${clientes.filter((c) => c.etapa === "renovacao").length} em renovação` },
+        { label: "Vencem em 90 dias", value: m.vence, sub: formatarMoeda(m.valorVence) },
+        { label: "Em risco", value: m.risco, sub: formatarMoeda(m.valorRisco) },
+        {
+          label: "Taxa de renovação",
+          value: m.taxa === null ? "—" : `${m.taxa}%`,
+          sub: `${m.renovaram} renovaram · ${m.perderam} não`,
+        },
+        {
+          label: "Nota média do cliente",
+          value: m.notaMedia === null ? "—" : m.notaMedia.toFixed(1).replace(".", ","),
+          sub: m.notas === 0 ? "sem respostas ainda" : `${m.notas} ${m.notas === 1 ? "resposta" : "respostas"}`,
+        },
+        { label: "Encontros atrasados", value: m.atrasados, sub: `${m.semContato} sem contato há 5+ dias` },
+      ].map((c) => (
+        <div key={c.label} className="bg-white">
+          <StatCell label={c.label} value={c.value} sub={c.sub} />
         </div>
-
-        <div className="space-y-4">
-          <div>
-            <label className={rotulo}>Status geral</label>
-            <Opcoes opcoes={STATUS_SUCESSO} valor={status as never} aoEscolher={(v) => setStatus(v)} />
-          </div>
-
-          <div>
-            <label className={rotulo}>Engajamento</label>
-            <Opcoes opcoes={ENGAJAMENTO_SUCESSO} valor={engajamento as never} aoEscolher={(v) => setEngajamento(v)} />
-          </div>
-
-          <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-3 sm:col-span-1">
-              <label className={rotulo}>Prazo final</label>
-              <input
-                type="date"
-                value={prazo}
-                onChange={(e) => setPrazo(e.target.value)}
-                onClick={(e) => e.currentTarget.showPicker?.()}
-                className={campo}
-              />
-            </div>
-            <div>
-              <label className={rotulo}>Encontros feitos</label>
-              <input type="number" min={0} value={feitos} onChange={(e) => setFeitos(e.target.value)} className={campo} />
-            </div>
-            <div>
-              <label className={rotulo}>Total combinado</label>
-              <input
-                type="number"
-                min={0}
-                value={total}
-                onChange={(e) => setTotal(e.target.value)}
-                placeholder="—"
-                className={campo}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className={rotulo}>Link da pasta</label>
-            <input
-              type="text"
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
-              placeholder="Cole o link da pasta do cliente"
-              className={campo}
-            />
-            {cliente.link_pasta && (
-              <a
-                href={cliente.link_pasta}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-1 inline-block text-xs font-medium text-blue-600 hover:underline"
-              >
-                Abrir pasta
-              </a>
-            )}
-          </div>
-
-          <div>
-            <label className={rotulo}>Renovação</label>
-            <Opcoes opcoes={RENOVACAO_SUCESSO} valor={renovacao as never} aoEscolher={(v) => setRenovacao(v)} />
-          </div>
-
-          <div className="flex gap-5">
-            <label className="flex items-center gap-2 text-sm text-neutral-700">
-              <input type="checkbox" checked={depoimento} onChange={(e) => setDepoimento(e.target.checked)} className="h-4 w-4" />
-              Já deu depoimento
-            </label>
-            <label className="flex items-center gap-2 text-sm text-neutral-700">
-              <input type="checkbox" checked={indicacao} onChange={(e) => setIndicacao(e.target.checked)} className="h-4 w-4" />
-              Já indicou alguém
-            </label>
-          </div>
-
-          <div>
-            <label className={rotulo}>Também mostrar em outras abas (opcional)</label>
-            <div className="flex flex-wrap gap-x-5 gap-y-1.5">
-              {ETAPAS_SUCESSO.filter((e) => e.valor !== cliente.etapa).map((e) => (
-                <label key={e.valor} className="flex items-center gap-2 text-sm text-neutral-700">
-                  <input
-                    type="checkbox"
-                    checked={tambemEm.includes(e.valor)}
-                    onChange={(ev) =>
-                      setTambemEm((lista) =>
-                        ev.target.checked ? [...lista, e.valor] : lista.filter((a) => a !== e.valor)
-                      )
-                    }
-                    className="h-4 w-4"
-                  />
-                  {e.nome}
-                </label>
-              ))}
-            </div>
-            <p className="mt-1 text-[11px] text-neutral-400">
-              O cliente continua na aba dele e aparece aqui também, só quando você marcar.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-green-200 bg-green-50 p-3">
-            <p className="text-sm font-semibold text-green-900">
-              Compras deste cliente · {textoCompras(cliente.compras)}
-            </p>
-            {compras ? (
-              <ContextoLeadModalAtivo.Provider value={{ recarregar: recarregarCompras, fechar: aoFechar }}>
-                <NovasVendasCliente
-                  leadId={cliente.id}
-                  vendasExtras={compras.vendasExtras}
-                  produtos={compras.produtos}
-                  publicoOrg="mentoria"
-                  podeEditar
-                  permitirCriarProduto
-                />
-              </ContextoLeadModalAtivo.Provider>
-            ) : (
-              <p className="mt-1 text-xs text-green-700">Carregando…</p>
-            )}
-          </div>
-
-          <div>
-            <label className={rotulo}>Observação</label>
-            <textarea
-              value={observacao}
-              onChange={(e) => setObservacao(e.target.value)}
-              rows={3}
-              className={campo}
-              placeholder="Anotações sobre o cliente"
-            />
-          </div>
-        </div>
-
-        {erro && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{erro}</p>}
-
-        <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={aoFechar}
-            className="rounded-lg border border-neutral-200 px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-50"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            onClick={salvar}
-            disabled={salvando}
-            className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-60"
-          >
-            {salvando ? "Salvando..." : "Salvar"}
-          </button>
-        </div>
-      </div>
+      ))}
     </div>
   );
 }

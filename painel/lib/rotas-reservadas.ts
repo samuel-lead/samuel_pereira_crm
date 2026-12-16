@@ -10,6 +10,7 @@ export const ROTAS_RESERVADAS = new Set([
   // app/
   "aula",
   "conta-suspensa",
+  "jornada",
   "login",
   "privacidade",
   "sem-acesso",

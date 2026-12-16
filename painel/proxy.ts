@@ -5,6 +5,10 @@ import { ROTAS_RESERVADAS } from "@/lib/rotas-reservadas";
 const LINK_PUBLICO = /^\/([a-z0-9][a-z0-9-]*)(\/opengraph-image)?$/;
 
 export async function proxy(request: NextRequest) {
+  // Jornada do cliente (Samuel, 16/12/26): o cliente abre /jornada/<código> sem login.
+  if (request.nextUrl.pathname.startsWith("/jornada/")) {
+    return NextResponse.next();
+  }
   // Samuel (02/12/26): o link do formulário tem que abrir em menos de 1 segundo no
   // celular. Quem chega nele nunca está logado — então pula a checagem de login e a
   // consulta ao banco (que antes rodavam em TODO clique) e segue direto. Quem tem
