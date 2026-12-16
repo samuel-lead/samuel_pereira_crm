@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { IconeBusca } from "@/components/icons";
 import { AvatarLead } from "@/components/avatar-lead";
 import { LinkLead } from "@/components/link-lead";
 import { BotaoWhatsapp } from "@/components/botao-whatsapp";
@@ -28,6 +29,7 @@ export type ClienteSucesso = {
   nome: string;
   foto_url: string | null;
   telefone_e164: string | null;
+  email: string | null;
   produto: string | null;
   valor_venda: number | null;
   vendido_em: string | null;
@@ -73,8 +75,38 @@ function corDias(dias: number) {
   return "text-neutral-500";
 }
 
+// Tira acento e põe em minúscula pra busca achar "Jose" quando o nome é "José".
+function normalizar(texto: string) {
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function soDigitos(texto: string) {
+  return texto.replace(/\D/g, "");
+}
+
+// Busca por nome, e-mail, telefone (com ou sem DDD/máscara), produto e responsável.
+function combinaComBusca(c: ClienteSucesso, busca: string) {
+  const q = normalizar(busca);
+  if (!q) return true;
+  const campos = [c.nome, c.email, c.produto, c.responsavel].map((v) => normalizar(v ?? ""));
+  if (campos.some((campo) => campo.includes(q))) return true;
+  const digitos = soDigitos(busca);
+  return digitos.length >= 3 && soDigitos(c.telefone_e164 ?? "").includes(digitos);
+}
+
+const estiloCampo =
+  "w-full cursor-pointer bg-transparent text-sm font-semibold text-neutral-900 outline-none";
+
 export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes: ClienteSucesso[] }) {
   const [clientes, setClientes] = useState(clientesIniciais);
+  const [busca, setBusca] = useState("");
+  const [filtroEtapa, setFiltroEtapa] = useState<EtapaSucesso | "todas">("todas");
+  const [filtroStatus, setFiltroStatus] = useState("todos");
+  const [filtroEngajamento, setFiltroEngajamento] = useState("todos");
   const [colunaAlvo, setColunaAlvo] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [abertoId, setAbertoId] = useState<string | null>(null);
@@ -113,14 +145,115 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
 
   const aberto = clientes.find((c) => c.id === abertoId) ?? null;
 
+  // Filtros de busca, status e engajamento (a etapa é tratada à parte pra contar cada aba).
+  const filtradosSemEtapa = useMemo(
+    () =>
+      clientes.filter((c) => {
+        if (!combinaComBusca(c, busca)) return false;
+        if (filtroStatus === "sem" ? c.status : filtroStatus !== "todos" && c.status !== filtroStatus) return false;
+        if (filtroEngajamento === "sem" ? c.engajamento : filtroEngajamento !== "todos" && c.engajamento !== filtroEngajamento)
+          return false;
+        return true;
+      }),
+    [clientes, busca, filtroStatus, filtroEngajamento]
+  );
+  const visiveis = filtroEtapa === "todas" ? filtradosSemEtapa : filtradosSemEtapa.filter((c) => abasDoCliente(c).includes(filtroEtapa));
+  const etapasMostradas = filtroEtapa === "todas" ? ETAPAS_SUCESSO : ETAPAS_SUCESSO.filter((e) => e.valor === filtroEtapa);
+  const filtrando = busca.trim() !== "" || filtroEtapa !== "todas" || filtroStatus !== "todos" || filtroEngajamento !== "todos";
+
+  function limparFiltros() {
+    setBusca("");
+    setFiltroEtapa("todas");
+    setFiltroStatus("todos");
+    setFiltroEngajamento("todos");
+  }
+
   return (
     <>
       {erro && (
         <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{erro}</p>
       )}
-      <div className="scrollbar-kanban flex h-full gap-5 overflow-x-auto pb-2 pl-1 pr-1">
-        {ETAPAS_SUCESSO.map((etapa) => {
-          const doNivel = clientes.filter((c) => abasDoCliente(c).includes(etapa.valor));
+      {/* Filtro (cartão único): busca + abas por etapa + status + engajamento */}
+      <div className="mb-4 shrink-0 rounded-xl border border-neutral-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center gap-3 border-b border-neutral-100 px-4 py-2.5">
+          <div className="relative min-w-[14rem] flex-1">
+            <IconeBusca className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+            <input
+              type="search"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Buscar cliente por nome, e-mail ou telefone"
+              className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-9 pr-3 text-sm text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
+            />
+          </div>
+          <p className="whitespace-nowrap text-xs text-neutral-500">
+            <span className="font-bold text-neutral-900">{visiveis.length}</span>
+            {filtrando ? ` de ${clientes.length}` : ""} {clientes.length === 1 ? "cliente" : "clientes"}
+          </p>
+          {filtrando && (
+            <button
+              type="button"
+              onClick={limparFiltros}
+              className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-600 transition hover:bg-blue-50"
+            >
+              Limpar filtros
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-stretch divide-neutral-100 md:divide-x">
+          <div className="scrollbar-kanban flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-3 py-2">
+            {[{ valor: "todas" as const, nome: "Todos" }, ...ETAPAS_SUCESSO].map((e) => {
+              const qtd =
+                e.valor === "todas"
+                  ? filtradosSemEtapa.length
+                  : filtradosSemEtapa.filter((c) => abasDoCliente(c).includes(e.valor)).length;
+              const ativo = filtroEtapa === e.valor;
+              return (
+                <button
+                  key={e.valor}
+                  type="button"
+                  onClick={() => setFiltroEtapa(e.valor)}
+                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm transition ${
+                    ativo ? "bg-blue-600 font-semibold text-white shadow-sm" : "font-medium text-neutral-600 hover:bg-neutral-100"
+                  }`}
+                >
+                  {e.nome}
+                  <span className={`text-xs ${ativo ? "text-blue-100" : "text-neutral-400"}`}>{qtd}</span>
+                </button>
+              );
+            })}
+          </div>
+          <label className="min-w-[10rem] flex-1 px-4 py-2 md:flex-none md:basis-44">
+            <span className="block text-[10px] leading-tight text-neutral-500">Status geral</span>
+            <select value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value)} className={estiloCampo}>
+              <option value="todos">Todos</option>
+              {STATUS_SUCESSO.map((s) => (
+                <option key={s.valor} value={s.valor}>
+                  {s.nome}
+                </option>
+              ))}
+              <option value="sem">Sem status</option>
+            </select>
+          </label>
+          <label className="min-w-[10rem] flex-1 px-4 py-2 md:flex-none md:basis-44">
+            <span className="block text-[10px] leading-tight text-neutral-500">Engajamento</span>
+            <select value={filtroEngajamento} onChange={(e) => setFiltroEngajamento(e.target.value)} className={estiloCampo}>
+              <option value="todos">Todos</option>
+              {ENGAJAMENTO_SUCESSO.map((s) => (
+                <option key={s.valor} value={s.valor}>
+                  {s.nome}
+                </option>
+              ))}
+              <option value="sem">Sem engajamento</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div className="scrollbar-kanban flex min-h-0 flex-1 gap-5 overflow-x-auto pb-2 pl-1 pr-1">
+        {etapasMostradas.map((etapa) => {
+          const doNivel = visiveis.filter((c) => abasDoCliente(c).includes(etapa.valor));
           const recebendo = colunaAlvo === etapa.valor;
           return (
             <section
@@ -161,7 +294,7 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
                         : "border-neutral-300 bg-white/50 text-neutral-400"
                     }`}
                   >
-                    {recebendo ? "Solta aqui" : "Nenhum cliente aqui"}
+                    {recebendo ? "Solta aqui" : filtrando ? "Nenhum cliente com esse filtro" : "Nenhum cliente aqui"}
                   </p>
                 ) : (
                   doNivel.map((cliente) => (
