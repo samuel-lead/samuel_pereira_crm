@@ -1,0 +1,52 @@
+import { redirect } from "next/navigation";
+import { createClient, usuarioAutenticado } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/page-header";
+import { buscarTodas } from "@/lib/supabase/paginar";
+import { ORG_ID_SAMUEL } from "@/lib/scripts-sdr";
+import { QuadroSucessoCliente, type ClienteSucesso } from "@/components/quadro-sucesso-cliente";
+
+// Sucesso do Cliente (Samuel, 15/12/26): quadro com as etapas Onboarding, Acompanhamento,
+// Renovação e Fidelização, com os clientes (leads vendidos). Só o CRM do Samuel, só admin.
+export default async function SucessoDoClientePage() {
+  const { usuario } = await usuarioAutenticado();
+  if (!usuario || usuario.org_id !== ORG_ID_SAMUEL) redirect("/leads");
+  const souAdmin = usuario.papel === "admin" || usuario.super_admin === true;
+  if (!souAdmin) redirect("/leads");
+
+  const supabase = await createClient();
+  const [{ data: leadsData }, { data: usuariosData }] = await Promise.all([
+    buscarTodas((de, ate) =>
+      supabase
+        .from("leads")
+        .select("id, nome, foto_url, telefone_e164, produto, valor_venda, vendido_em, responsavel_id, sucesso_etapa")
+        .eq("status", "vendido")
+        .is("arquivado_em", null)
+        .order("vendido_em", { ascending: false })
+        .order("id")
+        .range(de, ate)
+    ),
+    supabase.from("usuarios").select("id, nome").order("nome"),
+  ]);
+
+  const nomePorUsuario = new Map((usuariosData ?? []).map((u) => [u.id, u.nome as string]));
+  const clientes: ClienteSucesso[] = (leadsData ?? []).map((l) => ({
+    id: l.id,
+    nome: l.nome,
+    foto_url: l.foto_url,
+    telefone_e164: l.telefone_e164,
+    produto: l.produto,
+    valor_venda: l.valor_venda,
+    vendido_em: l.vendido_em,
+    responsavel: l.responsavel_id ? (nomePorUsuario.get(l.responsavel_id) ?? null) : null,
+    etapa: l.sucesso_etapa ?? "onboarding",
+  }));
+
+  return (
+    <>
+      <PageHeader titulo="Sucesso do Cliente" />
+      <main className="flex flex-col px-4 py-4 md:h-[calc(100vh-var(--page-header-altura,64px))] md:overflow-hidden md:px-6 md:py-6">
+        <QuadroSucessoCliente clientes={clientes} />
+      </main>
+    </>
+  );
+}

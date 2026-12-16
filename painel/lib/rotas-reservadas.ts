@@ -29,6 +29,7 @@ export const ROTAS_RESERVADAS = new Set([
   "perfil",
   "reunioes",
   "rotina",
+  "sucesso-do-cliente",
   "usuarios",
   // reservadas por segurança
   "api",

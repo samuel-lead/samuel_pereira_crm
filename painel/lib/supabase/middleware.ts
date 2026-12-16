@@ -47,6 +47,7 @@ function paginaDaRota(pathname: string): string | null {
   if (pathname === "/configuracoes" || pathname.startsWith("/configuracoes/")) return "admin";
   if (pathname === "/bonus-sdr" || pathname.startsWith("/bonus-sdr/")) return "admin";
   if (pathname === "/rotina" || pathname.startsWith("/rotina/")) return "admin";
+  if (pathname === "/sucesso-do-cliente" || pathname.startsWith("/sucesso-do-cliente/")) return "admin";
   if (pathname === "/integracoes" || pathname.startsWith("/integracoes/")) return "admin";
   if (pathname === "/imoveis" || pathname.startsWith("/imoveis/")) return "imoveis";
   if (pathname === "/cartas-contempladas" || pathname.startsWith("/cartas-contempladas/")) return "cartas_contempladas";
