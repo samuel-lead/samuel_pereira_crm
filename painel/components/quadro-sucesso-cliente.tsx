@@ -30,6 +30,8 @@ export type ClienteSucesso = {
   foto_url: string | null;
   telefone_e164: string | null;
   email: string | null;
+  // Quantas vezes o cliente já comprou (a 1ª venda + as vendas extras).
+  compras: number;
   produto: string | null;
   valor_venda: number | null;
   vendido_em: string | null;
@@ -61,6 +63,10 @@ function formatarData(iso: string | null) {
 function formatarDataISO(dataISO: string) {
   const [a, m, d] = dataISO.slice(0, 10).split("-");
   return `${d}/${m}/${a}`;
+}
+
+function textoCompras(n: number) {
+  return `${n} ${n === 1 ? "vez" : "vezes"}`;
 }
 
 function textoDias(dias: number) {
@@ -423,6 +429,13 @@ function CardCliente({
           Encontros {cliente.encontros_feitos}
           {cliente.encontros_total != null ? `/${cliente.encontros_total}` : ""}
         </span>
+        <span
+          className={`rounded-full px-2 py-0.5 font-medium ${
+            cliente.compras > 1 ? "bg-blue-100 text-blue-700" : "bg-neutral-100 text-neutral-600"
+          }`}
+        >
+          Comprou {textoCompras(cliente.compras)}
+        </span>
         {engajamento && (
           <span className={`rounded-full px-2 py-0.5 font-medium ${engajamento.chip}`}>
             Engajamento {engajamento.nome.toLowerCase()}
@@ -606,7 +619,7 @@ function JanelaCliente({
           <div className="min-w-0 flex-1">
             <h3 className="break-words text-base font-semibold text-neutral-900">{cliente.nome}</h3>
             <p className="text-xs text-neutral-500">
-              {[cliente.produto, cliente.valor_venda != null ? formatarMoeda(cliente.valor_venda) : null]
+              {[cliente.produto, cliente.valor_venda != null ? formatarMoeda(cliente.valor_venda) : null, `Comprou ${textoCompras(cliente.compras)}`]
                 .filter(Boolean)
                 .join(" · ")}
             </p>

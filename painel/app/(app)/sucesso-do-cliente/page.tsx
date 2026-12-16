@@ -15,7 +15,7 @@ export default async function SucessoDoClientePage() {
   if (!souAdmin) redirect("/leads");
 
   const supabase = await createClient();
-  const [{ data: leadsData }, { data: usuariosData }] = await Promise.all([
+  const [{ data: leadsData }, { data: usuariosData }, { data: extrasData }] = await Promise.all([
     buscarTodas((de, ate) =>
       supabase
         .from("leads")
@@ -29,7 +29,19 @@ export default async function SucessoDoClientePage() {
         .range(de, ate)
     ),
     supabase.from("usuarios").select("id, nome").order("nome"),
+    // Vendas extras (cliente antigo que comprou de novo): somam com a 1ª venda.
+    buscarTodas((de, ate) =>
+      supabase
+        .from("lead_vendas_extras")
+        .select("id, lead_id")
+        .is("excluido_em", null)
+        .order("id")
+        .range(de, ate)
+    ),
   ]);
+
+  const extrasPorLead = new Map<string, number>();
+  for (const e of extrasData ?? []) extrasPorLead.set(e.lead_id, (extrasPorLead.get(e.lead_id) ?? 0) + 1);
 
   const nomePorUsuario = new Map((usuariosData ?? []).map((u) => [u.id, u.nome as string]));
   const clientes: ClienteSucesso[] = (leadsData ?? []).map((l) => ({
@@ -38,6 +50,7 @@ export default async function SucessoDoClientePage() {
     foto_url: l.foto_url,
     telefone_e164: l.telefone_e164,
     email: l.email,
+    compras: 1 + (extrasPorLead.get(l.id) ?? 0),
     produto: l.produto,
     valor_venda: l.valor_venda,
     vendido_em: l.vendido_em,
