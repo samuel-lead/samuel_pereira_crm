@@ -18,7 +18,7 @@ import {
   tirarCopia,
   type EtapaSucesso,
 } from "@/lib/sucesso-cliente/etapas";
-import { moverClienteSucesso, salvarDadosSucesso, tirarCopiaSucesso } from "@/lib/sucesso-cliente/actions";
+import { marcarSucesso, moverClienteSucesso, salvarDadosSucesso, tirarCopiaSucesso } from "@/lib/sucesso-cliente/actions";
 
 // Sucesso do Cliente (Samuel, 15/12/26). Campos adaptados da planilha CS - SUCESSO DO CLIENTE:
 // automáticos (cliente, data de entrada, produto, tempo de casa, mês atual, dias restantes,
@@ -107,6 +107,8 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
   const [filtroEtapa, setFiltroEtapa] = useState<EtapaSucesso | "todas">("todas");
   const [filtroStatus, setFiltroStatus] = useState("todos");
   const [filtroEngajamento, setFiltroEngajamento] = useState("todos");
+  const [filtroDepoimento, setFiltroDepoimento] = useState("todos");
+  const [filtroIndicacao, setFiltroIndicacao] = useState("todos");
   const [colunaAlvo, setColunaAlvo] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [abertoId, setAbertoId] = useState<string | null>(null);
@@ -124,6 +126,18 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
       if (resultado) {
         setErro(resultado);
         setClientes((lista) => lista.map((c) => (c.id === leadId ? { ...c, ...anterior } : c)));
+      }
+    });
+  }
+
+  function marcar(leadId: string, campo: "depoimento" | "indicacao", valor: boolean) {
+    setErro(null);
+    setClientes((lista) => lista.map((c) => (c.id === leadId ? { ...c, [campo]: valor } : c)));
+    iniciarTransicao(async () => {
+      const resultado = await marcarSucesso(leadId, campo, valor);
+      if (resultado) {
+        setErro(resultado);
+        setClientes((lista) => lista.map((c) => (c.id === leadId ? { ...c, [campo]: !valor } : c)));
       }
     });
   }
@@ -153,19 +167,23 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
         if (filtroStatus === "sem" ? c.status : filtroStatus !== "todos" && c.status !== filtroStatus) return false;
         if (filtroEngajamento === "sem" ? c.engajamento : filtroEngajamento !== "todos" && c.engajamento !== filtroEngajamento)
           return false;
+        if (filtroDepoimento !== "todos" && c.depoimento !== (filtroDepoimento === "sim")) return false;
+        if (filtroIndicacao !== "todos" && c.indicacao !== (filtroIndicacao === "sim")) return false;
         return true;
       }),
-    [clientes, busca, filtroStatus, filtroEngajamento]
+    [clientes, busca, filtroStatus, filtroEngajamento, filtroDepoimento, filtroIndicacao]
   );
   const visiveis = filtroEtapa === "todas" ? filtradosSemEtapa : filtradosSemEtapa.filter((c) => abasDoCliente(c).includes(filtroEtapa));
   const etapasMostradas = filtroEtapa === "todas" ? ETAPAS_SUCESSO : ETAPAS_SUCESSO.filter((e) => e.valor === filtroEtapa);
-  const filtrando = busca.trim() !== "" || filtroEtapa !== "todas" || filtroStatus !== "todos" || filtroEngajamento !== "todos";
+  const filtrando = busca.trim() !== "" || filtroEtapa !== "todas" || filtroStatus !== "todos" || filtroEngajamento !== "todos" || filtroDepoimento !== "todos" || filtroIndicacao !== "todos";
 
   function limparFiltros() {
     setBusca("");
     setFiltroEtapa("todas");
     setFiltroStatus("todos");
     setFiltroEngajamento("todos");
+    setFiltroDepoimento("todos");
+    setFiltroIndicacao("todos");
   }
 
   return (
@@ -248,6 +266,22 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
               <option value="sem">Sem engajamento</option>
             </select>
           </label>
+          <label className="min-w-[10rem] flex-1 px-4 py-2 md:flex-none md:basis-44">
+            <span className="block text-[10px] leading-tight text-neutral-500">Depoimento</span>
+            <select value={filtroDepoimento} onChange={(e) => setFiltroDepoimento(e.target.value)} className={estiloCampo}>
+              <option value="todos">Todos</option>
+              <option value="sim">Já peguei</option>
+              <option value="nao">Ainda não peguei</option>
+            </select>
+          </label>
+          <label className="min-w-[10rem] flex-1 px-4 py-2 md:flex-none md:basis-44">
+            <span className="block text-[10px] leading-tight text-neutral-500">Indicação</span>
+            <select value={filtroIndicacao} onChange={(e) => setFiltroIndicacao(e.target.value)} className={estiloCampo}>
+              <option value="todos">Todos</option>
+              <option value="sim">Já indicou</option>
+              <option value="nao">Ainda não indicou</option>
+            </select>
+          </label>
         </div>
       </div>
 
@@ -305,6 +339,7 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
                       aoAbrir={() => setAbertoId(cliente.id)}
                       aoMover={(destino) => mover(cliente.id, destino)}
                       aoTirarCopia={() => tirarDaAba(cliente.id, etapa.valor)}
+                      aoMarcar={(campo, valor) => marcar(cliente.id, campo, valor)}
                     />
                   ))
                 )}
@@ -332,12 +367,14 @@ function CardCliente({
   aoAbrir,
   aoMover,
   aoTirarCopia,
+  aoMarcar,
 }: {
   cliente: ClienteSucesso;
   aba: EtapaSucesso;
   aoAbrir: () => void;
   aoMover: (etapa: EtapaSucesso) => void;
   aoTirarCopia: () => void;
+  aoMarcar: (campo: "depoimento" | "indicacao", valor: boolean) => void;
 }) {
   // Cópia manual: o cliente mora em outra aba (cliente.etapa) e foi marcado pra aparecer aqui também.
   const ehCopia = aba !== cliente.etapa;
@@ -393,12 +430,34 @@ function CardCliente({
             Renovação: {renovacao.nome.toLowerCase()}
           </span>
         )}
-        {cliente.depoimento && (
-          <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-700">Depoimento ✓</span>
-        )}
-        {cliente.indicacao && (
-          <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-medium text-emerald-700">Indicou ✓</span>
-        )}
+      </div>
+
+      {/* Depoimento e indicação: sempre visíveis; um clique marca ou desmarca. */}
+      <div className="mt-2.5 grid grid-cols-2 divide-x divide-neutral-100 overflow-hidden rounded-lg border border-neutral-200 text-[11px]">
+        {(
+          [
+            { campo: "depoimento", rotulo: "Depoimento", sim: "Já peguei", valor: cliente.depoimento },
+            { campo: "indicacao", rotulo: "Indicação", sim: "Já indicou", valor: cliente.indicacao },
+          ] as const
+        ).map((m) => (
+          <button
+            key={m.campo}
+            type="button"
+            title={m.valor ? "Clique pra desmarcar" : "Clique pra marcar"}
+            onClick={(e) => {
+              e.stopPropagation();
+              aoMarcar(m.campo, !m.valor);
+            }}
+            className={`flex flex-col items-start px-2.5 py-1.5 text-left transition ${
+              m.valor ? "bg-emerald-50 hover:bg-emerald-100" : "bg-white hover:bg-neutral-50"
+            }`}
+          >
+            <span className="leading-tight text-neutral-500">{m.rotulo}</span>
+            <span className={`font-semibold leading-tight ${m.valor ? "text-emerald-700" : "text-neutral-400"}`}>
+              {m.valor ? `✓ ${m.sim}` : "Ainda não"}
+            </span>
+          </button>
+        ))}
       </div>
 
       {/* Cópia manual: o cliente mora em outra aba; aqui só tira a cópia. */}

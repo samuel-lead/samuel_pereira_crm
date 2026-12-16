@@ -146,3 +146,22 @@ export async function definirDuracaoProduto(produtoId: string, meses: number | n
   revalidatePath("/sucesso-do-cliente");
   return null;
 }
+
+// Marca/desmarca "já peguei depoimento" ou "já peguei indicação" direto no card do cliente.
+export async function marcarSucesso(leadId: string, campo: string, valor: boolean): Promise<string | null> {
+  const { usuario } = await usuarioAutenticado();
+  if (!usuario || usuario.org_id !== ORG_ID_SAMUEL) return "Sem permissão.";
+  if (usuario.papel !== "admin" && !usuario.super_admin) return "Só admin mexe no Sucesso do Cliente.";
+  if (campo !== "depoimento" && campo !== "indicacao") return "Campo inválido.";
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("leads")
+    .update(campo === "depoimento" ? { sucesso_depoimento: valor } : { sucesso_indicacao: valor })
+    .eq("id", leadId)
+    .eq("org_id", ORG_ID_SAMUEL)
+    .eq("status", "vendido");
+  if (error) return "Não consegui salvar. Tenta de novo.";
+  revalidatePath("/sucesso-do-cliente");
+  return null;
+}
