@@ -19,7 +19,7 @@ export default async function SucessoDoClientePage() {
       supabase
         .from("leads")
         .select(
-          "id, nome, foto_url, telefone_e164, produto, valor_venda, vendido_em, responsavel_id, sucesso_etapa, sucesso_prazo_final, sucesso_encontros_feitos, sucesso_encontros_total, sucesso_status, sucesso_engajamento, sucesso_link_pasta, sucesso_depoimento, sucesso_indicacao, sucesso_renovacao, sucesso_observacao"
+          "id, nome, foto_url, telefone_e164, produto, valor_venda, vendido_em, responsavel_id, sucesso_etapa, sucesso_prazo_final, sucesso_encontros_feitos, sucesso_encontros_total, sucesso_status, sucesso_engajamento, sucesso_link_pasta, sucesso_depoimento, sucesso_indicacao, sucesso_renovacao, sucesso_observacao, sucesso_em_renovacao, sucesso_embaixador"
         )
         .eq("status", "vendido")
         .is("arquivado_em", null)
@@ -40,7 +40,9 @@ export default async function SucessoDoClientePage() {
     valor_venda: l.valor_venda,
     vendido_em: l.vendido_em,
     responsavel: l.responsavel_id ? (nomePorUsuario.get(l.responsavel_id) ?? null) : null,
-    etapa: l.sucesso_etapa ?? "onboarding",
+    etapa: l.sucesso_etapa === "acompanhamento" ? "acompanhamento" : "onboarding",
+    em_renovacao: l.sucesso_em_renovacao ?? false,
+    embaixador: l.sucesso_embaixador ?? false,
     prazo_final: l.sucesso_prazo_final,
     encontros_feitos: l.sucesso_encontros_feitos ?? 0,
     encontros_total: l.sucesso_encontros_total,

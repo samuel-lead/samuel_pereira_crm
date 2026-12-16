@@ -3,28 +3,51 @@
 import { revalidatePath } from "next/cache";
 import { createClient, usuarioAutenticado } from "@/lib/supabase/server";
 import { ORG_ID_SAMUEL } from "@/lib/scripts-sdr";
-import { etapaValida, statusValido, engajamentoValido, renovacaoValida } from "@/lib/sucesso-cliente/etapas";
+import { etapaValida, statusValido, engajamentoValido, renovacaoValida, aplicarMovimento } from "@/lib/sucesso-cliente/etapas";
 
-// Move um cliente (lead vendido) de uma etapa do Sucesso do Cliente pra outra.
-// Devolve uma mensagem de erro em texto, ou null se deu certo.
-export async function moverClienteSucesso(leadId: string, etapa: string): Promise<string | null> {
+// Move um cliente entre as abas do Sucesso do Cliente. Só o Onboarding é exclusivo; Renovação e
+// Embaixador são cópias do Acompanhamento (ver aplicarMovimento). Devolve uma mensagem de erro em
+// texto, ou null se deu certo.
+export async function moverClienteSucesso(leadId: string, destino: string, origem: string): Promise<string | null> {
   const { usuario } = await usuarioAutenticado();
   if (!usuario || usuario.org_id !== ORG_ID_SAMUEL) return "Sem permissão.";
   if (usuario.papel !== "admin" && !usuario.super_admin) return "Só admin mexe no Sucesso do Cliente.";
-  if (!etapaValida(etapa)) return "Etapa inválida.";
+  if (!etapaValida(destino) || !etapaValida(origem)) return "Etapa inválida.";
 
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const { data: atual, error: erroLeitura } = await supabase
     .from("leads")
-    .update({ sucesso_etapa: etapa, sucesso_etapa_em: new Date().toISOString() })
+    .select("sucesso_etapa, sucesso_em_renovacao, sucesso_embaixador")
     .eq("id", leadId)
     .eq("org_id", ORG_ID_SAMUEL)
     .eq("status", "vendido")
-    .select("id");
+    .maybeSingle();
+  if (erroLeitura) return "Não consegui mover o cliente. Tenta de novo.";
+  if (!atual) return "Cliente não encontrado.";
+
+  const novo = aplicarMovimento(
+    {
+      etapa: atual.sucesso_etapa === "acompanhamento" ? "acompanhamento" : "onboarding",
+      em_renovacao: atual.sucesso_em_renovacao ?? false,
+      embaixador: atual.sucesso_embaixador ?? false,
+    },
+    destino,
+    origem
+  );
+
+  const { error } = await supabase
+    .from("leads")
+    .update({
+      sucesso_etapa: novo.etapa,
+      sucesso_em_renovacao: novo.em_renovacao,
+      sucesso_embaixador: novo.embaixador,
+      sucesso_etapa_em: new Date().toISOString(),
+    })
+    .eq("id", leadId)
+    .eq("org_id", ORG_ID_SAMUEL)
+    .eq("status", "vendido");
 
   if (error) return "Não consegui mover o cliente. Tenta de novo.";
-  if (!data || data.length === 0) return "Cliente não encontrado.";
-
   revalidatePath("/sucesso-do-cliente");
   return null;
 }
@@ -40,6 +63,9 @@ export type DadosSucesso = {
   indicacao: boolean;
   renovacao: string | null;
   observacao: string | null;
+  // Só valem pra quem já saiu do Onboarding (cópias nas abas Renovação e Embaixador).
+  em_renovacao: boolean;
+  embaixador: boolean;
 };
 
 // Salva os campos do card do cliente (planilha de Sucesso do Cliente). null = deu certo.
@@ -78,6 +104,8 @@ export async function salvarDadosSucesso(leadId: string, d: DadosSucesso): Promi
       sucesso_indicacao: d.indicacao,
       sucesso_renovacao: d.renovacao || null,
       sucesso_observacao: observacao,
+      sucesso_em_renovacao: d.em_renovacao,
+      sucesso_embaixador: d.embaixador,
     })
     .eq("id", leadId)
     .eq("org_id", ORG_ID_SAMUEL)
