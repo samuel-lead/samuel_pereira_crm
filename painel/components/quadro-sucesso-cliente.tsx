@@ -316,7 +316,7 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
                     {doNivel.length}
                   </span>
                 </div>
-                <p className="mt-0.5 truncate text-[10px] text-neutral-400">{etapa.descricao}</p>
+                <p className="mt-0.5 text-[10px] leading-snug text-neutral-400">{etapa.descricao}</p>
               </div>
 
               <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-3">
@@ -394,11 +394,11 @@ function CardCliente({
       <div className="flex items-start gap-3">
         <AvatarLead nome={cliente.nome} fotoUrl={cliente.foto_url} tamanho="h-10 w-10 text-xs" />
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            {status && <span title={`Status: ${status.nome}`} className={`h-2.5 w-2.5 shrink-0 rounded-full ${status.ponto}`} />}
-            <p className="truncate text-sm font-semibold text-neutral-900">{cliente.nome}</p>
+          <div className="flex items-start gap-1.5">
+            {status && <span title={`Status: ${status.nome}`} className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${status.ponto}`} />}
+            <p className="break-words text-sm font-semibold leading-snug text-neutral-900">{cliente.nome}</p>
           </div>
-          {cliente.produto && <p className="truncate text-xs text-neutral-500">{cliente.produto}</p>}
+          {cliente.produto && <p className="break-words text-xs text-neutral-500">{cliente.produto}</p>}
           <p className="mt-0.5 text-xs text-neutral-400">
             {[mes, tempoDeCasa(cliente.vendido_em)].filter(Boolean).join(" · ")}
           </p>
@@ -601,7 +601,7 @@ function JanelaCliente({
         <div className="mb-4 flex items-start gap-3">
           <AvatarLead nome={cliente.nome} fotoUrl={cliente.foto_url} tamanho="h-11 w-11 text-sm" />
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-base font-semibold text-neutral-900">{cliente.nome}</h3>
+            <h3 className="break-words text-base font-semibold text-neutral-900">{cliente.nome}</h3>
             <p className="text-xs text-neutral-500">
               {[cliente.produto, cliente.valor_venda != null ? formatarMoeda(cliente.valor_venda) : null]
                 .filter(Boolean)
