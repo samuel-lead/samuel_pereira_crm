@@ -89,3 +89,20 @@ export async function salvarDadosSucesso(leadId: string, d: DadosSucesso): Promi
   revalidatePath("/sucesso-do-cliente");
   return null;
 }
+
+// Define a duração (em meses) de um produto — Configurações > Produtos. Com a duração, todo
+// cliente novo desse produto já entra em Sucesso do Cliente com o prazo final calculado, e os
+// clientes antigos desse produto sem prazo também são preenchidos. null = deu certo.
+export async function definirDuracaoProduto(produtoId: string, meses: number | null): Promise<string | null> {
+  const { usuario } = await usuarioAutenticado();
+  if (!usuario || usuario.org_id !== ORG_ID_SAMUEL) return "Sem permissão.";
+  if (meses !== null && (!Number.isInteger(meses) || meses < 1 || meses > 120)) {
+    return "A duração precisa ser entre 1 e 120 meses.";
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("definir_duracao_produto", { p_produto_id: produtoId, p_meses: meses });
+  if (error) return "Não consegui salvar a duração. Tenta de novo.";
+  revalidatePath("/configuracoes");
+  revalidatePath("/sucesso-do-cliente");
+  return null;
+}

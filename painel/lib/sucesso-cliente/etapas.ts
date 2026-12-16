@@ -1,10 +1,11 @@
-// Sucesso do Cliente (Samuel, 15/12/26): as 4 etapas do quadro, na ordem. Cliente sem etapa
+// Sucesso do Cliente (Samuel, 15/12/26): as 4 etapas do quadro, na ordem (a última virou "Embaixador" em 15/12/26). Cliente sem etapa
 // gravada (null) conta como Onboarding.
 export const ETAPAS_SUCESSO = [
   { valor: "onboarding", nome: "Onboarding", descricao: "Cliente acabou de entrar" },
   { valor: "acompanhamento", nome: "Acompanhamento", descricao: "Em andamento, sendo acompanhado" },
   { valor: "renovacao", nome: "Renovação", descricao: "Perto de renovar" },
-  { valor: "fidelizacao", nome: "Fidelização", descricao: "Cliente fiel, mantendo o vínculo" },
+  // O valor interno continua "fidelizacao" (é o que está gravado no banco); só o nome na tela mudou.
+  { valor: "fidelizacao", nome: "Embaixador", descricao: "Cliente que representa a empresa, parceiro." },
 ] as const;
 
 export type EtapaSucesso = (typeof ETAPAS_SUCESSO)[number]["valor"];

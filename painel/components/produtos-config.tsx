@@ -4,12 +4,63 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { criarProduto, renomearProduto, excluirProduto, type EstadoProduto } from "@/lib/configuracoes/actions";
 import { ehImobiliario } from "@/lib/terminologia";
+import { definirDuracaoProduto } from "@/lib/sucesso-cliente/actions";
 
 const campoClasse =
   "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500";
 const estadoInicial: EstadoProduto = { erro: null };
 
-function LinhaProduto({ produto }: { produto: { id: string; nome: string } }) {
+type ProdutoLinha = { id: string; nome: string; duracao_meses?: number | null };
+
+// Duração do produto em meses (Samuel, 15/12/26) — com ela, a venda já entra em Sucesso do
+// Cliente com o prazo final calculado. Salva ao sair do campo.
+function CampoDuracao({ produto }: { produto: ProdutoLinha }) {
+  const router = useRouter();
+  const [valor, setValor] = useState(produto.duracao_meses != null ? String(produto.duracao_meses) : "");
+  const [estado, setEstado] = useState<"parado" | "salvando" | "salvo" | "erro">("parado");
+  const [msg, setMsg] = useState<string | null>(null);
+
+  async function salvar() {
+    const atual = produto.duracao_meses != null ? String(produto.duracao_meses) : "";
+    if (valor.trim() === atual) return;
+    const meses = valor.trim() === "" ? null : Number(valor);
+    setEstado("salvando");
+    setMsg(null);
+    const erro = await definirDuracaoProduto(produto.id, meses);
+    if (erro) {
+      setEstado("erro");
+      setMsg(erro);
+      return;
+    }
+    setEstado("salvo");
+    router.refresh();
+    setTimeout(() => setEstado("parado"), 1500);
+  }
+
+  return (
+    <div className="flex shrink-0 items-center gap-1.5">
+      <input
+        type="number"
+        min={1}
+        max={120}
+        value={valor}
+        onChange={(e) => setValor(e.target.value)}
+        onBlur={salvar}
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        placeholder="—"
+        title={msg ?? "Duração do produto, em meses"}
+        className={`w-14 rounded-md border px-2 py-1 text-xs text-neutral-800 ${
+          estado === "erro" ? "border-red-400" : "border-neutral-200"
+        }`}
+      />
+      <span className="text-xs text-neutral-500">
+        {estado === "salvando" ? "salvando..." : estado === "salvo" ? "salvo ✓" : estado === "erro" ? "erro" : "meses"}
+      </span>
+    </div>
+  );
+}
+
+function LinhaProduto({ produto, mostrarDuracao }: { produto: ProdutoLinha; mostrarDuracao: boolean }) {
   const router = useRouter();
   const [editando, setEditando] = useState(false);
   const [nome, setNome] = useState(produto.nome);
@@ -100,6 +151,7 @@ function LinhaProduto({ produto }: { produto: { id: string; nome: string } }) {
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2 rounded-md border border-neutral-100 px-3 py-2">
         <span className="truncate text-sm text-neutral-800">{produto.nome}</span>
+        {mostrarDuracao && <CampoDuracao produto={produto} />}
         <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
@@ -126,9 +178,11 @@ function LinhaProduto({ produto }: { produto: { id: string; nome: string } }) {
 export function ProdutosConfig({
   produtos,
   publicoOrg = "mentoria",
+  mostrarDuracao = false,
 }: {
-  produtos: { id: string; nome: string }[];
+  produtos: ProdutoLinha[];
   publicoOrg?: string;
+  mostrarDuracao?: boolean;
 }) {
   const [estado, acaoFormulario, pendente] = useActionState(criarProduto, estadoInicial);
   const [adicionado, setAdicionado] = useState(false);
@@ -153,7 +207,7 @@ export function ProdutosConfig({
     <div className="space-y-3">
       <div className="max-h-72 space-y-1.5 overflow-y-auto">
         {produtos.map((produto) => (
-          <LinhaProduto key={produto.id} produto={produto} />
+          <LinhaProduto key={produto.id} produto={produto} mostrarDuracao={mostrarDuracao} />
         ))}
       </div>
 

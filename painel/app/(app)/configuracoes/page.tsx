@@ -12,6 +12,7 @@ import { redirect } from "next/navigation";
 import { ehGerenteDeEquipe } from "@/lib/equipes/gerente";
 import type { BonusSdrConfig } from "@/lib/metricas";
 import { paginasOcultasDaOrg } from "@/lib/paginas-ocultas";
+import { ORG_ID_SAMUEL } from "@/lib/scripts-sdr";
 
 type MetasConfig = {
   piso_leads_dia: number;
@@ -51,7 +52,7 @@ export default async function ConfiguracoesPage() {
         ? supabase.from("origens").select("id, nome").order("nome")
         : Promise.resolve({ data: null }),
       souAdmin && !ehImobiliario
-        ? supabase.from("produtos").select("id, nome").order("nome")
+        ? supabase.from("produtos").select("id, nome, duracao_meses").order("nome")
         : Promise.resolve({ data: null }),
       souAdmin && !ehImobiliario
         ? supabase.from("bonus_sdr_config").select("*").eq("org_id", usuario!.org_id).maybeSingle()
@@ -213,9 +214,13 @@ export default async function ConfiguracoesPage() {
               <div className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
                 <h2 className="mb-1 text-sm font-semibold text-neutral-800">Produtos</h2>
                 <p className="mb-4 text-xs text-neutral-500">
-                  Lista que aparece ao marcar uma venda. Renomear um produto atualiza todos os leads que já usam ele.
+                  Lista que aparece ao marcar uma venda. Renomear um produto atualiza todos os leads que já usam ele.{usuario!.org_id === ORG_ID_SAMUEL && " A duração (em meses) calcula sozinha o prazo final no Sucesso do Cliente."}
                 </p>
-                <ProdutosConfig produtos={produtos} publicoOrg={usuario!.publico_org} />
+                <ProdutosConfig
+                  produtos={produtos}
+                  publicoOrg={usuario!.publico_org}
+                  mostrarDuracao={usuario!.org_id === ORG_ID_SAMUEL}
+                />
               </div>
             )}
           </div>
