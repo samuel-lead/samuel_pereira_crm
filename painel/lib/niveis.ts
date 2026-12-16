@@ -430,6 +430,14 @@ export function numerarNiveis(niveis: NivelResumo[]) {
   // etapas dentro da qualificação (avanço do N2), então aparecem como N2.1 e
   // N2.2 — sem mexer na numeração das outras etapas (o contador acima não
   // anda por causa delas).
+  // CRM do Samuel (15/12/26): Dia 1 a Dia 5 são todos "N1" (mesma etapa, um
+  // dia diferente de abordagem) — então os Dias 2 a 5 usam o mesmo número do Dia 1.
+  const numeroSemConversa = numeros.get(1);
+  if (numeroSemConversa !== undefined) {
+    for (const ordemDia of ORDENS_DIAS_ABORDAGEM) {
+      if (niveis.some((n) => n.ordem === ordemDia)) numeros.set(ordemDia, numeroSemConversa);
+    }
+  }
   const ehFunilImobiliario = niveis.some((n) => n.ordem === ORDEM_DOCUMENTACAO);
   // Também no imobiliário: "Precisa reagendar" (6) é um desdobramento do
   // No-show (5), então vira N4.1 (o número do No-show + 0,1).
