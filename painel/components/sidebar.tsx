@@ -55,11 +55,11 @@ const GRUPOS: { titulo: string; itens: ItemMenu[] }[] = [
   {
     titulo: "Gestão",
     itens: [
+      // Sucesso do Cliente (Samuel, 15/12/26): Onboarding, Acompanhamento, Renovação e Embaixador.
+      // Por enquanto só no CRM do Samuel, só admin. Primeiro item do grupo Gestão.
+      { href: "/sucesso-do-cliente", label: "Sucesso do Cliente", Icone: IconeEstrela, pagina: "admin", somenteMentoria: true, somenteOrgs: [ORG_ID_SAMUEL] },
       { href: "/rotina", label: "Minha rotina", Icone: IconeCalendario, pagina: "admin", somenteMentoria: true },
       { href: "/atividades", label: "Atividades", Icone: IconeAtividade, pagina: "atividades" },
-      // Sucesso do Cliente (Samuel, 15/12/26; grupo Gestão): Onboarding, Acompanhamento, Renovação e Fidelização.
-      // Por enquanto só no CRM do Samuel, só admin.
-      { href: "/sucesso-do-cliente", label: "Sucesso do Cliente", Icone: IconeEstrela, pagina: "admin", somenteMentoria: true, somenteOrgs: [ORG_ID_SAMUEL] },
       { href: "/imoveis", label: "Imóveis", Icone: IconeCasa, pagina: "imoveis", somenteImobiliario: true },
       { href: "https://bankerbr.com.br/inicio", label: "Banker", Icone: IconeFoguete, pagina: "cartas_contempladas", somenteImobiliario: true },
       { href: "/bonus-sdr", label: "Bônus SDR", Icone: IconeEstrela, pagina: "admin" },
