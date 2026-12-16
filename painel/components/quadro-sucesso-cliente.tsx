@@ -1,6 +1,9 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { NovasVendasCliente } from "@/components/novas-vendas-cliente";
+import { ContextoLeadModalAtivo } from "@/components/contexto-lead-modal";
+import type { VendaExtra } from "@/lib/leads/actions";
 import { IconeBusca } from "@/components/icons";
 import { AvatarLead } from "@/components/avatar-lead";
 import { LinkLead } from "@/components/link-lead";
@@ -18,7 +21,7 @@ import {
   tirarCopia,
   type EtapaSucesso,
 } from "@/lib/sucesso-cliente/etapas";
-import { marcarSucesso, moverClienteSucesso, salvarDadosSucesso, tirarCopiaSucesso } from "@/lib/sucesso-cliente/actions";
+import { carregarComprasCliente, marcarSucesso, moverClienteSucesso, salvarDadosSucesso, tirarCopiaSucesso } from "@/lib/sucesso-cliente/actions";
 
 // Sucesso do Cliente (Samuel, 15/12/26). Campos adaptados da planilha CS - SUCESSO DO CLIENTE:
 // automáticos (cliente, data de entrada, produto, tempo de casa, mês atual, dias restantes,
@@ -364,6 +367,7 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
           cliente={aberto}
           aoFechar={() => setAbertoId(null)}
           aoSalvar={(novo) => setClientes((lista) => lista.map((c) => (c.id === novo.id ? novo : c)))}
+          aoMudarCompras={(n) => setClientes((lista) => lista.map((c) => (c.id === aberto.id ? { ...c, compras: n } : c)))}
         />
       )}
     </>
@@ -547,11 +551,28 @@ function JanelaCliente({
   cliente,
   aoFechar,
   aoSalvar,
+  aoMudarCompras,
 }: {
   cliente: ClienteSucesso;
   aoFechar: () => void;
   aoSalvar: (c: ClienteSucesso) => void;
+  aoMudarCompras: (n: number) => void;
 }) {
+  // Compras do cliente ("comprou novamente"): carrega as vendas extras e os produtos do CRM.
+  const [compras, setCompras] = useState<{ vendasExtras: VendaExtra[]; produtos: string[] } | null>(null);
+  const recarregarCompras = useCallback(async () => {
+    const r = await carregarComprasCliente(cliente.id);
+    if (!r.erro) {
+      setCompras({ vendasExtras: r.vendasExtras, produtos: r.produtos });
+      aoMudarCompras(1 + r.vendasExtras.length);
+    }
+  }, [cliente.id, aoMudarCompras]);
+  useEffect(() => {
+    void recarregarCompras();
+    // carrega uma vez ao abrir a janela
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cliente.id]);
+
   const [prazo, setPrazo] = useState(cliente.prazo_final ?? "");
   const [feitos, setFeitos] = useState(String(cliente.encontros_feitos));
   const [total, setTotal] = useState(cliente.encontros_total != null ? String(cliente.encontros_total) : "");
@@ -731,6 +752,26 @@ function JanelaCliente({
             <p className="mt-1 text-[11px] text-neutral-400">
               O cliente continua na aba dele e aparece aqui também, só quando você marcar.
             </p>
+          </div>
+
+          <div className="rounded-xl border border-green-200 bg-green-50 p-3">
+            <p className="text-sm font-semibold text-green-900">
+              Compras deste cliente · {textoCompras(cliente.compras)}
+            </p>
+            {compras ? (
+              <ContextoLeadModalAtivo.Provider value={{ recarregar: recarregarCompras, fechar: aoFechar }}>
+                <NovasVendasCliente
+                  leadId={cliente.id}
+                  vendasExtras={compras.vendasExtras}
+                  produtos={compras.produtos}
+                  publicoOrg="mentoria"
+                  podeEditar
+                  permitirCriarProduto
+                />
+              </ContextoLeadModalAtivo.Provider>
+            ) : (
+              <p className="mt-1 text-xs text-green-700">Carregando…</p>
+            )}
           </div>
 
           <div>

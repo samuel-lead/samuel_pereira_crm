@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient, usuarioAutenticado } from "@/lib/supabase/server";
+import type { VendaExtra } from "@/lib/leads/actions";
 import { ORG_ID_SAMUEL } from "@/lib/scripts-sdr";
 import { etapaValida, statusValido, engajamentoValido, renovacaoValida } from "@/lib/sucesso-cliente/etapas";
 
@@ -164,4 +165,44 @@ export async function marcarSucesso(leadId: string, campo: string, valor: boolea
   if (error) return "Não consegui salvar. Tenta de novo.";
   revalidatePath("/sucesso-do-cliente");
   return null;
+}
+
+// Compras do cliente (vendas extras + pagamentos de cada uma) e produtos do CRM, pra janela do
+// cliente no Sucesso do Cliente registrar "comprou novamente".
+export async function carregarComprasCliente(
+  leadId: string
+): Promise<{ erro: string | null; vendasExtras: VendaExtra[]; produtos: string[] }> {
+  const vazio = { vendasExtras: [] as VendaExtra[], produtos: [] as string[] };
+  const { usuario } = await usuarioAutenticado();
+  if (!usuario || usuario.org_id !== ORG_ID_SAMUEL) return { erro: "Sem permissão.", ...vazio };
+  if (usuario.papel !== "admin" && !usuario.super_admin) return { erro: "Só admin mexe no Sucesso do Cliente.", ...vazio };
+
+  const supabase = await createClient();
+  const [{ data: extras }, { data: pagamentos }, { data: produtosData }] = await Promise.all([
+    supabase
+      .from("lead_vendas_extras")
+      .select("id, produto, valor_venda, vendido_em")
+      .eq("lead_id", leadId)
+      .is("excluido_em", null)
+      .order("vendido_em", { ascending: true }),
+    supabase
+      .from("venda_recebimentos")
+      .select("id, valor, recebido_em, venda_extra_id")
+      .eq("lead_id", leadId)
+      .is("excluido_em", null)
+      .not("venda_extra_id", "is", null)
+      .order("recebido_em", { ascending: true }),
+    supabase.from("produtos").select("nome").order("nome"),
+  ]);
+
+  const vendasExtras: VendaExtra[] = (extras ?? []).map((v) => ({
+    id: v.id as string,
+    produto: v.produto as string,
+    valor_venda: Number(v.valor_venda),
+    vendido_em: v.vendido_em as string,
+    recebimentos: (pagamentos ?? [])
+      .filter((r) => r.venda_extra_id === v.id)
+      .map((r) => ({ id: r.id as string, valor: Number(r.valor), recebido_em: r.recebido_em as string })),
+  }));
+  return { erro: null, vendasExtras, produtos: (produtosData ?? []).map((p) => p.nome as string) };
 }

@@ -2530,7 +2530,9 @@ export async function registrarNovaVenda(
   produto: string,
   valor: number,
   dia: string,
-  valorRecebido: number
+  valorRecebido: number,
+  // Sucesso do Cliente: se o produto ainda não existe na lista do CRM, cria na hora.
+  criarProdutoNovo = false
 ): Promise<{ erro: string | null }> {
   const { supabase, usuario } = await contextoUsuario();
 
@@ -2540,8 +2542,23 @@ export async function registrarNovaVenda(
     return { erro: "Nova venda do cliente só existe nos CRMs de serviço." };
   }
 
-  const produtoLimpo = produto.trim();
+  let produtoLimpo = produto.trim();
   if (!produtoLimpo) return { erro: "Selecione o produto que o cliente comprou." };
+
+  if (criarProdutoNovo) {
+    // Se já existe um produto com esse nome (sem diferenciar maiúscula/minúscula), usa o que existe.
+    const { data: existentes } = await supabase.from("produtos").select("nome");
+    const igual = (existentes ?? []).find((p) => p.nome.trim().toLowerCase() === produtoLimpo.toLowerCase());
+    if (igual) {
+      produtoLimpo = igual.nome;
+    } else {
+      const { error: erroProduto } = await supabase.from("produtos").insert({ org_id: usuario.org_id, nome: produtoLimpo });
+      if (erroProduto && erroProduto.code !== "23505") {
+        return { erro: "Não consegui criar o produto novo. Só admin cria produto." };
+      }
+      revalidatePath("/configuracoes");
+    }
+  }
   if (!Number.isFinite(valor) || valor <= 0) return { erro: "Informe o valor da nova venda." };
   if (!Number.isFinite(valorRecebido) || valorRecebido < 0) return { erro: "Valor recebido inválido." };
   if (valorRecebido > valor) return { erro: "O valor recebido não pode ser maior que o valor da venda." };

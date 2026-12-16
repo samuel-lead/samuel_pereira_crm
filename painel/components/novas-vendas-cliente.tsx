@@ -55,12 +55,15 @@ export function NovasVendasCliente({
   produtos,
   publicoOrg,
   podeEditar,
+  permitirCriarProduto = false,
 }: {
   leadId: string;
   vendasExtras: VendaExtra[];
   produtos: string[];
   publicoOrg: string;
   podeEditar: boolean;
+  // Sucesso do Cliente: "Criar produto novo" também cadastra o produto na lista do CRM.
+  permitirCriarProduto?: boolean;
 }) {
   const router = useRouter();
   const modalAtivo = useLeadModalAtivo();
@@ -95,7 +98,14 @@ export function NovasVendasCliente({
   async function salvar() {
     setErro(null);
     setOcupado(true);
-    const resultado = await registrarNovaVenda(leadId, produto, centavosVenda / 100, dia, centavosRecebido / 100);
+    const resultado = await registrarNovaVenda(
+      leadId,
+      produto,
+      centavosVenda / 100,
+      dia,
+      centavosRecebido / 100,
+      permitirCriarProduto && produtoEscolhido === "Outro"
+    );
     setOcupado(false);
     if (resultado.erro) {
       setErro(resultado.erro);
@@ -172,14 +182,14 @@ export function NovasVendasCliente({
                 onChange={setProdutoEscolhido}
                 options={[
                   ...produtos.map((p) => ({ value: p, label: p })),
-                  { value: "Outro", label: "Outro..." },
+                  { value: "Outro", label: permitirCriarProduto ? "+ Criar produto novo..." : "Outro..." },
                 ]}
               />
               {produtoEscolhido === "Outro" && (
                 <input
                   value={produtoOutro}
                   onChange={(e) => setProdutoOutro(e.target.value)}
-                  placeholder="Qual?"
+                  placeholder={permitirCriarProduto ? "Nome do produto novo" : "Qual?"}
                   className={`${campoClasse} mt-2`}
                 />
               )}
@@ -229,7 +239,7 @@ export function NovasVendasCliente({
             onClick={() => setAdicionando(true)}
             className="mt-2 rounded-md bg-green-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-green-700"
           >
-            + Registrar nova venda deste cliente
+            {permitirCriarProduto ? "+ Comprou novamente" : "+ Registrar nova venda deste cliente"}
           </button>
         ))}
       {erro && <p className="mt-1 text-sm text-red-600">{erro}</p>}
