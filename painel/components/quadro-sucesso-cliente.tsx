@@ -219,8 +219,8 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
           )}
         </div>
 
-        <div className="flex flex-wrap items-stretch divide-neutral-100 md:divide-x">
-          <div className="scrollbar-kanban flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-3 py-2">
+        <div className="border-b border-neutral-100">
+          <div className="flex flex-wrap items-center gap-1 px-3 py-2">
             {[{ valor: "todas" as const, nome: "Todos" }, ...ETAPAS_SUCESSO].map((e) => {
               const qtd =
                 e.valor === "todas"
@@ -232,7 +232,7 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
                   key={e.valor}
                   type="button"
                   onClick={() => setFiltroEtapa(e.valor)}
-                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm transition ${
+                  className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm transition ${
                     ativo ? "bg-blue-600 font-semibold text-white shadow-sm" : "font-medium text-neutral-600 hover:bg-neutral-100"
                   }`}
                 >
@@ -242,7 +242,10 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
               );
             })}
           </div>
-          <label className="min-w-[10rem] flex-1 px-4 py-2 md:flex-none md:basis-44">
+        </div>
+
+        <div className="grid grid-cols-2 divide-neutral-100 lg:grid-cols-4 lg:divide-x">
+          <label className="px-4 py-2">
             <span className="block text-[10px] leading-tight text-neutral-500">Status geral</span>
             <select value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value)} className={estiloCampo}>
               <option value="todos">Todos</option>
@@ -254,7 +257,7 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
               <option value="sem">Sem status</option>
             </select>
           </label>
-          <label className="min-w-[10rem] flex-1 px-4 py-2 md:flex-none md:basis-44">
+          <label className="px-4 py-2">
             <span className="block text-[10px] leading-tight text-neutral-500">Engajamento</span>
             <select value={filtroEngajamento} onChange={(e) => setFiltroEngajamento(e.target.value)} className={estiloCampo}>
               <option value="todos">Todos</option>
@@ -266,7 +269,7 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
               <option value="sem">Sem engajamento</option>
             </select>
           </label>
-          <label className="min-w-[10rem] flex-1 px-4 py-2 md:flex-none md:basis-44">
+          <label className="px-4 py-2">
             <span className="block text-[10px] leading-tight text-neutral-500">Depoimento</span>
             <select value={filtroDepoimento} onChange={(e) => setFiltroDepoimento(e.target.value)} className={estiloCampo}>
               <option value="todos">Todos</option>
@@ -274,7 +277,7 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
               <option value="nao">Ainda não peguei</option>
             </select>
           </label>
-          <label className="min-w-[10rem] flex-1 px-4 py-2 md:flex-none md:basis-44">
+          <label className="px-4 py-2">
             <span className="block text-[10px] leading-tight text-neutral-500">Indicação</span>
             <select value={filtroIndicacao} onChange={(e) => setFiltroIndicacao(e.target.value)} className={estiloCampo}>
               <option value="todos">Todos</option>
