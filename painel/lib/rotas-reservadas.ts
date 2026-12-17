@@ -13,6 +13,7 @@ export const ROTAS_RESERVADAS = new Set([
   "jornada",
   "login",
   "privacidade",
+  "representante",
   "sem-acesso",
   "whatsapp",
   // app/(app)/
@@ -28,6 +29,7 @@ export const ROTAS_RESERVADAS = new Set([
   "iscas",
   "leads",
   "perfil",
+  "representantes",
   "reunioes",
   "rotina",
   "sucesso-do-cliente",

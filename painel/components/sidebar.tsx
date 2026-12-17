@@ -63,6 +63,8 @@ const GRUPOS: { titulo: string; itens: ItemMenu[] }[] = [
       { href: "/imoveis", label: "Imóveis", Icone: IconeCasa, pagina: "imoveis", somenteImobiliario: true },
       { href: "https://bankerbr.com.br/inicio", label: "Banker", Icone: IconeFoguete, pagina: "cartas_contempladas", somenteImobiliario: true },
       { href: "/bonus-sdr", label: "Bônus SDR", Icone: IconeEstrela, pagina: "admin" },
+      // Representantes (Samuel, 17/12/26): quem manda lead e venda pelo link no celular. Só Inove Gôndolas.
+      { href: "/representantes", label: "Representantes", Icone: IconeUsuarios, pagina: "admin", somenteGondolas: true },
     ],
   },
   {

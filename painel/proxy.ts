@@ -6,7 +6,8 @@ const LINK_PUBLICO = /^\/([a-z0-9][a-z0-9-]*)(\/opengraph-image)?$/;
 
 export async function proxy(request: NextRequest) {
   // Jornada do cliente (Samuel, 16/12/26): o cliente abre /jornada/<código> sem login.
-  if (request.nextUrl.pathname.startsWith("/jornada/")) {
+  // Representante da Inove (17/12/26): abre /representante/<código> no celular, também sem login.
+  if (request.nextUrl.pathname.startsWith("/jornada/") || request.nextUrl.pathname.startsWith("/representante/")) {
     return NextResponse.next();
   }
   // Samuel (02/12/26): o link do formulário tem que abrir em menos de 1 segundo no
