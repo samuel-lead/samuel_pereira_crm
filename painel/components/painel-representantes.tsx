@@ -25,6 +25,23 @@ function dinheiro(v: number) {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
+function telefoneBR(t: string | null) {
+  if (!t) return "";
+  const d = t.replace(/\D/g, "").replace(/^55/, "");
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return t;
+}
+
+function iniciais(nome: string) {
+  const p = nome.trim().split(/\s+/);
+  return ((p[0]?.[0] ?? "") + (p.length > 1 ? (p[p.length - 1][0] ?? "") : "")).toUpperCase();
+}
+
+function dinheiroCurto(v: number) {
+  return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+}
+
 function linkDe(token: string) {
   return `${window.location.origin}/representante/${token}`;
 }
@@ -36,6 +53,7 @@ export function PainelRepresentantes({ representantes }: { representantes: Linha
   const [erro, setErro] = useState<string | null>(null);
   const [copiado, setCopiado] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
+  const [maisAberto, setMaisAberto] = useState<string | null>(null);
   const [busca, setBusca] = useState("");
   const [situacao, setSituacao] = useState<"todos" | "ativos" | "desativados">("todos");
   const [ordem, setOrdem] = useState<"nome" | "leads" | "vendas" | "valor">("nome");
@@ -148,78 +166,98 @@ export function PainelRepresentantes({ representantes }: { representantes: Linha
               onKeyDown={(e) => {
                 if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) router.push(`/representantes/${r.id}`);
               }}
-              className="cursor-pointer rounded-xl border border-neutral-200 bg-white p-4 shadow-sm transition hover:border-blue-300 hover:shadow-md"
+              className={`group cursor-pointer overflow-hidden rounded-2xl border bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-lg ${r.ativo ? "border-neutral-200" : "border-neutral-200 opacity-80"}`}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="break-words text-base font-semibold text-neutral-900">{r.nome}</p>
-                  <p className="text-xs text-neutral-500">{r.whatsapp ? `WhatsApp ${r.whatsapp}` : "Sem WhatsApp cadastrado"}</p>
+              <div className={`h-1.5 ${r.ativo ? "bg-gradient-to-r from-blue-600 to-blue-400" : "bg-neutral-300"}`} />
+              <div className="p-5">
+                {/* Identificação */}
+                <div className="flex items-center gap-4">
+                  <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-lg font-bold text-white shadow-sm ${r.ativo ? "bg-gradient-to-br from-blue-600 to-blue-500" : "bg-neutral-400"}`}>
+                    {iniciais(r.nome)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-xl font-bold leading-tight text-neutral-900">{r.nome}</p>
+                    <p className="mt-0.5 text-sm text-neutral-500">{r.whatsapp ? telefoneBR(r.whatsapp) : "Sem WhatsApp cadastrado"}</p>
+                  </div>
+                  <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${r.ativo ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"}`}>
+                    <span className={`h-2 w-2 rounded-full ${r.ativo ? "bg-emerald-500" : "bg-neutral-400"}`} />
+                    {r.ativo ? "Ativo" : "Desativado"}
+                  </span>
                 </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${r.ativo ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"}`}>
-                  {r.ativo ? "Link ativo" : "Link desativado"}
-                </span>
-              </div>
 
-              <div className="mt-3 grid grid-cols-4 divide-x divide-neutral-100 rounded-lg bg-neutral-50 py-2 text-center">
-                <div>
-                  <p className="text-lg font-semibold text-neutral-900">{r.leads}</p>
-                  <p className="text-xs text-neutral-500">leads</p>
+                {/* Números */}
+                <div className="mt-5 grid grid-cols-4 gap-2">
+                  <div className="rounded-xl bg-neutral-50 px-2 py-3 text-center">
+                    <p className="text-2xl font-extrabold leading-none text-neutral-900">{r.leads}</p>
+                    <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-500">Leads</p>
+                  </div>
+                  <div className="rounded-xl bg-amber-50 px-2 py-3 text-center">
+                    <p className="text-2xl font-extrabold leading-none text-amber-600">{r.propostas}</p>
+                    <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-wide text-amber-700">Propostas</p>
+                  </div>
+                  <div className="rounded-xl bg-emerald-50 px-2 py-3 text-center">
+                    <p className="text-2xl font-extrabold leading-none text-emerald-600">{r.vendas}</p>
+                    <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">Vendas</p>
+                  </div>
+                  <div className="rounded-xl bg-blue-50 px-2 py-3 text-center">
+                    <p className="break-words text-base font-extrabold leading-6 text-blue-700">{dinheiroCurto(r.valor)}</p>
+                    <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-blue-700">Vendido</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-lg font-semibold text-neutral-900">{r.propostas}</p>
-                  <p className="text-xs text-neutral-500">propostas</p>
-                </div>
-                <div>
-                  <p className="text-lg font-semibold text-neutral-900">{r.vendas}</p>
-                  <p className="text-xs text-neutral-500">vendas</p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold leading-7 text-neutral-900">{dinheiro(r.valor)}</p>
-                  <p className="text-xs text-neutral-500">vendido</p>
-                </div>
-              </div>
 
-              <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" onClick={() => copiar(r)} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-800">
-                  {copiado === r.id ? "Link copiado!" : "Copiar link"}
-                </button>
-                <button type="button" onClick={() => mandarWhatsApp(r)} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white">
-                  Mandar no WhatsApp
-                </button>
-                <a href={`/representante/${r.token}`} target="_blank" rel="noreferrer" className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-800">
-                  Ver como ele vê
-                </a>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-3 text-xs">
-                <button type="button" disabled={pendente} onClick={() => executar(() => alternarRepresentante(r.id, !r.ativo))} className="text-neutral-600 underline">
-                  {r.ativo ? "Desativar link" : "Reativar link"}
-                </button>
-                <button
-                  type="button"
-                  disabled={pendente}
-                  onClick={() => {
-                    if (confirm("Gerar um novo link? O link antigo deixa de funcionar na hora e você precisa mandar o novo.")) {
-                      executar(() => gerarNovoLinkRepresentante(r.id));
-                    }
-                  }}
-                  className="text-neutral-600 underline"
-                >
-                  Gerar novo link
-                </button>
-                <button
-                  type="button"
-                  disabled={pendente}
-                  onClick={() => {
-                    if (confirm("Remover esse representante? Os leads e vendas dele continuam no CRM.")) {
-                      executar(() => arquivarRepresentante(r.id));
-                    }
-                  }}
-                  className="text-red-600 underline"
-                >
-                  Remover
-                </button>
-              </div>
+                {/* Ações (não abrem o cartão) */}
+                <div className="mt-5 border-t border-neutral-100 pt-4" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => mandarWhatsApp(r)} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700">
+                      Mandar link no WhatsApp
+                    </button>
+                    <button type="button" onClick={() => copiar(r)} className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">
+                      {copiado === r.id ? "Link copiado!" : "Copiar link"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMaisAberto(maisAberto === r.id ? null : r.id)}
+                      className="ml-auto rounded-lg px-3 py-2 text-sm font-semibold text-neutral-500 hover:bg-neutral-100"
+                      aria-expanded={maisAberto === r.id}
+                    >
+                      Mais {maisAberto === r.id ? "▲" : "▼"}
+                    </button>
+                  </div>
+                  {maisAberto === r.id && (
+                    <div className="mt-3 flex flex-wrap gap-2 rounded-xl bg-neutral-50 p-3">
+                      <a href={`/representante/${r.token}`} target="_blank" rel="noreferrer" className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50">
+                        Ver como ele vê
+                      </a>
+                      <button type="button" disabled={pendente} onClick={() => executar(() => alternarRepresentante(r.id, !r.ativo))} className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50">
+                        {r.ativo ? "Desativar link" : "Reativar link"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={pendente}
+                        onClick={() => {
+                          if (confirm("Gerar um novo link? O link antigo deixa de funcionar na hora e você precisa mandar o novo. Os leads dele continuam.")) {
+                            executar(() => gerarNovoLinkRepresentante(r.id));
+                          }
+                        }}
+                        className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+                      >
+                        Gerar novo link
+                      </button>
+                      <button
+                        type="button"
+                        disabled={pendente}
+                        onClick={() => {
+                          if (confirm("Remover esse representante? Os leads e vendas dele continuam no CRM.")) {
+                            executar(() => arquivarRepresentante(r.id));
+                          }
+                        }}
+                        className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50"
+                      >
+                        Remover
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           ))}
