@@ -20,11 +20,10 @@ export async function criarRepresentante(nome: string, whatsapp: string): Promis
   const nomeLimpo = (nome ?? "").trim();
   if (!nomeLimpo) return { erro: "Escreva o nome do representante." };
 
-  let tel: string | null = null;
-  if ((whatsapp ?? "").trim()) {
-    tel = normalizarTelefone(whatsapp);
-    if (!telefoneValido(tel)) return { erro: "WhatsApp inválido. Confira o DDD e o número." };
-  }
+  // WhatsApp obrigatório (Samuel, 17/12/26): o CRM vai avisar o representante por ele (lead parado, atrasado...).
+  if (!(whatsapp ?? "").trim()) return { erro: "Informe o WhatsApp do representante. Ele é obrigatório." };
+  const tel = normalizarTelefone(whatsapp);
+  if (!telefoneValido(tel)) return { erro: "WhatsApp inválido. Confira o DDD e o número." };
 
   // Os leads dele ficam no nome do closer da empresa (Elton); se não houver, de quem cadastrou.
   const { data: closer } = await ctx.supabase

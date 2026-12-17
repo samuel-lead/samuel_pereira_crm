@@ -104,8 +104,8 @@ export function PainelRepresentantes({ representantes }: { representantes: Linha
         </p>
         <div className="mt-5 grid gap-3 md:grid-cols-[1.3fr_1fr_auto]">
           <input className="w-full rounded-xl border border-white/10 bg-white px-4 py-3.5 text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-blue-400" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome do representante" />
-          <input className="w-full rounded-xl border border-white/10 bg-white px-4 py-3.5 text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-blue-400" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="WhatsApp (opcional)" inputMode="tel" />
-          <button type="submit" disabled={pendente || !nome.trim()} className="rounded-xl bg-blue-600 px-8 py-3.5 text-base font-bold text-white shadow-md transition hover:bg-blue-500 disabled:opacity-50">
+          <input className="w-full rounded-xl border border-white/10 bg-white px-4 py-3.5 text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-blue-400" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="WhatsApp com DDD (obrigatório)" inputMode="tel" required />
+          <button type="submit" disabled={pendente || !nome.trim() || !whatsapp.trim()} className="rounded-xl bg-blue-600 px-8 py-3.5 text-base font-bold text-white shadow-md transition hover:bg-blue-500 disabled:opacity-50">
             {pendente ? "Cadastrando..." : "+ Cadastrar"}
           </button>
         </div>
