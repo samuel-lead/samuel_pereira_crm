@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -8,19 +9,6 @@ import {
   criarRepresentante,
   gerarNovoLinkRepresentante,
 } from "@/lib/representantes/actions";
-
-export type LeadDoRepresentante = {
-  id: string;
-  nome: string;
-  telefone: string | null;
-  cadastro: string;
-  etapa: string;
-  vendido: boolean;
-  proposta: boolean;
-  valor: number | null;
-  dataValor: string | null;
-  veioDe: string | null;
-};
 
 export type LinhaRepresentante = {
   id: string;
@@ -32,87 +20,10 @@ export type LinhaRepresentante = {
   propostas: number;
   vendas: number;
   valor: number;
-  listaLeads: LeadDoRepresentante[];
 };
 
 function dinheiro(v: number) {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-const FUSO = "America/Sao_Paulo";
-const dataBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: FUSO });
-function telefoneBR(t: string | null) {
-  if (!t) return "";
-  const d = t.replace(/\D/g, "").replace(/^55/, "");
-  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
-  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
-  return t;
-}
-
-function ListaDeLeads({ leads }: { leads: LeadDoRepresentante[] }) {
-  const [filtro, setFiltro] = useState<"todos" | "sem" | "propostas" | "vendidos">("todos");
-  const [busca, setBusca] = useState("");
-  const termo = busca.trim().toLowerCase();
-  const digitos = termo.replace(/\D/g, "");
-  const visiveis = leads.filter((l) => {
-    if (filtro === "sem" && (l.vendido || l.proposta)) return false;
-    if (filtro === "propostas" && !l.proposta) return false;
-    if (filtro === "vendidos" && !l.vendido) return false;
-    if (!termo) return true;
-    return l.nome.toLowerCase().includes(termo) || (digitos.length >= 3 && (l.telefone ?? "").includes(digitos));
-  });
-  const chip = (ativo: boolean) =>
-    `shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium ${ativo ? "bg-blue-600 text-white" : "bg-neutral-100 text-neutral-600"}`;
-  return (
-    <div className="mt-3 space-y-3 border-t border-neutral-100 pt-3">
-      <input
-        value={busca}
-        onChange={(e) => setBusca(e.target.value)}
-        placeholder="Buscar lead por nome ou WhatsApp"
-        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm focus:border-blue-600 focus:outline-none"
-      />
-      <div className="flex gap-1.5 overflow-x-auto">
-        <button type="button" className={chip(filtro === "todos")} onClick={() => setFiltro("todos")}>Todos</button>
-        <button type="button" className={chip(filtro === "sem")} onClick={() => setFiltro("sem")}>Sem proposta</button>
-        <button type="button" className={chip(filtro === "propostas")} onClick={() => setFiltro("propostas")}>Propostas</button>
-        <button type="button" className={chip(filtro === "vendidos")} onClick={() => setFiltro("vendidos")}>Vendidos</button>
-      </div>
-      {visiveis.length === 0 ? (
-        <p className="py-4 text-center text-sm text-neutral-400">Nenhum lead.</p>
-      ) : (
-        <ul className="divide-y divide-neutral-100">
-          {visiveis.map((l) => (
-            <li key={l.id} className="py-2.5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <a href={`/leads/${l.id}`} className="break-words text-sm font-semibold text-neutral-900 hover:underline">{l.nome}</a>
-                  <p className="text-xs text-neutral-500">{telefoneBR(l.telefone)}</p>
-                </div>
-                <span
-                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                    l.vendido ? "bg-emerald-50 text-emerald-700" : l.proposta ? "bg-amber-50 text-amber-700" : "bg-blue-50 text-blue-700"
-                  }`}
-                >
-                  {l.vendido ? "Vendido" : l.proposta ? "Proposta" : "Lead"}
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-neutral-500">
-                Cadastrado em {dataBR(l.cadastro)}
-                {l.veioDe ? ` · ${l.veioDe}` : ""}
-                {l.valor !== null ? (
-                  <span className={`font-semibold ${l.vendido ? "text-emerald-700" : "text-amber-700"}`}>
-                    {" · "}
-                    {dinheiro(l.valor)}
-                    {l.dataValor ? ` em ${dataBR(l.dataValor)}` : ""}
-                  </span>
-                ) : null}
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
 }
 
 function linkDe(token: string) {
@@ -126,7 +37,6 @@ export function PainelRepresentantes({ representantes }: { representantes: Linha
   const [erro, setErro] = useState<string | null>(null);
   const [copiado, setCopiado] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
-  const [aberto, setAberto] = useState<string | null>(null);
   const [busca, setBusca] = useState("");
   const [situacao, setSituacao] = useState<"todos" | "ativos" | "desativados">("todos");
   const [ordem, setOrdem] = useState<"nome" | "leads" | "vendas" | "valor">("nome");
@@ -234,7 +144,7 @@ export function PainelRepresentantes({ representantes }: { representantes: Linha
             <div key={r.id} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="break-words text-base font-semibold text-neutral-900">{r.nome}</p>
+                  <Link href={`/representantes/${r.id}`} className="break-words text-base font-semibold text-neutral-900 hover:underline">{r.nome}</Link>
                   <p className="text-xs text-neutral-500">{r.whatsapp ? `WhatsApp ${r.whatsapp}` : "Sem WhatsApp cadastrado"}</p>
                 </div>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${r.ativo ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"}`}>
@@ -261,15 +171,13 @@ export function PainelRepresentantes({ representantes }: { representantes: Linha
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setAberto(aberto === r.id ? null : r.id)}
-                className="mt-3 flex w-full items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700"
+              <Link
+                href={`/representantes/${r.id}`}
+                className="mt-3 flex w-full items-center justify-between rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
               >
-                <span>{aberto === r.id ? "Esconder leads" : `Ver leads (${r.listaLeads.length})`}</span>
-                <span aria-hidden>{aberto === r.id ? "▲" : "▼"}</span>
-              </button>
-              {aberto === r.id && <ListaDeLeads leads={r.listaLeads} />}
+                <span>Abrir leads de {r.nome.split(" ")[0]}</span>
+                <span aria-hidden>→</span>
+              </Link>
 
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={() => copiar(r)} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-800">
