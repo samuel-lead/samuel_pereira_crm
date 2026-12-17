@@ -55,6 +55,8 @@ const GRUPOS: { titulo: string; itens: ItemMenu[] }[] = [
   {
     titulo: "Gestão",
     itens: [
+      // Representantes (Samuel, 17/12/26): quem manda lead e venda pelo link no celular. Só Inove Gôndolas. Primeiro item do grupo Gestão (pedido dele).
+      { href: "/representantes", label: "Representantes", Icone: IconeUsuarios, pagina: "admin", somenteGondolas: true },
       // Sucesso do Cliente (Samuel, 15/12/26): Onboarding, Acompanhamento, Renovação e Embaixador.
       // Por enquanto só no CRM do Samuel, só admin. Primeiro item do grupo Gestão.
       { href: "/sucesso-do-cliente", label: "Sucesso do Cliente", Icone: IconeEstrela, pagina: "admin", somenteMentoria: true, somenteOrgs: [ORG_ID_SAMUEL] },
@@ -63,8 +65,6 @@ const GRUPOS: { titulo: string; itens: ItemMenu[] }[] = [
       { href: "/imoveis", label: "Imóveis", Icone: IconeCasa, pagina: "imoveis", somenteImobiliario: true },
       { href: "https://bankerbr.com.br/inicio", label: "Banker", Icone: IconeFoguete, pagina: "cartas_contempladas", somenteImobiliario: true },
       { href: "/bonus-sdr", label: "Bônus SDR", Icone: IconeEstrela, pagina: "admin" },
-      // Representantes (Samuel, 17/12/26): quem manda lead e venda pelo link no celular. Só Inove Gôndolas.
-      { href: "/representantes", label: "Representantes", Icone: IconeUsuarios, pagina: "admin", somenteGondolas: true },
     ],
   },
   {

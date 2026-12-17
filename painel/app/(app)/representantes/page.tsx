@@ -66,7 +66,7 @@ export default async function RepresentantesPage({ searchParams }: { searchParam
   };
 
   const abaClasse = (ativa: boolean) =>
-    `rounded-lg px-4 py-2 text-sm font-semibold transition ${ativa ? "bg-neutral-900 text-white shadow-sm" : "text-neutral-600 hover:bg-neutral-100"}`;
+    `rounded-lg px-4 py-2 text-sm font-semibold transition ${ativa ? "bg-blue-600 text-white shadow-sm" : "text-neutral-600 hover:bg-neutral-100"}`;
   const abas = (
     <div className="inline-flex gap-1 rounded-xl border border-neutral-200 bg-white p-1 shadow-sm">
       <Link href={link((p) => p.delete("aba"))} className={abaClasse(aba === "painel")}>
@@ -139,7 +139,7 @@ export default async function RepresentantesPage({ searchParams }: { searchParam
           <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-12 text-center">
             <p className="text-base font-semibold text-neutral-800">Nenhum representante cadastrado ainda</p>
             <p className="mt-1 text-sm text-neutral-500">Cadastre o primeiro na aba “Equipe e links” e mande o link pelo WhatsApp.</p>
-            <Link href={link((p) => p.set("aba", "equipe"))} className="mt-4 inline-block rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white">
+            <Link href={link((p) => p.set("aba", "equipe"))} className="mt-4 inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
               Cadastrar representante
             </Link>
           </div>
