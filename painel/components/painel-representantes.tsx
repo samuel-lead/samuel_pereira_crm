@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -141,10 +140,19 @@ export function PainelRepresentantes({ representantes }: { representantes: Linha
         <div className="grid gap-3 lg:grid-cols-2">
           {visiveis.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 bg-white px-5 py-8 text-center text-sm text-neutral-500 lg:col-span-2">Nenhum representante com esses filtros.</p>}
           {visiveis.map((r) => (
-            <div key={r.id} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+            <div
+              key={r.id}
+              role="link"
+              tabIndex={0}
+              onClick={() => router.push(`/representantes/${r.id}`)}
+              onKeyDown={(e) => {
+                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) router.push(`/representantes/${r.id}`);
+              }}
+              className="cursor-pointer rounded-xl border border-neutral-200 bg-white p-4 shadow-sm transition hover:border-blue-300 hover:shadow-md"
+            >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <Link href={`/representantes/${r.id}`} className="break-words text-base font-semibold text-neutral-900 hover:underline">{r.nome}</Link>
+                  <p className="break-words text-base font-semibold text-neutral-900">{r.nome}</p>
                   <p className="text-xs text-neutral-500">{r.whatsapp ? `WhatsApp ${r.whatsapp}` : "Sem WhatsApp cadastrado"}</p>
                 </div>
                 <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${r.ativo ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"}`}>
@@ -171,14 +179,7 @@ export function PainelRepresentantes({ representantes }: { representantes: Linha
                 </div>
               </div>
 
-              <Link
-                href={`/representantes/${r.id}`}
-                className="mt-3 flex w-full items-center justify-between rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
-              >
-                <span>Abrir leads de {r.nome.split(" ")[0]}</span>
-                <span aria-hidden>→</span>
-              </Link>
-
+              <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={() => copiar(r)} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-800">
                   {copiado === r.id ? "Link copiado!" : "Copiar link"}
@@ -218,6 +219,7 @@ export function PainelRepresentantes({ representantes }: { representantes: Linha
                 >
                   Remover
                 </button>
+              </div>
               </div>
             </div>
           ))}
