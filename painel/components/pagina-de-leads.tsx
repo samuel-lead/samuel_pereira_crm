@@ -118,6 +118,7 @@ export async function PaginaDeLeads({
         "id, nome, telefone_e164, telefone2_e164, telefone2_nome, instagram, foto_url, origem, quem_indicou, nivel_ordem, declarado_em, entrou_nivel_em, status, responsavel_id, sdr_abordagem_id, proximo_follow_em, oportunidade_futura, reativado_da_base_em, reativado_origem, farming_origem, funil, farming_motivo_base, farming_motivo_detalhe, proposta_valor, qualificacao_formulario, atendimento_rapido, primeiro_contato_em, anuncio_info, isca_respostas(nivel_qualificacao), imovel:imoveis(titulo, foto_url)"
       )
       .is("arquivado_em", null)
+      .is("representante_id", null) // lead de representante só aparece na aba Representantes
       .neq("status", "vendido")
       .in("nivel_ordem", niveisPreVendasDaOrg(usuarioAtual?.publico_org ?? "mentoria"));
     consulta = filtrarFunil(consulta);
@@ -168,6 +169,7 @@ export async function PaginaDeLeads({
           .from("leads")
           .select("origem")
           .is("arquivado_em", null)
+          .is("representante_id", null)
           .neq("status", "vendido")
           .in("nivel_ordem", niveisPreVendasDaOrg(usuarioAtual?.publico_org ?? "mentoria"))
           .not("origem", "is", null)
@@ -238,6 +240,7 @@ export async function PaginaDeLeads({
         .from("leads")
         .select("id", { count: "exact", head: true })
         .is("arquivado_em", null)
+        .is("representante_id", null)
         // Lead que já foi pra Farming não conta como "lead novo" — ele só
         // está ali esperando o dia de falar de novo, não é trabalho novo
         // (Samuel pediu essa exceção, só pra coluna Farming da Base).

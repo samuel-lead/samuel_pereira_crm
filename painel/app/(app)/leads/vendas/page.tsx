@@ -77,6 +77,7 @@ export default async function VendasPage({
         "id, nome, telefone_e164, telefone2_e164, telefone2_nome, foto_url, origem, produto, valor_venda, receita_venda, declarado_em, vendido_em, responsavel_id, usuario_id, indicacao_pega_em"
       )
       .eq("status", "vendido")
+      .is("representante_id", null) // venda de representante só aparece na aba Representantes
       .is("arquivado_em", null);
 
     if (periodoResolvido) {
@@ -203,6 +204,7 @@ export default async function VendasPage({
         .is("excluido_em", null)
         .eq("leads.status", "vendido")
         .is("leads.arquivado_em", null)
+        .is("leads.representante_id", null)
         .gte("recebido_em", periodoResolvido.inicio.toISOString())
         .lt("recebido_em", periodoResolvido.fim.toISOString())
         .order("recebido_em")

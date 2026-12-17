@@ -311,6 +311,7 @@ export default async function DashboardPage({
       )
       .eq("org_id", usuario!.org_id)
       .is("arquivado_em", null)
+      .is("representante_id", null)
       .neq("status", "vendido")
       .order("declarado_em", { ascending: false })
       .limit(5),
@@ -321,6 +322,7 @@ export default async function DashboardPage({
       .select("id", { count: "exact", head: true })
       .eq("org_id", usuario!.org_id)
       .is("arquivado_em", null)
+      .is("representante_id", null)
       .neq("status", "vendido")
       .gte("declarado_em", new Date(agora.getTime() - 60 * 60 * 1000).toISOString()),
     // "Próximas reuniões" — só as que ainda vão acontecer, mais próxima

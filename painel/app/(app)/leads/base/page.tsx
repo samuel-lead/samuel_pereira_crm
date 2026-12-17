@@ -62,6 +62,7 @@ export default async function BasePage({
       )
       .eq("nivel_ordem", 9)
       .neq("status", "vendido")
+      .is("representante_id", null)
       .is("arquivado_em", null);
 
     if (origemFiltro) {
@@ -96,6 +97,7 @@ export default async function BasePage({
         .select("origem")
         .eq("nivel_ordem", 9)
         .neq("status", "vendido")
+        .is("representante_id", null)
         .is("arquivado_em", null)
         .not("origem", "is", null)
         .order("id")

@@ -104,6 +104,7 @@ export default async function PosVendaPage({
         "id, nome, telefone_e164, telefone2_e164, telefone2_nome, foto_url, vendido_em, responsavel_id, pos_venda_proximo_em, pos_venda_ultimo_contato_em, pos_venda_motivo, indicacao_pega_em"
       )
       .eq("status", "vendido")
+      .is("representante_id", null)
       .is("arquivado_em", null);
     if (busca) consulta = aplicarBuscaLead(consulta, busca);
     return consulta.order("vendido_em", { ascending: true }).order("id").range(de, ate);
