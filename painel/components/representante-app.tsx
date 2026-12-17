@@ -5,7 +5,9 @@ import {
   adicionarNotaRepresentante,
   cadastrarLeadRepresentante,
   carregarLeadRepresentante,
+  desfazerPropostaRepresentante,
   desfazerVendaRepresentante,
+  registrarPropostaRepresentante,
   editarLeadRepresentante,
   recarregarRepresentante,
   registrarVendaRepresentante,
@@ -212,7 +214,7 @@ function Lista({
   aoNovo: () => void;
   aoAbrir: (id: string) => void;
 }) {
-  const [filtro, setFiltro] = useState<"todos" | "andamento" | "vendidos">("todos");
+  const [filtro, setFiltro] = useState<"todos" | "sem" | "propostas" | "vendidos">("todos");
   const [busca, setBusca] = useState("");
 
   const resumo = useMemo(() => {
@@ -220,8 +222,11 @@ function Lista({
     const doMes = dados.leads.filter((l) => mesSP(l.criado_em) === mes);
     const vendasMes = dados.leads.filter((l) => l.vendido && l.vendido_em && mesSP(l.vendido_em) === mes);
     const vendidos = dados.leads.filter((l) => l.vendido);
+    const propostasMes = dados.leads.filter((l) => l.proposta_em && mesSP(l.proposta_em) === mes);
     return {
       leadsMes: doMes.length,
+      propostasMes: propostasMes.length,
+      propostas: dados.leads.filter((l) => l.proposta_em).length,
       vendasMes: vendasMes.length,
       valorMes: vendasMes.reduce((s, l) => s + (l.valor ?? 0), 0),
       leads: dados.leads.length,
@@ -234,7 +239,8 @@ function Lista({
     const termo = busca.trim().toLowerCase();
     const digitos = termo.replace(/\D/g, "");
     return dados.leads.filter((l) => {
-      if (filtro === "andamento" && l.vendido) return false;
+      if (filtro === "sem" && (l.vendido || l.proposta)) return false;
+      if (filtro === "propostas" && !l.proposta) return false;
       if (filtro === "vendidos" && !l.vendido) return false;
       if (!termo) return true;
       return l.nome.toLowerCase().includes(termo) || (digitos.length >= 3 && (l.telefone ?? "").includes(digitos));
@@ -256,16 +262,19 @@ function Lista({
             <p className="text-xs text-blue-100">leads</p>
           </div>
           <div>
+            <p className="text-2xl font-semibold">{resumo.propostasMes}</p>
+            <p className="text-xs text-blue-100">propostas</p>
+          </div>
+          <div>
             <p className="text-2xl font-semibold">{resumo.vendasMes}</p>
             <p className="text-xs text-blue-100">vendas</p>
           </div>
-          <div>
-            <p className="text-base font-semibold leading-8">{dinheiro(resumo.valorMes)}</p>
-            <p className="text-xs text-blue-100">vendido</p>
-          </div>
         </div>
+        <p className="mt-3 text-center text-sm text-blue-100">
+          Vendido no mês: <span className="font-semibold text-white">{dinheiro(resumo.valorMes)}</span>
+        </p>
         <p className="mt-4 border-t border-white/15 pt-3 text-center text-xs text-blue-100">
-          Total: {resumo.leads} lead{resumo.leads === 1 ? "" : "s"} · {resumo.vendas} venda{resumo.vendas === 1 ? "" : "s"} · {dinheiro(resumo.valor)}
+          Total: {resumo.leads} lead{resumo.leads === 1 ? "" : "s"} · {resumo.propostas} proposta{resumo.propostas === 1 ? "" : "s"} · {resumo.vendas} venda{resumo.vendas === 1 ? "" : "s"} · {dinheiro(resumo.valor)}
         </p>
       </header>
 
@@ -279,12 +288,15 @@ function Lista({
           <span className="text-sm text-neutral-500">{filtrados.length}</span>
         </div>
         <input className={campo} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome ou WhatsApp" />
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="flex gap-2 overflow-x-auto pb-1 [&>button]:shrink-0">
           <button type="button" className={chip(filtro === "todos")} onClick={() => setFiltro("todos")}>
             Todos
           </button>
-          <button type="button" className={chip(filtro === "andamento")} onClick={() => setFiltro("andamento")}>
-            Em andamento
+          <button type="button" className={chip(filtro === "sem")} onClick={() => setFiltro("sem")}>
+            Sem proposta
+          </button>
+          <button type="button" className={chip(filtro === "propostas")} onClick={() => setFiltro("propostas")}>
+            Propostas
           </button>
           <button type="button" className={chip(filtro === "vendidos")} onClick={() => setFiltro("vendidos")}>
             Vendidos
@@ -317,7 +329,7 @@ function CartaoLead({ lead, aoAbrir }: { lead: LeadRepresentante; aoAbrir: () =>
         </div>
         <span
           className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
-            lead.vendido ? "bg-emerald-50 text-emerald-700" : "bg-blue-50 text-blue-700"
+            lead.vendido ? "bg-emerald-50 text-emerald-700" : lead.proposta ? "bg-amber-50 text-amber-700" : "bg-blue-50 text-blue-700"
           }`}
         >
           {lead.etapa}
@@ -329,6 +341,11 @@ function CartaoLead({ lead, aoAbrir }: { lead: LeadRepresentante; aoAbrir: () =>
           <span className="font-semibold text-emerald-700">
             {dinheiro(lead.valor)}
             {lead.vendido_em ? ` · ${dataBR(lead.vendido_em)}` : ""}
+          </span>
+        ) : lead.proposta ? (
+          <span className="font-semibold text-amber-700">
+            Proposta {dinheiro(lead.proposta_valor)}
+            {lead.proposta_em ? ` · ${dataBR(lead.proposta_em)}` : ""}
           </span>
         ) : lead.veio_de ? (
           <span>{lead.veio_de}</span>
@@ -346,7 +363,7 @@ function NovoLead({ token, aoVoltar, aoSalvar }: { token: string; aoVoltar: () =
   const [veioDe, setVeioDe] = useState("");
   const [observacao, setObservacao] = useState("");
   const [data, setData] = useState(hojeSP());
-  const [jaVendeu, setJaVendeu] = useState(false);
+  const [situacao, setSituacao] = useState<"lead" | "proposta" | "venda">("lead");
   const [valor, setValor] = useState("");
   const [dataVenda, setDataVenda] = useState(hojeSP());
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -356,10 +373,10 @@ function NovoLead({ token, aoVoltar, aoSalvar }: { token: string; aoVoltar: () =
     e.preventDefault();
     setAviso(null);
     let valorNum = NaN;
-    if (jaVendeu) {
+    if (situacao !== "lead") {
       valorNum = paraNumero(valor);
       if (!Number.isFinite(valorNum) || valorNum <= 0) {
-        setAviso({ ok: false, texto: "Escreva o valor da venda." });
+        setAviso({ ok: false, texto: situacao === "venda" ? "Escreva o valor da venda." : "Escreva o valor da proposta." });
         return;
       }
     }
@@ -369,13 +386,16 @@ function NovoLead({ token, aoVoltar, aoSalvar }: { token: string; aoVoltar: () =
         setAviso({ ok: false, texto: r.mensagem });
         return;
       }
-      if (jaVendeu && r.leadId) {
-        const v = await registrarVendaRepresentante(token, r.leadId, valorNum, dataVenda);
+      if (situacao !== "lead" && r.leadId) {
+        const v =
+          situacao === "venda"
+            ? await registrarVendaRepresentante(token, r.leadId, valorNum, dataVenda)
+            : await registrarPropostaRepresentante(token, r.leadId, valorNum, dataVenda, "");
         if (!v.ok) {
-          setAviso({ ok: false, texto: `Lead cadastrado, mas a venda não foi registrada: ${v.mensagem} Abra o lead na lista para registrar.` });
+          setAviso({ ok: false, texto: `Lead cadastrado, mas a ${situacao === "venda" ? "venda" : "proposta"} não foi registrada: ${v.mensagem} Abra o lead na lista para registrar.` });
           return;
         }
-        await aoSalvar("Lead e venda cadastrados!");
+        await aoSalvar(situacao === "venda" ? "Lead e venda cadastrados!" : "Lead e proposta cadastrados!");
         return;
       }
       await aoSalvar(r.mensagem);
@@ -416,20 +436,45 @@ function NovoLead({ token, aoVoltar, aoSalvar }: { token: string; aoVoltar: () =
       </div>
 
       <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-        <label className="flex items-center justify-between gap-3">
-          <span className="text-base font-semibold text-neutral-900">Esse lead já virou venda</span>
-          <input type="checkbox" className="h-6 w-6 accent-emerald-600" checked={jaVendeu} onChange={(e) => setJaVendeu(e.target.checked)} />
-        </label>
-        {jaVendeu && (
+        <div>
+          <p className="text-base font-semibold text-neutral-900">Em que pé está esse lead?</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {(
+              [
+                ["lead", "Só cadastrar"],
+                ["proposta", "Já enviei proposta"],
+                ["venda", "Já vendi"],
+              ] as const
+            ).map(([k, rot]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setSituacao(k)}
+                className={`rounded-xl border px-2 py-3 text-sm font-semibold leading-tight ${
+                  situacao === k
+                    ? k === "venda"
+                      ? "border-emerald-600 bg-emerald-600 text-white"
+                      : k === "proposta"
+                        ? "border-amber-500 bg-amber-500 text-white"
+                        : "border-blue-600 bg-blue-600 text-white"
+                    : "border-neutral-300 bg-white text-neutral-700"
+                }`}
+              >
+                {rot}
+              </button>
+            ))}
+          </div>
+        </div>
+        {situacao !== "lead" && (
           <>
             <div>
-              <label className={rotulo}>Valor da venda (R$)</label>
+              <label className={rotulo}>{situacao === "venda" ? "Valor da venda (R$)" : "Valor da proposta (R$)"}</label>
               <input className={campo} value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="Ex.: 12.500" />
             </div>
             <div>
-              <label className={rotulo}>Data da venda</label>
+              <label className={rotulo}>{situacao === "venda" ? "Data da venda" : "Data da proposta"}</label>
               <CampoData valor={dataVenda} aoMudar={(v) => setDataVenda(v || hojeSP())} />
-              <p className="mt-1 text-xs text-neutral-500">Se a venda foi em outro mês, escolha a data em que aconteceu.</p>
+              <p className="mt-1 text-xs text-neutral-500">Se foi em outro mês, escolha a data em que aconteceu.</p>
             </div>
           </>
         )}
@@ -437,7 +482,7 @@ function NovoLead({ token, aoVoltar, aoSalvar }: { token: string; aoVoltar: () =
 
       <Aviso aviso={aviso} />
       <button type="submit" disabled={pendente} className={botaoPrincipal}>
-        {pendente ? "Salvando..." : jaVendeu ? "Cadastrar lead e venda" : "Cadastrar lead"}
+        {pendente ? "Salvando..." : situacao === "venda" ? "Cadastrar lead e venda" : situacao === "proposta" ? "Cadastrar lead e proposta" : "Cadastrar lead"}
       </button>
     </form>
   );
@@ -449,7 +494,7 @@ function Ficha({ token, leadId, aoVoltar, aoMudar }: { token: string; leadId: st
   const [ficha, setFicha] = useState<FichaLead | null>(null);
   const [erro, setErro] = useState(false);
   const [editando, setEditando] = useState(false);
-  const [vendendo, setVendendo] = useState(false);
+  const [modo, setModo] = useState<null | "proposta" | "venda">(null);
 
   const carregar = useCallback(async () => {
     const f = await carregarLeadRepresentante(token, leadId);
@@ -463,7 +508,7 @@ function Ficha({ token, leadId, aoVoltar, aoMudar }: { token: string; leadId: st
 
   async function depoisDeMudar(mensagem?: string) {
     setEditando(false);
-    setVendendo(false);
+    setModo(null);
     await carregar();
     await aoMudar(mensagem);
   }
@@ -506,7 +551,7 @@ function Ficha({ token, leadId, aoVoltar, aoMudar }: { token: string; leadId: st
             <p className="text-lg font-semibold text-neutral-900">{formatarTelefone(ficha.telefone)}</p>
             <p className="text-sm text-neutral-500">Cadastrado em {dataBR(ficha.criado_em)}</p>
           </div>
-          <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${ficha.vendido ? "bg-emerald-50 text-emerald-700" : "bg-blue-50 text-blue-700"}`}>
+          <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${ficha.vendido ? "bg-emerald-50 text-emerald-700" : ficha.proposta ? "bg-amber-50 text-amber-700" : "bg-blue-50 text-blue-700"}`}>
             {ficha.etapa}
           </span>
         </div>
@@ -540,27 +585,72 @@ function Ficha({ token, leadId, aoVoltar, aoMudar }: { token: string; leadId: st
       {editando && <EditarDados token={token} ficha={ficha} aoCancelar={() => setEditando(false)} aoSalvar={depoisDeMudar} />}
 
       <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-        <h2 className="text-base font-semibold text-neutral-900">Venda</h2>
-        {ficha.vendido && !vendendo ? (
-          <div className="mt-2 space-y-3">
-            <p className="text-2xl font-semibold text-emerald-700">{dinheiro(ficha.valor)}</p>
-            {ficha.vendido_em && <p className="text-sm text-neutral-500">Vendido em {dataBR(ficha.vendido_em)}</p>}
-            <div className="flex flex-wrap gap-4 text-sm">
-              <button type="button" onClick={() => setVendendo(true)} className="font-medium text-neutral-600 underline">
-                Corrigir valor ou data
-              </button>
-              <DesfazerVenda token={token} leadId={ficha.id} aoDesfazer={() => depoisDeMudar("Venda desfeita.")} />
+        <h2 className="text-base font-semibold text-neutral-900">Andamento</h2>
+        <ol className="mt-4 space-y-5">
+          {/* 1. Lead cadastrado */}
+          <li className="flex gap-3">
+            <Marcador feito cor="bg-blue-600" />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-neutral-900">Lead cadastrado</p>
+              <p className="text-sm text-neutral-500">{dataBR(ficha.criado_em)}</p>
             </div>
-          </div>
-        ) : vendendo || !ficha.vendido ? (
-          vendendo ? (
-            <FormVenda token={token} ficha={ficha} aoCancelar={() => setVendendo(false)} aoSalvar={depoisDeMudar} />
-          ) : (
-            <button type="button" onClick={() => setVendendo(true)} className="mt-3 w-full rounded-xl bg-emerald-600 px-4 py-3.5 text-base font-semibold text-white">
-              Vendi
-            </button>
-          )
-        ) : null}
+          </li>
+
+          {/* 2. Proposta */}
+          <li className="flex gap-3">
+            <Marcador feito={ficha.tem_proposta} cor="bg-amber-500" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-neutral-900">Proposta</p>
+              {modo === "proposta" ? (
+                <FormProposta token={token} ficha={ficha} aoCancelar={() => setModo(null)} aoSalvar={depoisDeMudar} />
+              ) : ficha.tem_proposta ? (
+                <div className="mt-1 space-y-2">
+                  <p className="text-xl font-semibold text-amber-700">{dinheiro(ficha.proposta_valor)}</p>
+                  {ficha.proposta_em && <p className="text-sm text-neutral-500">Enviada em {dataBR(ficha.proposta_em)}</p>}
+                  {ficha.proposta_obs && <p className="whitespace-pre-wrap break-words text-sm text-neutral-700">{ficha.proposta_obs}</p>}
+                  <div className="flex flex-wrap gap-4 text-sm">
+                    <button type="button" onClick={() => setModo("proposta")} className="font-medium text-blue-700 underline">
+                      Corrigir valor ou data
+                    </button>
+                    {!ficha.vendido && <DesfazerProposta token={token} leadId={ficha.id} aoDesfazer={() => depoisDeMudar("Proposta desfeita.")} />}
+                  </div>
+                </div>
+              ) : ficha.vendido ? (
+                <p className="text-sm text-neutral-400">Sem proposta registrada</p>
+              ) : (
+                <button type="button" onClick={() => setModo("proposta")} className="mt-2 w-full rounded-xl bg-amber-500 px-4 py-3.5 text-base font-semibold text-white">
+                  Registrar proposta
+                </button>
+              )}
+            </div>
+          </li>
+
+          {/* 3. Venda */}
+          <li className="flex gap-3">
+            <Marcador feito={ficha.vendido} cor="bg-emerald-600" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-neutral-900">Venda</p>
+              {modo === "venda" ? (
+                <FormVenda token={token} ficha={ficha} aoCancelar={() => setModo(null)} aoSalvar={depoisDeMudar} />
+              ) : ficha.vendido ? (
+                <div className="mt-1 space-y-2">
+                  <p className="text-xl font-semibold text-emerald-700">{dinheiro(ficha.valor)}</p>
+                  {ficha.vendido_em && <p className="text-sm text-neutral-500">Vendido em {dataBR(ficha.vendido_em)}</p>}
+                  <div className="flex flex-wrap gap-4 text-sm">
+                    <button type="button" onClick={() => setModo("venda")} className="font-medium text-blue-700 underline">
+                      Corrigir valor ou data
+                    </button>
+                    <DesfazerVenda token={token} leadId={ficha.id} aoDesfazer={() => depoisDeMudar("Venda desfeita.")} />
+                  </div>
+                </div>
+              ) : (
+                <button type="button" onClick={() => setModo("venda")} className="mt-2 w-full rounded-xl bg-emerald-600 px-4 py-3.5 text-base font-semibold text-white">
+                  Registrar venda
+                </button>
+              )}
+            </div>
+          </li>
+        </ol>
       </section>
 
       <Anotacoes token={token} ficha={ficha} aoSalvar={depoisDeMudar} />
@@ -616,8 +706,107 @@ function EditarDados({ token, ficha, aoCancelar, aoSalvar }: { token: string; fi
   );
 }
 
+function Marcador({ feito, cor }: { feito: boolean; cor: string }) {
+  return (
+    <span
+      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${feito ? `${cor} text-white` : "border-2 border-neutral-300 bg-white text-transparent"}`}
+      aria-hidden
+    >
+      ✓
+    </span>
+  );
+}
+
+function FormProposta({ token, ficha, aoCancelar, aoSalvar }: { token: string; ficha: FichaLead; aoCancelar: () => void; aoSalvar: (m?: string) => Promise<void> }) {
+  const [valor, setValor] = useState(ficha.tem_proposta && ficha.proposta_valor ? String(ficha.proposta_valor).replace(".", ",") : "");
+  const [data, setData] = useState(ficha.tem_proposta && ficha.proposta_em ? dataInput(ficha.proposta_em) : hojeSP());
+  const [obs, setObs] = useState(ficha.proposta_obs ?? "");
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [pendente, iniciar] = useTransition();
+
+  function confirmar() {
+    setAviso(null);
+    const n = paraNumero(valor);
+    if (!Number.isFinite(n) || n <= 0) {
+      setAviso({ ok: false, texto: "Escreva o valor da proposta." });
+      return;
+    }
+    iniciar(async () => {
+      const r = await registrarPropostaRepresentante(token, ficha.id, n, data, obs);
+      if (!r.ok) {
+        setAviso({ ok: false, texto: r.mensagem });
+        return;
+      }
+      await aoSalvar(ficha.tem_proposta ? "Proposta corrigida." : "Proposta registrada!");
+    });
+  }
+
+  return (
+    <div className="mt-2 space-y-3">
+      <div>
+        <label className={rotulo}>Valor da proposta (R$)</label>
+        <input className={campo} value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="Ex.: 12.500" autoFocus />
+      </div>
+      <div>
+        <label className={rotulo}>Data da proposta</label>
+        <CampoData valor={data} aoMudar={(v) => setData(v || hojeSP())} />
+        <p className="mt-1 text-xs text-neutral-500">Se foi em outro mês, escolha a data em que aconteceu.</p>
+      </div>
+      <div>
+        <label className={rotulo}>Observação (opcional)</label>
+        <textarea className={`${campo} min-h-20`} value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Condições, prazo, o que foi combinado..." maxLength={500} />
+      </div>
+      <Aviso aviso={aviso} />
+      <div className="flex gap-2">
+        <button type="button" onClick={confirmar} disabled={pendente} className="flex-1 rounded-xl bg-amber-500 px-4 py-3.5 text-base font-semibold text-white disabled:opacity-60">
+          {pendente ? "Salvando..." : ficha.tem_proposta ? "Salvar correção" : "Confirmar proposta"}
+        </button>
+        <button type="button" onClick={aoCancelar} className={botaoSecundario}>
+          Cancelar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function DesfazerProposta({ token, leadId, aoDesfazer }: { token: string; leadId: string; aoDesfazer: () => Promise<void> }) {
+  const [confirmando, setConfirmando] = useState(false);
+  const [pendente, iniciar] = useTransition();
+  if (!confirmando) {
+    return (
+      <button type="button" onClick={() => setConfirmando(true)} className="font-medium text-red-600 underline">
+        Desfazer proposta
+      </button>
+    );
+  }
+  return (
+    <span className="flex items-center gap-3">
+      <span className="text-neutral-600">Desfazer mesmo?</span>
+      <button
+        type="button"
+        disabled={pendente}
+        onClick={() =>
+          iniciar(async () => {
+            const r = await desfazerPropostaRepresentante(token, leadId);
+            if (r.ok) await aoDesfazer();
+            else setConfirmando(false);
+          })
+        }
+        className="font-semibold text-red-600 underline"
+      >
+        Sim
+      </button>
+      <button type="button" onClick={() => setConfirmando(false)} className="font-medium text-neutral-600 underline">
+        Não
+      </button>
+    </span>
+  );
+}
+
 function FormVenda({ token, ficha, aoCancelar, aoSalvar }: { token: string; ficha: FichaLead; aoCancelar: () => void; aoSalvar: (m?: string) => Promise<void> }) {
-  const [valor, setValor] = useState(ficha.vendido && ficha.valor ? String(ficha.valor).replace(".", ",") : "");
+  const [valor, setValor] = useState(
+    ficha.vendido && ficha.valor ? String(ficha.valor).replace(".", ",") : ficha.proposta_valor ? String(ficha.proposta_valor).replace(".", ",") : ""
+  );
   const [data, setData] = useState(ficha.vendido && ficha.vendido_em ? dataInput(ficha.vendido_em) : hojeSP());
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [pendente, iniciar] = useTransition();
@@ -640,7 +829,7 @@ function FormVenda({ token, ficha, aoCancelar, aoSalvar }: { token: string; fich
   }
 
   return (
-    <div className="mt-3 space-y-3">
+    <div className="mt-2 space-y-3">
       <div>
         <label className={rotulo}>Valor da venda (R$)</label>
         <input className={campo} value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="Ex.: 12.500" autoFocus />
@@ -718,7 +907,8 @@ function Anotacoes({ token, ficha, aoSalvar }: { token: string; ficha: FichaLead
 
   return (
     <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-      <h2 className="text-base font-semibold text-neutral-900">Anotações</h2>
+      <h2 className="text-base font-semibold text-neutral-900">Histórico e anotações</h2>
+      <p className="text-xs text-neutral-500">Da mais recente para a mais antiga.</p>
       <form onSubmit={salvar} className="mt-3 space-y-2">
         <textarea className={`${campo} min-h-20`} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escreva uma anotação sobre esse lead..." />
         <Aviso aviso={aviso} />
@@ -727,13 +917,17 @@ function Anotacoes({ token, ficha, aoSalvar }: { token: string; ficha: FichaLead
         </button>
       </form>
       {ficha.notas.length > 0 && (
-        <ul className="mt-4 space-y-3">
-          {ficha.notas.map((n) => (
-            <li key={n.id} className="rounded-xl bg-neutral-50 px-4 py-3">
-              <p className="whitespace-pre-wrap break-words text-sm text-neutral-900">{n.texto}</p>
-              <p className="mt-1 text-xs text-neutral-400">{dataHoraBR(n.em)}</p>
-            </li>
-          ))}
+        <ul className="mt-5 space-y-3 border-l-2 border-neutral-200 pl-4">
+          {ficha.notas.map((n) => {
+            const evento = /^(📄|💰|↩️)/u.test(n.texto);
+            return (
+              <li key={n.id} className="relative">
+                <span className={`absolute -left-[23px] top-1.5 h-3 w-3 rounded-full border-2 border-white ${evento ? "bg-blue-600" : "bg-neutral-400"}`} aria-hidden />
+                <p className={`whitespace-pre-wrap break-words text-sm ${evento ? "font-semibold text-blue-800" : "text-neutral-900"}`}>{n.texto}</p>
+                <p className="mt-0.5 text-xs text-neutral-400">{dataHoraBR(n.em)}</p>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

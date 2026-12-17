@@ -21,10 +21,10 @@ export default async function RepresentantesPage() {
       .eq("org_id", usuario.org_id)
       .is("arquivado_em", null)
       .order("created_at"),
-    buscarTodas<{ representante_id: string; status: string | null; valor_venda: number | null }>((de, ate) =>
+    buscarTodas<{ representante_id: string; status: string | null; valor_venda: number | null; proposta_enviada_em: string | null }>((de, ate) =>
       supabase
         .from("leads")
-        .select("id, representante_id, status, valor_venda")
+        .select("id, representante_id, status, valor_venda, proposta_enviada_em")
         .eq("org_id", usuario.org_id)
         .not("representante_id", "is", null)
         .is("arquivado_em", null)
@@ -44,6 +44,7 @@ export default async function RepresentantesPage() {
       token: r.token,
       ativo: r.ativo,
       leads: meus.length,
+      propostas: meus.filter((l) => l.proposta_enviada_em).length,
       vendas: vendidos.length,
       valor: vendidos.reduce((s, l) => s + Number(l.valor_venda ?? 0), 0),
     };

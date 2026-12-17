@@ -22,6 +22,7 @@ function traduzir(m: string, padrao: string): string {
   if (m.includes("muito antiga")) return "Data muito antiga.";
   if (m.includes("já está em outro lead")) return "Esse WhatsApp já está em outro lead.";
   if (m.includes("Lead não encontrado")) return "Lead não encontrado.";
+  if (m.includes("já virou venda")) return "Esse lead já virou venda. Corrija a venda, se precisar.";
   return padrao;
 }
 
@@ -76,6 +77,35 @@ export async function registrarVendaRepresentante(
   });
   if (error) return { ok: false, mensagem: traduzir(error.message ?? "", "Não consegui registrar agora. Tente de novo.") };
   return { ok: true, mensagem: "Venda registrada!" };
+}
+
+export async function registrarPropostaRepresentante(
+  token: string,
+  leadId: string,
+  valor: number,
+  data: string | null,
+  observacao: string
+): Promise<Resposta> {
+  if (!tokenOk(token)) return { ok: false, mensagem: "Link inválido." };
+  if (typeof leadId !== "string" || leadId.length < 30) return { ok: false, mensagem: "Lead inválido." };
+  if (!Number.isFinite(valor) || valor <= 0 || valor > 100000000) return { ok: false, mensagem: "Escreva o valor da proposta." };
+
+  const { error } = await createClientPublico().rpc("representante_registrar_proposta", {
+    p_token: token,
+    p_lead_id: leadId,
+    p_valor: valor,
+    p_data: dataOk(data),
+    p_obs: (observacao ?? "").trim().slice(0, 500),
+  });
+  if (error) return { ok: false, mensagem: traduzir(error.message ?? "", "Não consegui registrar agora. Tente de novo.") };
+  return { ok: true, mensagem: "Proposta registrada!" };
+}
+
+export async function desfazerPropostaRepresentante(token: string, leadId: string): Promise<Resposta> {
+  if (!tokenOk(token)) return { ok: false, mensagem: "Link inválido." };
+  const { error } = await createClientPublico().rpc("representante_desfazer_proposta", { p_token: token, p_lead_id: leadId });
+  if (error) return { ok: false, mensagem: traduzir(error.message ?? "", "Não consegui desfazer agora.") };
+  return { ok: true, mensagem: "Proposta desfeita." };
 }
 
 export async function desfazerVendaRepresentante(token: string, leadId: string): Promise<Resposta> {
@@ -141,6 +171,9 @@ export type LeadRepresentante = {
   vendido: boolean;
   valor: number | null;
   vendido_em: string | null;
+  proposta: boolean;
+  proposta_valor: number | null;
+  proposta_em: string | null;
   etapa: string;
   veio_de: string | null;
 };
@@ -154,6 +187,11 @@ export type FichaLead = {
   vendido: boolean;
   valor: number | null;
   vendido_em: string | null;
+  proposta: boolean;
+  tem_proposta: boolean;
+  proposta_valor: number | null;
+  proposta_em: string | null;
+  proposta_obs: string | null;
   etapa: string;
   notas: { id: string; texto: string; em: string }[];
 };

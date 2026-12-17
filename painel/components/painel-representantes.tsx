@@ -16,6 +16,7 @@ export type LinhaRepresentante = {
   token: string;
   ativo: boolean;
   leads: number;
+  propostas: number;
   vendas: number;
   valor: number;
 };
@@ -145,17 +146,21 @@ export function PainelRepresentantes({ representantes }: { representantes: Linha
                 </span>
               </div>
 
-              <div className="mt-3 grid grid-cols-3 divide-x divide-neutral-100 rounded-lg bg-neutral-50 py-2 text-center">
+              <div className="mt-3 grid grid-cols-4 divide-x divide-neutral-100 rounded-lg bg-neutral-50 py-2 text-center">
                 <div>
                   <p className="text-lg font-semibold text-neutral-900">{r.leads}</p>
                   <p className="text-xs text-neutral-500">leads</p>
+                </div>
+                <div>
+                  <p className="text-lg font-semibold text-neutral-900">{r.propostas}</p>
+                  <p className="text-xs text-neutral-500">propostas</p>
                 </div>
                 <div>
                   <p className="text-lg font-semibold text-neutral-900">{r.vendas}</p>
                   <p className="text-xs text-neutral-500">vendas</p>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold leading-7 text-neutral-900">{dinheiro(r.valor)}</p>
+                  <p className="text-xs font-semibold leading-7 text-neutral-900">{dinheiro(r.valor)}</p>
                   <p className="text-xs text-neutral-500">vendido</p>
                 </div>
               </div>
