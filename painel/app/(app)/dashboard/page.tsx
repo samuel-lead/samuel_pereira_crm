@@ -8,6 +8,7 @@ import { VendasPorCanal } from "@/components/vendas-por-canal";
 import { VendasPorProduto } from "@/components/vendas-por-produto";
 import { CicloDeVendasCard } from "@/components/ciclo-de-vendas";
 import { PerformanceSdr } from "@/components/performance-sdr";
+import { BlocoRepresentantes } from "@/components/bloco-representantes";
 import { PainelLigacoes, META_LIGACOES_POR_DIA } from "@/components/painel-ligacoes";
 import { GraficoEnviadosPorMes } from "@/components/grafico-enviados-por-mes";
 import { PerformanceCloser } from "@/components/performance-closer";
@@ -749,6 +750,17 @@ export default async function DashboardPage({
 
             <PerformanceCloser dados={performancePeriodoCloser} publicoOrg={publicoOrg} />
           </div>
+        )}
+
+        {/* Inove Gôndolas (Samuel, 17/12/26): quem manda lead e venda pelo link no celular. */}
+        {souAdmin && funilGondolas(publicoOrg) && (
+          <BlocoRepresentantes
+            supabase={supabase}
+            orgId={usuario!.org_id}
+            inicio={periodoResolvido.inicio}
+            fim={periodoResolvido.fim}
+            periodo={periodoResolvido.subtitulo ?? periodoResolvido.titulo}
+          />
         )}
 
         {!semReuniaoNoFunil(publicoOrg) && (
