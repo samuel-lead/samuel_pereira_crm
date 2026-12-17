@@ -214,7 +214,12 @@ export function PainelRepresentantes({ representantes }: { representantes: Linha
             <button type="button" onClick={() => setOrdem("vendas")} className={chip(ordem === "vendas")}>Mais vendas</button>
             <button type="button" onClick={() => setOrdem("valor")} className={chip(ordem === "valor")}>Maior valor</button>
           </div>
-          <p className="text-xs text-neutral-500">{visiveis.length} de {representantes.length}</p>
+          <div className="ml-auto flex items-baseline gap-2 rounded-xl bg-blue-50 px-4 py-2 text-blue-700">
+            <span className="text-3xl font-extrabold leading-none">{visiveis.length}</span>
+            <span className="text-sm font-semibold">
+              {visiveis.length === representantes.length ? (representantes.length === 1 ? "representante" : "representantes") : `de ${representantes.length} representantes`}
+            </span>
+          </div>
         </div>
       )}
 
