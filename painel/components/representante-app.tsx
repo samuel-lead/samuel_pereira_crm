@@ -16,7 +16,7 @@ import {
 
 // Tela do representante no celular (sem login): quase um CRM de bolso. Lista dos leads dele,
 // cadastro (com data retroativa), ficha do lead (dados, etapa, anotações) e venda (também com data).
-const SUGESTOES = ["Indicação", "Visita na loja", "Evento / feira", "Redes sociais", "Cliente antigo", "Outro"];
+const SUGESTOES = ["Indicação", "Visita na loja", "Evento / feira", "Redes sociais", "Cliente antigo"];
 const FUSO = "America/Sao_Paulo";
 
 const hojeSP = () => new Date().toLocaleDateString("en-CA", { timeZone: FUSO });
@@ -46,10 +46,57 @@ function formatarTelefone(tel: string | null) {
 }
 
 const campo =
-  "w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-base text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10";
+  "w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-base text-neutral-900 placeholder:text-neutral-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-200";
 const rotulo = "mb-1 block text-sm font-medium text-neutral-700";
-const botaoPrincipal = "w-full rounded-xl bg-neutral-900 px-4 py-3.5 text-base font-semibold text-white disabled:opacity-60";
+const botaoPrincipal = "w-full rounded-xl bg-blue-600 px-4 py-3.5 text-base font-semibold text-white shadow-sm active:bg-blue-700 disabled:opacity-60";
 const botaoSecundario = "rounded-xl border border-neutral-300 bg-white px-4 py-3 text-base font-medium text-neutral-700";
+
+// "De onde veio": escolhe uma opção ou toca em "Outro" e digita qual é (Samuel, 17/12/26).
+function CampoOrigem({ valor, aoMudar }: { valor: string; aoMudar: (v: string) => void }) {
+  const [outro, setOutro] = useState(!!valor && !SUGESTOES.includes(valor));
+  const chip = (ativo: boolean) =>
+    `rounded-full border px-4 py-2 text-sm font-medium ${ativo ? "border-blue-600 bg-blue-600 text-white" : "border-neutral-300 bg-white text-neutral-700"}`;
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2">
+        {SUGESTOES.map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => {
+              setOutro(false);
+              aoMudar(s);
+            }}
+            className={chip(!outro && valor === s)}
+          >
+            {s}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => {
+            setOutro(true);
+            if (SUGESTOES.includes(valor)) aoMudar("");
+          }}
+          className={chip(outro)}
+        >
+          Outro
+        </button>
+      </div>
+      {outro && (
+        <input
+          className={`${campo} mt-3`}
+          value={valor}
+          onChange={(e) => aoMudar(e.target.value)}
+          placeholder="Digite de onde veio esse lead"
+          autoComplete="off"
+          autoFocus
+          maxLength={80}
+        />
+      )}
+    </div>
+  );
+}
 
 function CampoData({ valor, aoMudar, minimo }: { valor: string; aoMudar: (v: string) => void; minimo?: string }) {
   return (
@@ -121,7 +168,7 @@ export function RepresentanteApp({ token, inicial }: { token: string; inicial: D
   return (
     <div className="space-y-4">
       {aviso && (
-        <div className="fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-xl bg-neutral-900 px-4 py-3 text-center text-sm font-medium text-white shadow-lg">
+        <div className="fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-xl bg-blue-700 px-4 py-3 text-center text-sm font-medium text-white shadow-lg">
           {aviso}
         </div>
       )}
@@ -195,29 +242,29 @@ function Lista({
   }, [dados.leads, filtro, busca]);
 
   const chip = (ativo: boolean) =>
-    `rounded-full border px-4 py-2 text-sm font-medium ${ativo ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white text-neutral-700"}`;
+    `rounded-full border px-4 py-2 text-sm font-medium ${ativo ? "border-blue-600 bg-blue-600 text-white" : "border-neutral-300 bg-white text-neutral-700"}`;
 
   return (
     <>
-      <header className="rounded-2xl bg-neutral-900 px-5 py-5 text-white">
-        <p className="text-xs font-medium uppercase tracking-widest text-neutral-400">{dados.empresa}</p>
+      <header className="rounded-2xl bg-gradient-to-br from-blue-600 to-blue-700 px-5 py-5 text-white shadow-md">
+        <p className="text-xs font-medium uppercase tracking-widest text-blue-100">{dados.empresa}</p>
         <h1 className="mt-1 text-2xl font-semibold">Olá, {dados.nome.split(" ")[0]}</h1>
-        <p className="mt-4 text-xs font-medium uppercase tracking-wider text-neutral-400">Este mês</p>
+        <p className="mt-4 text-xs font-medium uppercase tracking-wider text-blue-100">Este mês</p>
         <div className="mt-1 grid grid-cols-3 divide-x divide-white/15 text-center">
           <div>
             <p className="text-2xl font-semibold">{resumo.leadsMes}</p>
-            <p className="text-xs text-neutral-400">leads</p>
+            <p className="text-xs text-blue-100">leads</p>
           </div>
           <div>
             <p className="text-2xl font-semibold">{resumo.vendasMes}</p>
-            <p className="text-xs text-neutral-400">vendas</p>
+            <p className="text-xs text-blue-100">vendas</p>
           </div>
           <div>
             <p className="text-base font-semibold leading-8">{dinheiro(resumo.valorMes)}</p>
-            <p className="text-xs text-neutral-400">vendido</p>
+            <p className="text-xs text-blue-100">vendido</p>
           </div>
         </div>
-        <p className="mt-4 border-t border-white/15 pt-3 text-center text-xs text-neutral-400">
+        <p className="mt-4 border-t border-white/15 pt-3 text-center text-xs text-blue-100">
           Total: {resumo.leads} lead{resumo.leads === 1 ? "" : "s"} · {resumo.vendas} venda{resumo.vendas === 1 ? "" : "s"} · {dinheiro(resumo.valor)}
         </p>
       </header>
@@ -355,19 +402,7 @@ function NovoLead({ token, aoVoltar, aoSalvar }: { token: string; aoVoltar: () =
         </div>
         <div>
           <label className={rotulo}>De onde veio</label>
-          <input className={campo} value={veioDe} onChange={(e) => setVeioDe(e.target.value)} placeholder="Ex.: indicação, visita..." autoComplete="off" />
-          <div className="mt-2 flex flex-wrap gap-2">
-            {SUGESTOES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setVeioDe(s)}
-                className={`rounded-full border px-3 py-1.5 text-sm ${veioDe === s ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white text-neutral-700"}`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
+          <CampoOrigem valor={veioDe} aoMudar={setVeioDe} />
         </div>
         <div>
           <label className={rotulo}>Data de cadastro</label>
@@ -566,14 +601,7 @@ function EditarDados({ token, ficha, aoCancelar, aoSalvar }: { token: string; fi
       </div>
       <div>
         <label className={rotulo}>De onde veio</label>
-        <input className={campo} value={veioDe} onChange={(e) => setVeioDe(e.target.value)} />
-        <div className="mt-2 flex flex-wrap gap-2">
-          {SUGESTOES.map((s) => (
-            <button key={s} type="button" onClick={() => setVeioDe(s)} className={`rounded-full border px-3 py-1.5 text-sm ${veioDe === s ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white text-neutral-700"}`}>
-              {s}
-            </button>
-          ))}
-        </div>
+        <CampoOrigem valor={veioDe} aoMudar={setVeioDe} />
       </div>
       <Aviso aviso={aviso} />
       <div className="flex gap-2">
