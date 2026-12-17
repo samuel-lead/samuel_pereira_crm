@@ -35,6 +35,9 @@ export function PainelRepresentantes({ representantes }: { representantes: Linha
   const [erro, setErro] = useState<string | null>(null);
   const [copiado, setCopiado] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
+  const [busca, setBusca] = useState("");
+  const [situacao, setSituacao] = useState<"todos" | "ativos" | "desativados">("todos");
+  const [ordem, setOrdem] = useState<"nome" | "leads" | "vendas" | "valor">("nome");
 
   function cadastrar(e: React.FormEvent) {
     e.preventDefault();
@@ -72,24 +75,65 @@ export function PainelRepresentantes({ representantes }: { representantes: Linha
     window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`, "_blank");
   }
 
+  const termo = busca.trim().toLowerCase();
+  const visiveis = representantes
+    .filter((r) => (situacao === "todos" ? true : situacao === "ativos" ? r.ativo : !r.ativo))
+    .filter((r) => !termo || r.nome.toLowerCase().includes(termo) || (r.whatsapp ?? "").replace(/\D/g, "").includes(termo.replace(/\D/g, "") || "§"))
+    .sort((a, b) => (ordem === "nome" ? a.nome.localeCompare(b.nome, "pt-BR") : b[ordem] - a[ordem]));
+  const totalAtivos = representantes.filter((r) => r.ativo).length;
+  const chip = (ativo: boolean) =>
+    `rounded-lg px-3 py-1.5 text-sm font-medium transition ${ativo ? "bg-neutral-900 text-white shadow-sm" : "text-neutral-600 hover:bg-neutral-100"}`;
+
   const campo = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none";
 
   return (
     <div className="space-y-6">
-      <form onSubmit={cadastrar} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-        <h2 className="text-sm font-semibold text-neutral-800">Cadastrar representante</h2>
-        <p className="mt-1 text-xs text-neutral-500">
-          Cada representante recebe um link próprio. Pelo link ele cadastra lead (nome, WhatsApp, de onde veio e observação) e registra a venda, direto no celular, sem senha.
+      <form onSubmit={cadastrar} className="overflow-hidden rounded-2xl bg-neutral-900 p-6 shadow-lg sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-blue-300">Novo representante</p>
+            <h2 className="mt-1 text-2xl font-extrabold text-white sm:text-3xl">Cadastrar representante</h2>
+          </div>
+          <div className="rounded-xl bg-white/10 px-4 py-2 text-center">
+            <p className="text-2xl font-extrabold text-white">{totalAtivos}</p>
+            <p className="text-xs text-neutral-300">ativo{totalAtivos === 1 ? "" : "s"} de {representantes.length}</p>
+          </div>
+        </div>
+        <p className="mt-3 max-w-3xl text-sm text-neutral-300">
+          Cada representante recebe um link próprio e, pelo celular, sem senha, cadastra lead (nome, WhatsApp, de onde veio, observação e data) e registra venda, inclusive com data antiga.
         </p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-          <input className={campo} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome do representante" />
-          <input className={campo} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="WhatsApp (opcional)" inputMode="tel" />
-          <button type="submit" disabled={pendente} className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
-            Cadastrar
+        <div className="mt-5 grid gap-3 md:grid-cols-[1.3fr_1fr_auto]">
+          <input className="w-full rounded-xl border border-white/10 bg-white px-4 py-3.5 text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-blue-400" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome do representante" />
+          <input className="w-full rounded-xl border border-white/10 bg-white px-4 py-3.5 text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-blue-400" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="WhatsApp (opcional)" inputMode="tel" />
+          <button type="submit" disabled={pendente || !nome.trim()} className="rounded-xl bg-blue-600 px-8 py-3.5 text-base font-bold text-white shadow-md transition hover:bg-blue-500 disabled:opacity-50">
+            {pendente ? "Cadastrando..." : "+ Cadastrar"}
           </button>
         </div>
-        {erro && <p className="mt-2 text-sm font-medium text-red-600">{erro}</p>}
+        {erro && <p className="mt-3 rounded-lg bg-red-500/20 px-3 py-2 text-sm font-medium text-red-200">{erro}</p>}
       </form>
+
+      {representantes.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm">
+          <input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar por nome ou WhatsApp"
+            className="min-w-[200px] flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none"
+          />
+          <div className="inline-flex gap-1 rounded-xl border border-neutral-200 p-1">
+            <button type="button" onClick={() => setSituacao("todos")} className={chip(situacao === "todos")}>Todos</button>
+            <button type="button" onClick={() => setSituacao("ativos")} className={chip(situacao === "ativos")}>Ativos</button>
+            <button type="button" onClick={() => setSituacao("desativados")} className={chip(situacao === "desativados")}>Desativados</button>
+          </div>
+          <div className="inline-flex gap-1 rounded-xl border border-neutral-200 p-1">
+            <button type="button" onClick={() => setOrdem("nome")} className={chip(ordem === "nome")}>A–Z</button>
+            <button type="button" onClick={() => setOrdem("leads")} className={chip(ordem === "leads")}>Mais leads</button>
+            <button type="button" onClick={() => setOrdem("vendas")} className={chip(ordem === "vendas")}>Mais vendas</button>
+            <button type="button" onClick={() => setOrdem("valor")} className={chip(ordem === "valor")}>Maior valor</button>
+          </div>
+          <p className="text-xs text-neutral-500">{visiveis.length} de {representantes.length}</p>
+        </div>
+      )}
 
       {representantes.length === 0 ? (
         <p className="rounded-xl border border-dashed border-neutral-300 bg-white px-5 py-10 text-center text-sm text-neutral-500">
@@ -97,7 +141,8 @@ export function PainelRepresentantes({ representantes }: { representantes: Linha
         </p>
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">
-          {representantes.map((r) => (
+          {visiveis.length === 0 && <p className="rounded-xl border border-dashed border-neutral-300 bg-white px-5 py-8 text-center text-sm text-neutral-500 lg:col-span-2">Nenhum representante com esses filtros.</p>}
+          {visiveis.map((r) => (
             <div key={r.id} className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
