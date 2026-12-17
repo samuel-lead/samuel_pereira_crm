@@ -1,31 +1,40 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import {
+  adicionarNotaRepresentante,
   cadastrarLeadRepresentante,
+  carregarLeadRepresentante,
+  desfazerVendaRepresentante,
+  editarLeadRepresentante,
   recarregarRepresentante,
   registrarVendaRepresentante,
   type DadosRepresentante,
+  type FichaLead,
   type LeadRepresentante,
 } from "@/lib/representantes/publico-actions";
 
-// Tela do representante no celular (sem login). Só duas coisas: cadastrar o lead e dizer "Vendi".
+// Tela do representante no celular (sem login): quase um CRM de bolso. Lista dos leads dele,
+// cadastro (com data retroativa), ficha do lead (dados, etapa, anotações) e venda (também com data).
 const SUGESTOES = ["Indicação", "Visita na loja", "Evento / feira", "Redes sociais", "Cliente antigo", "Outro"];
+const FUSO = "America/Sao_Paulo";
+
+const hojeSP = () => new Date().toLocaleDateString("en-CA", { timeZone: FUSO });
+const mesSP = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: FUSO }).slice(0, 7);
+const dataBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: FUSO });
+const dataInput = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: FUSO });
+const dataHoraBR = (iso: string) =>
+  new Date(iso).toLocaleString("pt-BR", { timeZone: FUSO, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 function paraNumero(texto: string): number {
   const limpo = texto.replace(/[^\d,.-]/g, "");
   if (!limpo) return NaN;
-  // "1.500,50" (BR) ou "1500.50"
   const normal = limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo;
   return Number(normal);
 }
 
 function dinheiro(v: number | null) {
   return (v ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-function dataCurta(iso: string) {
-  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
 }
 
 function formatarTelefone(tel: string | null) {
@@ -38,80 +47,314 @@ function formatarTelefone(tel: string | null) {
 
 const campo =
   "w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-base text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10";
+const rotulo = "mb-1 block text-sm font-medium text-neutral-700";
+const botaoPrincipal = "w-full rounded-xl bg-neutral-900 px-4 py-3.5 text-base font-semibold text-white disabled:opacity-60";
+const botaoSecundario = "rounded-xl border border-neutral-300 bg-white px-4 py-3 text-base font-medium text-neutral-700";
+
+function CampoData({ valor, aoMudar, minimo }: { valor: string; aoMudar: (v: string) => void; minimo?: string }) {
+  return (
+    <input
+      type="date"
+      className={campo}
+      value={valor}
+      max={hojeSP()}
+      min={minimo}
+      onChange={(e) => aoMudar(e.target.value)}
+      onClick={(e) => {
+        try {
+          (e.currentTarget as HTMLInputElement).showPicker?.();
+        } catch {
+          /* navegador sem calendário próprio */
+        }
+      }}
+    />
+  );
+}
+
+function Aviso({ aviso }: { aviso: { ok: boolean; texto: string } | null }) {
+  if (!aviso) return null;
+  return (
+    <p className={`rounded-xl px-4 py-3 text-sm font-medium ${aviso.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
+      {aviso.texto}
+    </p>
+  );
+}
+
+type Tela = { v: "lista" } | { v: "novo" } | { v: "ficha"; id: string };
 
 export function RepresentanteApp({ token, inicial }: { token: string; inicial: DadosRepresentante }) {
   const [dados, setDados] = useState(inicial);
+  const [tela, setTela] = useState<Tela>({ v: "lista" });
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const atualizar = useCallback(async () => {
+    const novos = await recarregarRepresentante(token);
+    if (novos) setDados(novos);
+  }, [token]);
+
+  // Botão "voltar" do celular volta pra lista, em vez de sair do app.
+  useEffect(() => {
+    function aoVoltar(e: PopStateEvent) {
+      const s = e.state as Tela | null;
+      setTela(s && (s.v === "novo" || s.v === "ficha") ? s : { v: "lista" });
+    }
+    window.addEventListener("popstate", aoVoltar);
+    return () => window.removeEventListener("popstate", aoVoltar);
+  }, []);
+
+  function abrir(t: Tela) {
+    window.history.pushState(t, "");
+    setTela(t);
+    window.scrollTo({ top: 0 });
+  }
+
+  function voltar() {
+    if (window.history.state) window.history.back();
+    else setTela({ v: "lista" });
+  }
+
+  function mostrarAviso(texto: string) {
+    setAviso(texto);
+    setTimeout(() => setAviso(null), 4000);
+  }
+
+  return (
+    <div className="space-y-4">
+      {aviso && (
+        <div className="fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-xl bg-neutral-900 px-4 py-3 text-center text-sm font-medium text-white shadow-lg">
+          {aviso}
+        </div>
+      )}
+      {tela.v === "lista" && <Lista token={token} dados={dados} aoNovo={() => abrir({ v: "novo" })} aoAbrir={(id) => abrir({ v: "ficha", id })} />}
+      {tela.v === "novo" && (
+        <NovoLead
+          token={token}
+          aoVoltar={voltar}
+          aoSalvar={async (m) => {
+            await atualizar();
+            voltar();
+            mostrarAviso(m);
+          }}
+        />
+      )}
+      {tela.v === "ficha" && (
+        <Ficha
+          token={token}
+          leadId={tela.id}
+          aoVoltar={voltar}
+          aoMudar={async (m) => {
+            await atualizar();
+            if (m) mostrarAviso(m);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+// ───────────────────────────── Lista ─────────────────────────────
+
+function Lista({
+  token: _token,
+  dados,
+  aoNovo,
+  aoAbrir,
+}: {
+  token: string;
+  dados: DadosRepresentante;
+  aoNovo: () => void;
+  aoAbrir: (id: string) => void;
+}) {
+  const [filtro, setFiltro] = useState<"todos" | "andamento" | "vendidos">("todos");
+  const [busca, setBusca] = useState("");
+
+  const resumo = useMemo(() => {
+    const mes = hojeSP().slice(0, 7);
+    const doMes = dados.leads.filter((l) => mesSP(l.criado_em) === mes);
+    const vendasMes = dados.leads.filter((l) => l.vendido && l.vendido_em && mesSP(l.vendido_em) === mes);
+    const vendidos = dados.leads.filter((l) => l.vendido);
+    return {
+      leadsMes: doMes.length,
+      vendasMes: vendasMes.length,
+      valorMes: vendasMes.reduce((s, l) => s + (l.valor ?? 0), 0),
+      leads: dados.leads.length,
+      vendas: vendidos.length,
+      valor: vendidos.reduce((s, l) => s + (l.valor ?? 0), 0),
+    };
+  }, [dados.leads]);
+
+  const filtrados = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    const digitos = termo.replace(/\D/g, "");
+    return dados.leads.filter((l) => {
+      if (filtro === "andamento" && l.vendido) return false;
+      if (filtro === "vendidos" && !l.vendido) return false;
+      if (!termo) return true;
+      return l.nome.toLowerCase().includes(termo) || (digitos.length >= 3 && (l.telefone ?? "").includes(digitos));
+    });
+  }, [dados.leads, filtro, busca]);
+
+  const chip = (ativo: boolean) =>
+    `rounded-full border px-4 py-2 text-sm font-medium ${ativo ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white text-neutral-700"}`;
+
+  return (
+    <>
+      <header className="rounded-2xl bg-neutral-900 px-5 py-5 text-white">
+        <p className="text-xs font-medium uppercase tracking-widest text-neutral-400">{dados.empresa}</p>
+        <h1 className="mt-1 text-2xl font-semibold">Olá, {dados.nome.split(" ")[0]}</h1>
+        <p className="mt-4 text-xs font-medium uppercase tracking-wider text-neutral-400">Este mês</p>
+        <div className="mt-1 grid grid-cols-3 divide-x divide-white/15 text-center">
+          <div>
+            <p className="text-2xl font-semibold">{resumo.leadsMes}</p>
+            <p className="text-xs text-neutral-400">leads</p>
+          </div>
+          <div>
+            <p className="text-2xl font-semibold">{resumo.vendasMes}</p>
+            <p className="text-xs text-neutral-400">vendas</p>
+          </div>
+          <div>
+            <p className="text-base font-semibold leading-8">{dinheiro(resumo.valorMes)}</p>
+            <p className="text-xs text-neutral-400">vendido</p>
+          </div>
+        </div>
+        <p className="mt-4 border-t border-white/15 pt-3 text-center text-xs text-neutral-400">
+          Total: {resumo.leads} lead{resumo.leads === 1 ? "" : "s"} · {resumo.vendas} venda{resumo.vendas === 1 ? "" : "s"} · {dinheiro(resumo.valor)}
+        </p>
+      </header>
+
+      <button type="button" onClick={aoNovo} className={botaoPrincipal}>
+        + Novo lead
+      </button>
+
+      <section className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-lg font-semibold text-neutral-900">Meus leads</h2>
+          <span className="text-sm text-neutral-500">{filtrados.length}</span>
+        </div>
+        <input className={campo} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome ou WhatsApp" />
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          <button type="button" className={chip(filtro === "todos")} onClick={() => setFiltro("todos")}>
+            Todos
+          </button>
+          <button type="button" className={chip(filtro === "andamento")} onClick={() => setFiltro("andamento")}>
+            Em andamento
+          </button>
+          <button type="button" className={chip(filtro === "vendidos")} onClick={() => setFiltro("vendidos")}>
+            Vendidos
+          </button>
+        </div>
+
+        {filtrados.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-neutral-300 bg-white px-5 py-8 text-center text-sm text-neutral-500">
+            {dados.leads.length === 0 ? "Nenhum lead ainda. Toque em “Novo lead” para cadastrar o primeiro." : "Nenhum lead encontrado."}
+          </p>
+        ) : (
+          filtrados.map((l) => <CartaoLead key={l.id} lead={l} aoAbrir={() => aoAbrir(l.id)} />)
+        )}
+      </section>
+    </>
+  );
+}
+
+function CartaoLead({ lead, aoAbrir }: { lead: LeadRepresentante; aoAbrir: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={aoAbrir}
+      className="block w-full rounded-2xl border border-neutral-200 bg-white p-4 text-left shadow-sm active:bg-neutral-50"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="break-words text-base font-semibold text-neutral-900">{lead.nome}</p>
+          <p className="text-sm text-neutral-500">{formatarTelefone(lead.telefone)}</p>
+        </div>
+        <span
+          className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+            lead.vendido ? "bg-emerald-50 text-emerald-700" : "bg-blue-50 text-blue-700"
+          }`}
+        >
+          {lead.etapa}
+        </span>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-neutral-500">
+        <span>Cadastrado em {dataBR(lead.criado_em)}</span>
+        {lead.vendido ? (
+          <span className="font-semibold text-emerald-700">
+            {dinheiro(lead.valor)}
+            {lead.vendido_em ? ` · ${dataBR(lead.vendido_em)}` : ""}
+          </span>
+        ) : lead.veio_de ? (
+          <span>{lead.veio_de}</span>
+        ) : null}
+      </div>
+    </button>
+  );
+}
+
+// ───────────────────────────── Novo lead ─────────────────────────────
+
+function NovoLead({ token, aoVoltar, aoSalvar }: { token: string; aoVoltar: () => void; aoSalvar: (mensagem: string) => Promise<void> }) {
   const [nome, setNome] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [veioDe, setVeioDe] = useState("");
   const [observacao, setObservacao] = useState("");
+  const [data, setData] = useState(hojeSP());
+  const [jaVendeu, setJaVendeu] = useState(false);
+  const [valor, setValor] = useState("");
+  const [dataVenda, setDataVenda] = useState(hojeSP());
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [pendente, iniciar] = useTransition();
-
-  const vendidos = dados.leads.filter((l) => l.vendido);
-  const totalVendido = vendidos.reduce((s, l) => s + (l.valor ?? 0), 0);
-
-  async function atualizar() {
-    const novos = await recarregarRepresentante(token);
-    if (novos) setDados(novos);
-  }
 
   function salvar(e: React.FormEvent) {
     e.preventDefault();
     setAviso(null);
-    iniciar(async () => {
-      const r = await cadastrarLeadRepresentante(token, nome, whatsapp, veioDe, observacao);
-      setAviso({ ok: r.ok, texto: r.mensagem });
-      if (r.ok) {
-        setNome("");
-        setWhatsapp("");
-        setVeioDe("");
-        setObservacao("");
-        await atualizar();
+    let valorNum = NaN;
+    if (jaVendeu) {
+      valorNum = paraNumero(valor);
+      if (!Number.isFinite(valorNum) || valorNum <= 0) {
+        setAviso({ ok: false, texto: "Escreva o valor da venda." });
+        return;
       }
+    }
+    iniciar(async () => {
+      const r = await cadastrarLeadRepresentante(token, nome, whatsapp, veioDe, observacao, data);
+      if (!r.ok) {
+        setAviso({ ok: false, texto: r.mensagem });
+        return;
+      }
+      if (jaVendeu && r.leadId) {
+        const v = await registrarVendaRepresentante(token, r.leadId, valorNum, dataVenda);
+        if (!v.ok) {
+          setAviso({ ok: false, texto: `Lead cadastrado, mas a venda não foi registrada: ${v.mensagem} Abra o lead na lista para registrar.` });
+          return;
+        }
+        await aoSalvar("Lead e venda cadastrados!");
+        return;
+      }
+      await aoSalvar(r.mensagem);
     });
   }
 
   return (
-    <div className="space-y-5">
-      <header className="rounded-2xl bg-neutral-900 px-5 py-5 text-white">
-        <p className="text-xs font-medium uppercase tracking-widest text-neutral-400">{dados.empresa}</p>
-        <h1 className="mt-1 text-2xl font-semibold">Olá, {dados.nome.split(" ")[0]}</h1>
-        <div className="mt-4 grid grid-cols-3 divide-x divide-white/15 text-center">
-          <div>
-            <p className="text-2xl font-semibold">{dados.leads.length}</p>
-            <p className="text-xs text-neutral-400">leads</p>
-          </div>
-          <div>
-            <p className="text-2xl font-semibold">{vendidos.length}</p>
-            <p className="text-xs text-neutral-400">vendas</p>
-          </div>
-          <div>
-            <p className="text-base font-semibold leading-8">{dinheiro(totalVendido)}</p>
-            <p className="text-xs text-neutral-400">vendido</p>
-          </div>
-        </div>
-      </header>
+    <form onSubmit={salvar} className="space-y-4">
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={aoVoltar} className="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-base text-neutral-700" aria-label="Voltar">
+          ←
+        </button>
+        <h1 className="text-xl font-semibold text-neutral-900">Novo lead</h1>
+      </div>
 
-      <form onSubmit={salvar} className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold text-neutral-900">Novo lead</h2>
+      <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
         <div>
-          <label className="mb-1 block text-sm font-medium text-neutral-700">Nome</label>
+          <label className={rotulo}>Nome</label>
           <input className={campo} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome do cliente" autoComplete="off" />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-neutral-700">WhatsApp</label>
-          <input
-            className={campo}
-            value={whatsapp}
-            onChange={(e) => setWhatsapp(e.target.value)}
-            placeholder="(11) 99999-9999"
-            inputMode="tel"
-            autoComplete="off"
-          />
+          <label className={rotulo}>WhatsApp</label>
+          <input className={campo} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="(11) 99999-9999" inputMode="tel" autoComplete="off" />
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-neutral-700">De onde veio</label>
+          <label className={rotulo}>De onde veio</label>
           <input className={campo} value={veioDe} onChange={(e) => setVeioDe(e.target.value)} placeholder="Ex.: indicação, visita..." autoComplete="off" />
           <div className="mt-2 flex flex-wrap gap-2">
             {SUGESTOES.map((s) => (
@@ -127,118 +370,344 @@ export function RepresentanteApp({ token, inicial }: { token: string; inicial: D
           </div>
         </div>
         <div>
-          <label className="mb-1 block text-sm font-medium text-neutral-700">Observação</label>
-          <textarea
-            className={`${campo} min-h-24`}
-            value={observacao}
-            onChange={(e) => setObservacao(e.target.value)}
-            placeholder="O que ele precisa, quantas gôndolas, melhor horário..."
-          />
+          <label className={rotulo}>Data de cadastro</label>
+          <CampoData valor={data} aoMudar={(v) => setData(v || hojeSP())} />
+          <p className="mt-1 text-xs text-neutral-500">Hoje, ou uma data anterior se o lead é mais antigo.</p>
         </div>
-        {aviso && (
-          <p className={`rounded-xl px-4 py-3 text-sm font-medium ${aviso.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
-            {aviso.texto}
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={pendente}
-          className="w-full rounded-xl bg-neutral-900 px-4 py-3.5 text-base font-semibold text-white disabled:opacity-60"
-        >
-          {pendente ? "Salvando..." : "Cadastrar lead"}
-        </button>
-      </form>
+        <div>
+          <label className={rotulo}>Observação</label>
+          <textarea className={`${campo} min-h-24`} value={observacao} onChange={(e) => setObservacao(e.target.value)} placeholder="O que ele precisa, quantas gôndolas, melhor horário..." />
+        </div>
+      </div>
 
-      <section className="space-y-3">
-        <h2 className="px-1 text-lg font-semibold text-neutral-900">Meus leads</h2>
-        {dados.leads.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-neutral-300 bg-white px-5 py-8 text-center text-sm text-neutral-500">
-            Nenhum lead ainda. Cadastre o primeiro acima.
-          </p>
-        ) : (
-          dados.leads.map((l) => <CartaoLead key={l.id} lead={l} token={token} aoMudar={atualizar} />)
+      <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+        <label className="flex items-center justify-between gap-3">
+          <span className="text-base font-semibold text-neutral-900">Esse lead já virou venda</span>
+          <input type="checkbox" className="h-6 w-6 accent-emerald-600" checked={jaVendeu} onChange={(e) => setJaVendeu(e.target.checked)} />
+        </label>
+        {jaVendeu && (
+          <>
+            <div>
+              <label className={rotulo}>Valor da venda (R$)</label>
+              <input className={campo} value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="Ex.: 12.500" />
+            </div>
+            <div>
+              <label className={rotulo}>Data da venda</label>
+              <CampoData valor={dataVenda} aoMudar={(v) => setDataVenda(v || hojeSP())} />
+              <p className="mt-1 text-xs text-neutral-500">Se a venda foi em outro mês, escolha a data em que aconteceu.</p>
+            </div>
+          </>
+        )}
+      </div>
+
+      <Aviso aviso={aviso} />
+      <button type="submit" disabled={pendente} className={botaoPrincipal}>
+        {pendente ? "Salvando..." : jaVendeu ? "Cadastrar lead e venda" : "Cadastrar lead"}
+      </button>
+    </form>
+  );
+}
+
+// ───────────────────────────── Ficha do lead ─────────────────────────────
+
+function Ficha({ token, leadId, aoVoltar, aoMudar }: { token: string; leadId: string; aoVoltar: () => void; aoMudar: (mensagem?: string) => Promise<void> }) {
+  const [ficha, setFicha] = useState<FichaLead | null>(null);
+  const [erro, setErro] = useState(false);
+  const [editando, setEditando] = useState(false);
+  const [vendendo, setVendendo] = useState(false);
+
+  const carregar = useCallback(async () => {
+    const f = await carregarLeadRepresentante(token, leadId);
+    if (f) setFicha(f);
+    else setErro(true);
+  }, [token, leadId]);
+
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+
+  async function depoisDeMudar(mensagem?: string) {
+    setEditando(false);
+    setVendendo(false);
+    await carregar();
+    await aoMudar(mensagem);
+  }
+
+  const topo = (
+    <div className="flex items-center gap-3">
+      <button type="button" onClick={aoVoltar} className="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-base text-neutral-700" aria-label="Voltar">
+        ←
+      </button>
+      <h1 className="min-w-0 break-words text-xl font-semibold text-neutral-900">{ficha?.nome ?? "Lead"}</h1>
+    </div>
+  );
+
+  if (erro) {
+    return (
+      <div className="space-y-4">
+        {topo}
+        <p className="rounded-2xl bg-white px-5 py-8 text-center text-sm text-neutral-500">Não consegui abrir esse lead.</p>
+      </div>
+    );
+  }
+  if (!ficha) {
+    return (
+      <div className="space-y-4">
+        {topo}
+        <p className="px-1 text-sm text-neutral-500">Carregando...</p>
+      </div>
+    );
+  }
+
+  const tel = (ficha.telefone ?? "").replace(/\D/g, "");
+
+  return (
+    <div className="space-y-4">
+      {topo}
+
+      <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-lg font-semibold text-neutral-900">{formatarTelefone(ficha.telefone)}</p>
+            <p className="text-sm text-neutral-500">Cadastrado em {dataBR(ficha.criado_em)}</p>
+          </div>
+          <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${ficha.vendido ? "bg-emerald-50 text-emerald-700" : "bg-blue-50 text-blue-700"}`}>
+            {ficha.etapa}
+          </span>
+        </div>
+        {tel && (
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <a href={`https://wa.me/${tel}`} target="_blank" rel="noreferrer" className="rounded-xl bg-emerald-600 px-4 py-3 text-center text-base font-semibold text-white">
+              WhatsApp
+            </a>
+            <a href={`tel:+${tel}`} className={`${botaoSecundario} text-center`}>
+              Ligar
+            </a>
+          </div>
+        )}
+        <dl className="mt-4 divide-y divide-neutral-100 text-sm">
+          <div className="flex justify-between gap-4 py-2">
+            <dt className="text-neutral-500">De onde veio</dt>
+            <dd className="text-right font-medium text-neutral-900">{ficha.veio_de || "Não informado"}</dd>
+          </div>
+          <div className="flex justify-between gap-4 py-2">
+            <dt className="text-neutral-500">Etapa na empresa</dt>
+            <dd className="text-right font-medium text-neutral-900">{ficha.etapa}</dd>
+          </div>
+        </dl>
+        {!editando && (
+          <button type="button" onClick={() => setEditando(true)} className="mt-2 text-sm font-medium text-neutral-600 underline">
+            Editar dados
+          </button>
         )}
       </section>
+
+      {editando && <EditarDados token={token} ficha={ficha} aoCancelar={() => setEditando(false)} aoSalvar={depoisDeMudar} />}
+
+      <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+        <h2 className="text-base font-semibold text-neutral-900">Venda</h2>
+        {ficha.vendido && !vendendo ? (
+          <div className="mt-2 space-y-3">
+            <p className="text-2xl font-semibold text-emerald-700">{dinheiro(ficha.valor)}</p>
+            {ficha.vendido_em && <p className="text-sm text-neutral-500">Vendido em {dataBR(ficha.vendido_em)}</p>}
+            <div className="flex flex-wrap gap-4 text-sm">
+              <button type="button" onClick={() => setVendendo(true)} className="font-medium text-neutral-600 underline">
+                Corrigir valor ou data
+              </button>
+              <DesfazerVenda token={token} leadId={ficha.id} aoDesfazer={() => depoisDeMudar("Venda desfeita.")} />
+            </div>
+          </div>
+        ) : vendendo || !ficha.vendido ? (
+          vendendo ? (
+            <FormVenda token={token} ficha={ficha} aoCancelar={() => setVendendo(false)} aoSalvar={depoisDeMudar} />
+          ) : (
+            <button type="button" onClick={() => setVendendo(true)} className="mt-3 w-full rounded-xl bg-emerald-600 px-4 py-3.5 text-base font-semibold text-white">
+              Vendi
+            </button>
+          )
+        ) : null}
+      </section>
+
+      <Anotacoes token={token} ficha={ficha} aoSalvar={depoisDeMudar} />
     </div>
   );
 }
 
-function CartaoLead({ lead, token, aoMudar }: { lead: LeadRepresentante; token: string; aoMudar: () => Promise<void> }) {
-  const [abrindo, setAbrindo] = useState(false);
-  const [valor, setValor] = useState("");
-  const [erro, setErro] = useState<string | null>(null);
+function EditarDados({ token, ficha, aoCancelar, aoSalvar }: { token: string; ficha: FichaLead; aoCancelar: () => void; aoSalvar: (m?: string) => Promise<void> }) {
+  const [nome, setNome] = useState(ficha.nome);
+  const [whatsapp, setWhatsapp] = useState(formatarTelefone(ficha.telefone));
+  const [veioDe, setVeioDe] = useState(ficha.veio_de ?? "");
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [pendente, iniciar] = useTransition();
 
-  function confirmar() {
-    setErro(null);
-    const n = paraNumero(valor);
-    if (!Number.isFinite(n) || n <= 0) {
-      setErro("Escreva o valor da venda.");
-      return;
-    }
+  function salvar(e: React.FormEvent) {
+    e.preventDefault();
+    setAviso(null);
     iniciar(async () => {
-      const r = await registrarVendaRepresentante(token, lead.id, n);
+      const r = await editarLeadRepresentante(token, ficha.id, nome, whatsapp, veioDe);
       if (!r.ok) {
-        setErro(r.mensagem);
+        setAviso({ ok: false, texto: r.mensagem });
         return;
       }
-      setAbrindo(false);
-      await aoMudar();
+      await aoSalvar(r.mensagem);
     });
   }
 
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="break-words text-base font-semibold text-neutral-900">{lead.nome}</p>
-          <p className="text-sm text-neutral-500">
-            {formatarTelefone(lead.telefone)} · {dataCurta(lead.criado_em)}
-          </p>
-        </div>
-        {lead.vendido ? (
-          <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-700">
-            Vendido {dinheiro(lead.valor)}
-          </span>
-        ) : (
-          !abrindo && (
-            <button
-              type="button"
-              onClick={() => setAbrindo(true)}
-              className="shrink-0 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white"
-            >
-              Vendi
-            </button>
-          )
-        )}
+    <form onSubmit={salvar} className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+      <h2 className="text-base font-semibold text-neutral-900">Editar dados</h2>
+      <div>
+        <label className={rotulo}>Nome</label>
+        <input className={campo} value={nome} onChange={(e) => setNome(e.target.value)} />
       </div>
-      {abrindo && !lead.vendido && (
-        <div className="mt-3 space-y-2 border-t border-neutral-100 pt-3">
-          <label className="block text-sm font-medium text-neutral-700">Valor da venda (R$)</label>
-          <input className={campo} value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="Ex.: 12.500" autoFocus />
-          {erro && <p className="text-sm font-medium text-red-600">{erro}</p>}
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={confirmar}
-              disabled={pendente}
-              className="flex-1 rounded-xl bg-emerald-600 px-4 py-3 text-base font-semibold text-white disabled:opacity-60"
-            >
-              {pendente ? "Salvando..." : "Confirmar venda"}
+      <div>
+        <label className={rotulo}>WhatsApp</label>
+        <input className={campo} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} inputMode="tel" />
+      </div>
+      <div>
+        <label className={rotulo}>De onde veio</label>
+        <input className={campo} value={veioDe} onChange={(e) => setVeioDe(e.target.value)} />
+        <div className="mt-2 flex flex-wrap gap-2">
+          {SUGESTOES.map((s) => (
+            <button key={s} type="button" onClick={() => setVeioDe(s)} className={`rounded-full border px-3 py-1.5 text-sm ${veioDe === s ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 bg-white text-neutral-700"}`}>
+              {s}
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAbrindo(false);
-                setErro(null);
-              }}
-              className="rounded-xl border border-neutral-300 px-4 py-3 text-base text-neutral-700"
-            >
-              Cancelar
-            </button>
-          </div>
+          ))}
         </div>
-      )}
+      </div>
+      <Aviso aviso={aviso} />
+      <div className="flex gap-2">
+        <button type="submit" disabled={pendente} className={`${botaoPrincipal} flex-1`}>
+          {pendente ? "Salvando..." : "Salvar"}
+        </button>
+        <button type="button" onClick={aoCancelar} className={botaoSecundario}>
+          Cancelar
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function FormVenda({ token, ficha, aoCancelar, aoSalvar }: { token: string; ficha: FichaLead; aoCancelar: () => void; aoSalvar: (m?: string) => Promise<void> }) {
+  const [valor, setValor] = useState(ficha.vendido && ficha.valor ? String(ficha.valor).replace(".", ",") : "");
+  const [data, setData] = useState(ficha.vendido && ficha.vendido_em ? dataInput(ficha.vendido_em) : hojeSP());
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [pendente, iniciar] = useTransition();
+
+  function confirmar() {
+    setAviso(null);
+    const n = paraNumero(valor);
+    if (!Number.isFinite(n) || n <= 0) {
+      setAviso({ ok: false, texto: "Escreva o valor da venda." });
+      return;
+    }
+    iniciar(async () => {
+      const r = await registrarVendaRepresentante(token, ficha.id, n, data);
+      if (!r.ok) {
+        setAviso({ ok: false, texto: r.mensagem });
+        return;
+      }
+      await aoSalvar(ficha.vendido ? "Venda corrigida." : "Venda registrada! Parabéns.");
+    });
+  }
+
+  return (
+    <div className="mt-3 space-y-3">
+      <div>
+        <label className={rotulo}>Valor da venda (R$)</label>
+        <input className={campo} value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="Ex.: 12.500" autoFocus />
+      </div>
+      <div>
+        <label className={rotulo}>Data da venda</label>
+        <CampoData valor={data} aoMudar={(v) => setData(v || hojeSP())} />
+        <p className="mt-1 text-xs text-neutral-500">Se a venda foi em outro mês, escolha a data em que aconteceu.</p>
+      </div>
+      <Aviso aviso={aviso} />
+      <div className="flex gap-2">
+        <button type="button" onClick={confirmar} disabled={pendente} className="flex-1 rounded-xl bg-emerald-600 px-4 py-3.5 text-base font-semibold text-white disabled:opacity-60">
+          {pendente ? "Salvando..." : ficha.vendido ? "Salvar correção" : "Confirmar venda"}
+        </button>
+        <button type="button" onClick={aoCancelar} className={botaoSecundario}>
+          Cancelar
+        </button>
+      </div>
     </div>
+  );
+}
+
+function DesfazerVenda({ token, leadId, aoDesfazer }: { token: string; leadId: string; aoDesfazer: () => Promise<void> }) {
+  const [confirmando, setConfirmando] = useState(false);
+  const [pendente, iniciar] = useTransition();
+  if (!confirmando) {
+    return (
+      <button type="button" onClick={() => setConfirmando(true)} className="font-medium text-red-600 underline">
+        Desfazer venda
+      </button>
+    );
+  }
+  return (
+    <span className="flex items-center gap-3">
+      <span className="text-neutral-600">Desfazer mesmo?</span>
+      <button
+        type="button"
+        disabled={pendente}
+        onClick={() =>
+          iniciar(async () => {
+            const r = await desfazerVendaRepresentante(token, leadId);
+            if (r.ok) await aoDesfazer();
+            else setConfirmando(false);
+          })
+        }
+        className="font-semibold text-red-600 underline"
+      >
+        Sim
+      </button>
+      <button type="button" onClick={() => setConfirmando(false)} className="font-medium text-neutral-600 underline">
+        Não
+      </button>
+    </span>
+  );
+}
+
+function Anotacoes({ token, ficha, aoSalvar }: { token: string; ficha: FichaLead; aoSalvar: (m?: string) => Promise<void> }) {
+  const [texto, setTexto] = useState("");
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [pendente, iniciar] = useTransition();
+
+  function salvar(e: React.FormEvent) {
+    e.preventDefault();
+    setAviso(null);
+    iniciar(async () => {
+      const r = await adicionarNotaRepresentante(token, ficha.id, texto);
+      if (!r.ok) {
+        setAviso({ ok: false, texto: r.mensagem });
+        return;
+      }
+      setTexto("");
+      await aoSalvar();
+    });
+  }
+
+  return (
+    <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+      <h2 className="text-base font-semibold text-neutral-900">Anotações</h2>
+      <form onSubmit={salvar} className="mt-3 space-y-2">
+        <textarea className={`${campo} min-h-20`} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escreva uma anotação sobre esse lead..." />
+        <Aviso aviso={aviso} />
+        <button type="submit" disabled={pendente || !texto.trim()} className={botaoPrincipal}>
+          {pendente ? "Salvando..." : "Salvar anotação"}
+        </button>
+      </form>
+      {ficha.notas.length > 0 && (
+        <ul className="mt-4 space-y-3">
+          {ficha.notas.map((n) => (
+            <li key={n.id} className="rounded-xl bg-neutral-50 px-4 py-3">
+              <p className="whitespace-pre-wrap break-words text-sm text-neutral-900">{n.texto}</p>
+              <p className="mt-1 text-xs text-neutral-400">{dataHoraBR(n.em)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
