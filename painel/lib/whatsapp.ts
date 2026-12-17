@@ -39,16 +39,19 @@ function digitosWhatsApp(telefone: string) {
   return digitos;
 }
 
-export function linkWhatsApp(telefone: string) {
+// Texto pronto na conversa (opcional) — usado, por exemplo, ao mandar o link ao representante.
+const comTexto = (texto?: string) => (texto ? `&text=${encodeURIComponent(texto)}` : "");
+
+export function linkWhatsApp(telefone: string, texto?: string) {
   // Vai direto pro WhatsApp Web com a conversa aberta — o wa.me mostra uma
   // tela de propaganda/download antes, o que a gente não quer aqui.
-  return `https://web.whatsapp.com/send?phone=${digitosWhatsApp(telefone)}`;
+  return `https://web.whatsapp.com/send?phone=${digitosWhatsApp(telefone)}${comTexto(texto)}`;
 }
 
 // Esquema que o app do WhatsApp instalado no computador (Mac/Windows)
 // reconhece e abre a conversa direto nele, sem passar pelo navegador.
-function linkWhatsAppApp(telefone: string) {
-  return `whatsapp://send?phone=${digitosWhatsApp(telefone)}`;
+function linkWhatsAppApp(telefone: string, texto?: string) {
+  return `whatsapp://send?phone=${digitosWhatsApp(telefone)}${comTexto(texto)}`;
 }
 
 // Samuel (03/12/26): só duas opções — aplicativo ou navegador. Quem nunca escolheu (ou tinha
@@ -76,21 +79,21 @@ function ehMobile() {
 
 // Abre só o que a pessoa escolheu em Meu Perfil (aplicativo ou navegador) — ver
 // components/preferencia-whatsapp-form.tsx.
-export function abrirWhatsApp(telefone: string) {
+export function abrirWhatsApp(telefone: string, texto?: string) {
   // No celular esse joguinho de "abre os dois ao mesmo tempo" não faz
   // sentido: web.whatsapp.com é feito pra computador (nem tem o que abrir
   // sozinho lá), e o link wa.me é o oficial que o próprio Android/iOS já
   // sabe interceptar e mandar direto pro app instalado. Samuel reparou que
   // no celular estava caindo no WhatsApp Web em vez do app.
   if (ehMobile()) {
-    window.location.href = `https://wa.me/${digitosWhatsApp(telefone)}`;
+    window.location.href = `https://wa.me/${digitosWhatsApp(telefone)}${texto ? `?text=${encodeURIComponent(texto)}` : ""}`;
     return;
   }
 
   const preferencia = lerPreferenciaWhatsapp();
 
   if (preferencia === "app") {
-    window.location.href = linkWhatsAppApp(telefone);
+    window.location.href = linkWhatsAppApp(telefone, texto);
     return;
   }
 
@@ -99,5 +102,5 @@ export function abrirWhatsApp(telefone: string) {
   // abrindo uma nova a cada clique. Só o nome "whatsapp" já basta pro
   // navegador levar de volta a essa mesma aba nos cliques seguintes —
   // se ela estiver fechada, abre uma nova, normal.
-  window.open(linkWhatsApp(telefone), "whatsapp");
+  window.open(linkWhatsApp(telefone, texto), "whatsapp");
 }

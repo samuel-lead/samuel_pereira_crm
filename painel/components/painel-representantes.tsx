@@ -8,6 +8,7 @@ import {
   criarRepresentante,
   gerarNovoLinkRepresentante,
 } from "@/lib/representantes/actions";
+import { abrirWhatsApp } from "@/lib/whatsapp";
 
 export type LinhaRepresentante = {
   id: string;
@@ -90,8 +91,12 @@ export function PainelRepresentantes({ representantes }: { representantes: Linha
 
   function mandarWhatsApp(rep: LinhaRepresentante) {
     const texto = `Oi, ${rep.nome.split(" ")[0]}! Esse é o seu link pra cadastrar seus leads e registrar suas vendas direto no celular:\n\n${linkDe(rep.token)}\n\nSalve nos favoritos ou adicione à tela inicial.`;
-    const tel = rep.whatsapp ? rep.whatsapp.replace(/\D/g, "") : "";
-    window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`, "_blank");
+    if (!rep.whatsapp) {
+      setErro("Esse representante está sem WhatsApp cadastrado.");
+      return;
+    }
+    // Abre só o que está escolhido em Meu Perfil (aplicativo ou navegador), igual ao resto do CRM.
+    abrirWhatsApp(rep.whatsapp, texto);
   }
 
   const termo = busca.trim().toLowerCase();
