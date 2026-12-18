@@ -508,6 +508,9 @@ function AbaAcompanhamento({
   const motivoBase = MOTIVOS_NAO_RENOVOU.find((m) => motivoAtual.startsWith(m)) ?? "";
   const [motivo, setMotivo] = useState<string>(motivoBase);
   const [motivoDetalhe, setMotivoDetalhe] = useState(motivoBase ? motivoAtual.slice(motivoBase.length).replace(/^\s*[—-]\s*/, "") : motivoAtual);
+  // Data do cancelamento (base do churn): cliente novo em "não renovou" começa em hoje; quem já estava
+  // marcado sem data começa vazio, pra Samuel informar a data real.
+  const [churnEm, setChurnEm] = useState(cliente.churn_em ?? (cliente.renovacao === "nao_renovou" ? "" : hojeISO()));
   const [novoPrazo, setNovoPrazo] = useState(() => somarDias(cliente.prazo_final && cliente.prazo_final > hojeISO() ? cliente.prazo_final : hojeISO(), 180));
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, iniciar] = useTransition();
@@ -523,6 +526,10 @@ function AbaAcompanhamento({
     const totalNum = total.trim() === "" ? null : Number(total);
     if (renovacao === "nao_renovou" && !motivo) {
       setErro("Escolha o motivo de o cliente não ter renovado.");
+      return;
+    }
+    if (renovacao === "nao_renovou" && !churnEm) {
+      setErro("Informe a data em que o cliente cancelou.");
       return;
     }
     const motivoFinal = renovacao === "nao_renovou" ? [motivo, motivoDetalhe.trim()].filter(Boolean).join(" — ") : null;
@@ -542,6 +549,7 @@ function AbaAcompanhamento({
         proximo_passo: proximoPasso.trim() || null,
         proximo_contato: proximoContato || null,
         motivo_perda: motivoFinal,
+        churn_em: renovacao === "nao_renovou" ? churnEm : null,
       };
       const resultado = await salvarDadosSucesso(cliente.id, dados);
       if (resultado) {
@@ -686,6 +694,14 @@ function AbaAcompanhamento({
             <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3.5">
               <p className="text-sm font-semibold text-red-900">Por que o cliente não renovou?</p>
               <p className="mt-0.5 text-xs text-red-800">Esse motivo é o que mais ensina a melhorar o produto.</p>
+              <label className={`${rotulo} mt-2.5`}>Data em que cancelou (entra na taxa de churn)</label>
+              <input
+                type="date"
+                value={churnEm}
+                onChange={(e) => setChurnEm(e.target.value)}
+                onClick={(e) => e.currentTarget.showPicker?.()}
+                className={campo}
+              />
               <select value={motivo} onChange={(e) => setMotivo(e.target.value)} className={`${campo} mt-2.5`}>
                 <option value="">Escolha o motivo</option>
                 {MOTIVOS_NAO_RENOVOU.map((m) => (

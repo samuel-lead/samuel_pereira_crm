@@ -83,6 +83,8 @@ export type DadosSucesso = {
   proximo_contato: string | null; // "AAAA-MM-DD"
   // Obrigatório quando a renovação é "não renovou".
   motivo_perda: string | null;
+  // Dia em que o cliente cancelou ("AAAA-MM-DD") — base do cálculo de churn. Obrigatório quando "não renovou".
+  churn_em: string | null;
 };
 
 // Salva os campos do card do cliente (planilha de Sucesso do Cliente). null = deu certo.
@@ -102,6 +104,7 @@ export async function salvarDadosSucesso(leadId: string, d: DadosSucesso): Promi
   if (!d.tambem_em.every((a) => etapaValida(a))) return "Aba inválida.";
   if (d.proximo_contato && !/^\d{4}-\d{2}-\d{2}$/.test(d.proximo_contato)) return "Data do próximo contato inválida.";
   if (d.renovacao === "nao_renovou" && !d.motivo_perda?.trim()) return "Escolha o motivo de o cliente não ter renovado.";
+  if (d.renovacao === "nao_renovou" && !(d.churn_em && /^\d{4}-\d{2}-\d{2}$/.test(d.churn_em))) return "Informe a data em que o cliente cancelou.";
 
   let link = d.link_pasta?.trim() || null;
   if (link) {
@@ -128,6 +131,7 @@ export async function salvarDadosSucesso(leadId: string, d: DadosSucesso): Promi
       sucesso_proximo_passo: d.proximo_passo?.trim() ? d.proximo_passo.trim().slice(0, 200) : null,
       sucesso_proximo_contato: d.proximo_contato || null,
       sucesso_motivo_perda: d.renovacao === "nao_renovou" && d.motivo_perda?.trim() ? d.motivo_perda.trim().slice(0, 600) : null,
+      sucesso_churn_em: d.renovacao === "nao_renovou" ? d.churn_em : null,
     })
     .eq("id", leadId)
     .eq("org_id", ORG_ID_SAMUEL)

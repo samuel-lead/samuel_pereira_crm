@@ -22,7 +22,7 @@ export default async function SucessoDoClientePage() {
       supabase
         .from("leads")
         .select(
-          "id, nome, foto_url, telefone_e164, email, produto, valor_venda, vendido_em, responsavel_id, sucesso_etapa, sucesso_prazo_final, sucesso_encontros_feitos, sucesso_encontros_total, sucesso_status, sucesso_engajamento, sucesso_link_pasta, sucesso_depoimento, sucesso_indicacao, sucesso_renovacao, sucesso_observacao, sucesso_tambem_em, sucesso_atualizado_em, sucesso_etapa_em, sucesso_proximo_passo, sucesso_proximo_contato, sucesso_motivo_perda, sucesso_renovacoes"
+          "id, nome, foto_url, telefone_e164, email, produto, valor_venda, vendido_em, responsavel_id, sucesso_etapa, sucesso_prazo_final, sucesso_encontros_feitos, sucesso_encontros_total, sucesso_status, sucesso_engajamento, sucesso_link_pasta, sucesso_depoimento, sucesso_indicacao, sucesso_renovacao, sucesso_observacao, sucesso_tambem_em, sucesso_atualizado_em, sucesso_etapa_em, sucesso_proximo_passo, sucesso_proximo_contato, sucesso_motivo_perda, sucesso_renovacoes, sucesso_churn_em"
         )
         .eq("status", "vendido")
         .is("arquivado_em", null)
@@ -141,6 +141,7 @@ export default async function SucessoDoClientePage() {
     proximo_passo: l.sucesso_proximo_passo,
     proximo_contato: l.sucesso_proximo_contato,
     motivo_perda: l.sucesso_motivo_perda,
+    churn_em: (l.sucesso_churn_em as string | null) ?? null,
     renovacoes: l.sucesso_renovacoes ?? 0,
     status: l.sucesso_status,
     engajamento: l.sucesso_engajamento,

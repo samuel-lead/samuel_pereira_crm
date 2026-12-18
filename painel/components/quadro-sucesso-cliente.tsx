@@ -6,6 +6,7 @@ import { AvatarLead } from "@/components/avatar-lead";
 import { BotaoWhatsapp } from "@/components/botao-whatsapp";
 import { StatCell } from "@/components/stat-cell";
 import { JanelaClienteSucesso } from "@/components/janela-cliente-sucesso";
+import { PainelChurnSucesso } from "@/components/painel-churn-sucesso";
 import type { SaudeSugerida } from "@/lib/sucesso-cliente/saude";
 import { hojeISO, diasEntre } from "@/lib/sucesso-cliente/jornada";
 import {
@@ -57,6 +58,8 @@ export type ClienteSucesso = {
   proximo_passo: string | null;
   proximo_contato: string | null;
   motivo_perda: string | null;
+  // Dia em que o cliente cancelou (base da taxa de churn). null = não cancelou, ou cancelou sem data informada.
+  churn_em: string | null;
   renovacoes: number;
   status: string | null;
   engajamento: string | null;
@@ -229,6 +232,7 @@ export function QuadroSucessoCliente({ clientes: clientesIniciais }: { clientes:
         <p className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{erro}</p>
       )}
       <PainelCarteira clientes={clientes} />
+      <PainelChurnSucesso clientes={clientes} aoAbrir={setAbertoId} />
 
       {/* Filtro (cartão único): busca + abas por etapa + status + engajamento */}
       <div className="mb-4 shrink-0 rounded-xl border border-neutral-200 bg-white shadow-sm">
