@@ -992,10 +992,6 @@ export function KanbanBoard({
             const explicacao = colunaRemarcar
               ? `${qtdSumiu} no-show · ${qtdPediu} ${qtdPediu === 1 ? "pediu" : "pediram"} para reagendar`
               : doNivel.explicacao;
-            const numeroDoTitulo =
-              colunaRemarcar && numeroVisivel
-                ? `${numeroVisivel}/${numerosVisiveis.get(NIVEL_REAGENDAMENTO) ?? ""}`
-                : numeroVisivel;
 
             return (
               <section
@@ -1022,8 +1018,8 @@ export function KanbanBoard({
                         numeroVisivel ? "font-normal" : "font-semibold"
                       }`}
                     >
-                      {numeroDoTitulo ? <strong className="font-bold">{`N${numeroDoTitulo}`}</strong> : null}
-                      {numeroDoTitulo ? " - " : ""}
+                      {numeroVisivel ? <strong className="font-bold">{`N${numeroVisivel}`}</strong> : null}
+                      {numeroVisivel ? " - " : ""}
                       {titulo}
                     </h2>
                     <span
