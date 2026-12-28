@@ -271,11 +271,10 @@ const COLUNAS_PRE_VENDAS_IMOBILIARIO = [0, 1, 2, ORDEM_DOCUMENTACAO, ORDEM_APROV
 // do Pré-vendas e vão pro Vendas — quem está lá já teve visita marcada, e
 // Vendas é "da visita marcada pra frente". Pra reagendar, o card ganha o
 // botão "Reagendar visita" (ver permitirReagendarRapido em kanban-board.tsx).
-const COLUNAS_VENDAS_IMOBILIARIO = [4, 5, 6, 7, 8];
-
-// CRM do Samuel (28/12/26): "Follow após reunião" (7) logo depois de "Reuniões marcadas" (4),
-// antes de No-show e Precisa reagendar. Só muda a ordem das colunas; o número de cada nível é o mesmo.
-const COLUNAS_VENDAS_NO_SHOW_EM_VENDAS = [4, 7, 5, 6, 8];
+// Samuel (28/12/26): "Follow após reunião/visita" (7) logo depois das marcadas (4), antes de
+// No-show e Precisa reagendar. Vale pro imobiliário e pro CRM dele. Só muda a ordem das colunas;
+// o número de cada nível é o mesmo.
+const COLUNAS_VENDAS_IMOBILIARIO = [4, 7, 5, 6, 8];
 
 // Funil de consórcio não tem reunião: sem as colunas de No-show e "Precisa
 // reagendar" no Pré-vendas, e sem "Oportunidades" (ordem 8) no Vendas — o
@@ -313,7 +312,7 @@ export function colunasVendasDaOrg(publicoOrg: string) {
   if (funilGondolas(publicoOrg)) return [3, ORDEM_CONTATO_FEITO_GONDOLAS, 7, 4];
   if (funilConsorcio(publicoOrg)) return [4, 7];
   // CRM do Samuel (15/12/26): No-show e Precisa reagendar também ficam no Vendas.
-  return noShowEmVendas(publicoOrg) ? COLUNAS_VENDAS_NO_SHOW_EM_VENDAS : NIVEIS_VENDAS;
+  return noShowEmVendas(publicoOrg) ? COLUNAS_VENDAS_IMOBILIARIO : NIVEIS_VENDAS;
 }
 
 // Quais níveis cada quadro BUSCA no banco (as consultas de Pré-vendas e de
