@@ -633,6 +633,7 @@ export function KanbanBoard({
   publicoOrg = "mentoria",
   permitirMarcarReuniaoRapido = false,
   permitirReagendarRapido = false,
+  remarcarJunto = false,
   niveisReativacao = [],
   permitirProximoContatoRapido = false,
   todosNiveis,
@@ -655,6 +656,10 @@ export function KanbanBoard({
   // todo card (só faz sentido nesses dois), então esse aqui liga o botão
   // "Reagendar visita" só pra quem está nessas duas colunas.
   permitirReagendarRapido?: boolean;
+  // CRM do Samuel (28/12/26): No-show (5) e Precisa reagendar (6) numa coluna só, "Remarcar
+  // reunião". Só a TELA junta: o lead continua no nível 5 ou 6 e a reunião continua gravada como
+  // não compareceu ou cancelada, então as métricas não mudam. O card mostra qual dos dois é.
+  remarcarJunto?: boolean;
   // Nome (e foto) de cada responsável, pra mostrar "Responsável: Fulano"
   // no card sem precisar buscar de novo — a lista já vem carregada pro
   // filtro.
@@ -703,7 +708,7 @@ export function KanbanBoard({
   // Inove Gôndolas: quem recebe o lead no botão "Enviar para o Elton".
   const nomeDoCloser = usuarios.find((u) => u.funcao === "closer")?.nome ?? null;
   const fotoPorUsuario = new Map(usuarios.map((u) => [u.id, u.foto_url ?? null]));
-  const { perguntar, perguntarTexto, avisar, modal: modalConfirmacao } = useConfirmacaoTravaTela();
+  const { perguntar, escolher, perguntarTexto, avisar, modal: modalConfirmacao } = useConfirmacaoTravaTela();
   const idRoladoRef = useRef<string | null>(null);
 
   // Busca achou um lead só: rola a tela sozinha até a coluna dele, senão a
@@ -720,14 +725,14 @@ export function KanbanBoard({
     if (idRoladoRef.current === unico.id) return;
     idRoladoRef.current = unico.id;
 
-    const coluna = scrollRef.current?.querySelector(
-      `[data-nivel-ordem="${unico.nivel_ordem}"]`
-    );
+    const ordemDaColuna =
+      remarcarJunto && unico.nivel_ordem === NIVEL_REAGENDAMENTO ? NIVEL_NO_SHOW : unico.nivel_ordem;
+    const coluna = scrollRef.current?.querySelector(`[data-nivel-ordem="${ordemDaColuna}"]`);
     // "instant" em vez de "smooth" — a animação suave era interrompida no
     // meio do caminho (provavelmente por outro re-render logo em seguida),
     // deixando a coluna só parcialmente visível.
     coluna?.scrollIntoView({ behavior: "instant", inline: "center", block: "nearest" });
-  }, [leadsPorNivel]);
+  }, [leadsPorNivel, remarcarJunto]);
 
   function podeArrastar(lead: LeadResumo) {
     return (
@@ -923,6 +928,22 @@ export function KanbanBoard({
     const temReuniaoPendente = e.dataTransfer.getData("application/x-reuniao-pendente") === "1";
     setColunaAlvo(null);
     if (!leadId) return;
+    // Coluna "Remarcar reunião": o sistema nunca adivinha qual dos dois é — pergunta antes.
+    if (remarcarJunto && ordem === NIVEL_NO_SHOW) {
+      if (nivelOrigem === NIVEL_NO_SHOW || nivelOrigem === NIVEL_REAGENDAMENTO) return;
+      if (nivelOrigem !== NIVEL_REUNIAO_MARCADA) {
+        avisar(`Só dá pra remarcar um lead que está em "${Reuniao(publicoOrg)} marcada".`);
+        return;
+      }
+      const sumiu = await escolher(
+        `O que aconteceu com essa ${reuniao(publicoOrg)}?`,
+        "Sumiu (No-show)",
+        "Pediu para reagendar"
+      );
+      if (sumiu === null) return;
+      await moverPara(leadId, nivelOrigem, sumiu ? NIVEL_NO_SHOW : NIVEL_REAGENDAMENTO, temReuniaoPendente);
+      return;
+    }
     await moverPara(leadId, nivelOrigem, ordem, temReuniaoPendente);
   }
 
@@ -954,12 +975,27 @@ export function KanbanBoard({
           ref={scrollRef}
           className="scrollbar-kanban flex h-full gap-5 overflow-x-auto pb-2 pl-1 pr-1"
         >
-          {niveis.map((nivel) => {
-            const leadsDoNivel = leadsPorNivel[nivel.ordem] ?? [];
+          {niveis.filter((n) => !(remarcarJunto && n.ordem === NIVEL_REAGENDAMENTO)).map((nivel) => {
+            const colunaRemarcar = remarcarJunto && nivel.ordem === NIVEL_NO_SHOW;
+            const leadsDoNivel = colunaRemarcar
+              ? [...(leadsPorNivel[NIVEL_NO_SHOW] ?? []), ...(leadsPorNivel[NIVEL_REAGENDAMENTO] ?? [])].sort(
+                  (a, b) => (b.entrou_nivel_em ?? "").localeCompare(a.entrou_nivel_em ?? "")
+                )
+              : (leadsPorNivel[nivel.ordem] ?? []);
             const cor = corDoNivel(nivel.ordem);
             const numeroVisivel = numerosVisiveis.get(nivel.ordem);
             const recebendoArrasto = colunaAlvo === nivel.ordem;
-            const { titulo, explicacao } = separarExplicacao(nivel.nome);
+            const doNivel = separarExplicacao(nivel.nome);
+            const titulo = colunaRemarcar ? `Remarcar ${reuniao(publicoOrg)}` : doNivel.titulo;
+            const qtdSumiu = leadsPorNivel[NIVEL_NO_SHOW]?.length ?? 0;
+            const qtdPediu = leadsPorNivel[NIVEL_REAGENDAMENTO]?.length ?? 0;
+            const explicacao = colunaRemarcar
+              ? `${qtdSumiu} no-show · ${qtdPediu} ${qtdPediu === 1 ? "pediu" : "pediram"} para reagendar`
+              : doNivel.explicacao;
+            const numeroDoTitulo =
+              colunaRemarcar && numeroVisivel
+                ? `${numeroVisivel}/${numerosVisiveis.get(NIVEL_REAGENDAMENTO) ?? ""}`
+                : numeroVisivel;
 
             return (
               <section
@@ -986,8 +1022,8 @@ export function KanbanBoard({
                         numeroVisivel ? "font-normal" : "font-semibold"
                       }`}
                     >
-                      {numeroVisivel ? <strong className="font-bold">{`N${numeroVisivel}`}</strong> : null}
-                      {numeroVisivel ? " - " : ""}
+                      {numeroDoTitulo ? <strong className="font-bold">{`N${numeroDoTitulo}`}</strong> : null}
+                      {numeroDoTitulo ? " - " : ""}
                       {titulo}
                     </h2>
                     <span
@@ -1141,6 +1177,40 @@ export function KanbanBoard({
                             </div>
                           )}
                         </div>
+
+                        {remarcarJunto &&
+                          (lead.nivel_ordem === NIVEL_NO_SHOW || lead.nivel_ordem === NIVEL_REAGENDAMENTO) && (
+                            <button
+                              type="button"
+                              disabled={!arrastavel}
+                              title={arrastavel ? "Clique para corrigir" : undefined}
+                              onClick={async (e) => {
+                                e.stopPropagation();
+                                const sumiu = lead.nivel_ordem === NIVEL_NO_SHOW;
+                                const trocar = await perguntar(
+                                  `${lead.nome} está como "${sumiu ? "No-show" : "Pediu para reagendar"}". Trocar para "${sumiu ? "Pediu para reagendar" : "No-show"}"?`,
+                                  "Trocar",
+                                  "Deixar como está"
+                                );
+                                if (!trocar) return;
+                                await moverPara(
+                                  lead.id,
+                                  lead.nivel_ordem,
+                                  sumiu ? NIVEL_REAGENDAMENTO : NIVEL_NO_SHOW,
+                                  false
+                                );
+                              }}
+                              onKeyDown={(e) => e.stopPropagation()}
+                              className={`mb-2 inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+                                lead.nivel_ordem === NIVEL_NO_SHOW
+                                  ? "bg-red-100 text-red-700"
+                                  : "bg-amber-100 text-amber-800"
+                              }`}
+                            >
+                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+                              {lead.nivel_ordem === NIVEL_NO_SHOW ? "No-show" : "Pediu para reagendar"}
+                            </button>
+                          )}
 
                         {rotuloDoAnuncio(lead.anuncio_info) && (
                           <p

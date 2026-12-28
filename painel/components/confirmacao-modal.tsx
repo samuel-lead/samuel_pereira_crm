@@ -12,6 +12,7 @@ type PerguntaSimNao = {
   mensagem: string;
   simLabel: string;
   naoLabel: string;
+  cancelavel?: boolean;
 };
 
 // Mesma trava de tela, mas pra pedir um texto curto (ex.: motivo de uma
@@ -43,6 +44,7 @@ export function useConfirmacaoTravaTela() {
   const resolverBoolRef = useRef<((resposta: boolean) => void) | null>(null);
   const resolverTextoRef = useRef<((resposta: string | null) => void) | null>(null);
   const resolverAvisoRef = useRef<(() => void) | null>(null);
+  const resolverEscolhaRef = useRef<((resposta: boolean | null) => void) | null>(null);
 
   const perguntar = useCallback(
     (mensagem: string, simLabel = "Sim", naoLabel = "Não") => {
@@ -53,6 +55,14 @@ export function useConfirmacaoTravaTela() {
     },
     []
   );
+
+  // Igual perguntar, mas com "Cancelar": null = desistiu, nada deve ser gravado.
+  const escolher = useCallback((mensagem: string, simLabel: string, naoLabel: string) => {
+    return new Promise<boolean | null>((resolve) => {
+      resolverEscolhaRef.current = resolve;
+      setPergunta({ tipo: "sim_nao", mensagem, simLabel, naoLabel, cancelavel: true });
+    });
+  }, []);
 
   const perguntarTexto = useCallback(
     (mensagem: string, placeholder = "", confirmarLabel = "Confirmar") => {
@@ -68,6 +78,14 @@ export function useConfirmacaoTravaTela() {
   function responder(resposta: boolean) {
     resolverBoolRef.current?.(resposta);
     resolverBoolRef.current = null;
+    resolverEscolhaRef.current?.(resposta);
+    resolverEscolhaRef.current = null;
+    setPergunta(null);
+  }
+
+  function cancelarEscolha() {
+    resolverEscolhaRef.current?.(null);
+    resolverEscolhaRef.current = null;
     setPergunta(null);
   }
 
@@ -137,7 +155,7 @@ export function useConfirmacaoTravaTela() {
                   </div>
                 </>
               ) : (
-                <div className="mt-4 flex justify-end gap-2">
+                <div className="mt-4 flex flex-wrap justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => responder(false)}
@@ -154,11 +172,20 @@ export function useConfirmacaoTravaTela() {
                   </button>
                 </div>
               )}
+              {pergunta.tipo === "sim_nao" && pergunta.cancelavel && (
+                <button
+                  type="button"
+                  onClick={cancelarEscolha}
+                  className="mt-2 w-full rounded-md py-1.5 text-sm font-medium text-neutral-500 transition hover:text-neutral-800"
+                >
+                  Cancelar
+                </button>
+              )}
             </div>
           </div>,
           document.body
         )
       : null;
 
-  return { perguntar, perguntarTexto, avisar, modal };
+  return { perguntar, escolher, perguntarTexto, avisar, modal };
 }

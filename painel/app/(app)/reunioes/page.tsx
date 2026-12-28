@@ -547,6 +547,7 @@ export default async function VendasPage({
             numerosVisiveis={numerosVisiveis}
             publicoOrg={publicoOrg}
             permitirReagendarRapido={noShowEmVendas(publicoOrg)}
+            remarcarJunto={noShowEmVendas(publicoOrg) && !ehImob}
             mostrarDiasNaFase={ehImobiliario(publicoOrg)}
           />
         )}
