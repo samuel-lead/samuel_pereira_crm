@@ -656,8 +656,8 @@ export function KanbanBoard({
   // todo card (só faz sentido nesses dois), então esse aqui liga o botão
   // "Reagendar visita" só pra quem está nessas duas colunas.
   permitirReagendarRapido?: boolean;
-  // CRM do Samuel (28/12/26): No-show (5) e Precisa reagendar (6) numa coluna só, "Remarcar
-  // reunião". Só a TELA junta: o lead continua no nível 5 ou 6 e a reunião continua gravada como
+  // CRM do Samuel e imobiliário (28/12/26): No-show (5) e Precisa reagendar (6) numa coluna só,
+  // "Remarcar reunião/visita". Só a TELA junta: o lead continua no nível 5 ou 6 e a reunião continua gravada como
   // não compareceu ou cancelada, então as métricas não mudam. O card mostra qual dos dois é.
   remarcarJunto?: boolean;
   // Nome (e foto) de cada responsável, pra mostrar "Responsável: Fulano"
